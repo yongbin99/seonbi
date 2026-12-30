@@ -181,6 +181,7 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - The eight further figures are in `sfolk.png`: `python3 blend/folk.py mkt squatwife squatter mother farmer hand granny porter2 watergirl`, then `python3 blend/pack.py sfolk`.
 - The avenue of the ministries keeps the people and things the page already had. Shop interiors are the page's own too.
 - Heaps of round things (`blend/street_web.py`): small fruit, nuts and eggs become parts of balls stretched to their own shape (`balls`), larger ones such as squashes are simplified one by one (`each`), never as one surface with the rest. The mound inside a heap takes the colour of what lies on it (`cores`). `ROUND` is the triangle budget of a model's round things near by.
+- Leaves of cabbage and radish and fallen leaves (`leaf()` in `blend/namdae.py`): two sheets over a grid of points with a pale rib, outline from `LK`. `foliage()` in `blend/street_web.py` keeps one sheet per leaf and some points of the same grid (`SHAPE`), so the outline stays; `shown()` drops only leaves nobody can see and gives half-hidden ones the simpler outline. `parted()` reduces mats and boards by themselves, or they vanish under a big heap.
 
 ## Two editions
 - `jongno/` is the local, full version. `js/edition.js` says `LOCAL=true`; `tools/light_copy.py` writes the lighter copy with `LOCAL=false` and without `tex/sharp/`. Always make the online copy with that script, never by hand.

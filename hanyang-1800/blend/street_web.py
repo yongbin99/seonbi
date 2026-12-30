@@ -60,6 +60,9 @@ def cut(p,n,u,c,l,t,aim,far=0): # fewer triangles between the same points; a str
     m=L.meshopt_simplifyWithAttributes(q(D),q(I),I.size,q(P),len(P),12,q(A),32,q(w),8,q(K),aim*3,1.,0,None);r=D[:m].reshape(-1,3).astype(np.int64)
     if far and len(r)>aim*1.4:E=np.zeros_like(I);J=np.ascontiguousarray(r.ravel(),np.uint32);m=sloppy(L,E,J,P,aim*3);r=E[:m].reshape(-1,3).astype(np.int64)
     return r
+def parted(p,n,u,c,l,t,aim,far=0): # mats, covers and boards each by themselves, the rest together: a mat under very many small things would be the first to go
+    if len(t)<=aim:return t
+    gt,N,_,e=sizes(p,t);W=np.flatnonzero((N>0)&(e[:,2]>1.2)&(e[:,1]>.35));K=[cut(p,n,u,c,l,t[gt==i],max(24,min(120 if far else 400,int(N[i]*.5)))) for i in W];q=sum(map(len,K));return np.concatenate([*K,cut(p,n,u,c,l,t[~np.isin(gt,W)],max(200,aim-q),far)])
 def thin(p,t,aim,seed=1): # heaps of very many small things: some go, the others grow a little to fill the gaps
     if len(t)<=aim*1.05:return p,t
     G,gt,k=pieces(p,t);N=np.bincount(gt,minlength=k)
@@ -109,6 +112,30 @@ def cores(p,c,l,t,r): # the mound under a heap takes the colour of what lies on 
 CORE=next(iter([__import__('lib').EARTH2]))
 def rounds(p,t): # which faces belong to heaps of round things: fruit, roots, eggs, squashes
     gt,N,lo,e=sizes(p,t);m=(N>=np.where(e[:,0]>.55*e[:,2],14,40))&(N<2500)&(e[:,2]<.42)&(e[:,0]>.42*e[:,1])&(e[:,1]>.012);return m[gt] if m.sum()>=30 else np.zeros(len(t),bool)
+LEAF=12000 # triangles for the leaves of a display that show well; the others have a simpler outline
+E_=lambda *R:[(i,q) for i in R for q in(0,2)]
+SHAPE=dict( # what is left of a leaf: points (row, 0 left edge, 1 midrib, 2 right edge), faces near by, faces farther off
+ c=([(0,1)]+[(i,q) for i in(2,4,5) for q in range(3)]+[(6,1)],[(0,2,1),(0,3,2)]+[f for a in(1,4) for b in(a,a+1) for f in((b,b+1,b+4),(b,b+4,b+3))]+[(7,8,10),(8,9,10)],[(0,6,4),(4,6,9),(4,9,7),(7,9,10)]),
+ d=([(0,1)]+[(i,q) for i in(2,4) for q in range(3)]+[(6,1)],[(0,2,1),(0,3,2)]+[f for b in(1,2) for f in((b,b+1,b+4),(b,b+4,b+3))]+[(4,5,7),(5,6,7)],[(0,3,1),(1,3,6),(1,6,4),(4,6,7)]),
+ r=([(0,1),(3,1)]+E_(1,2,3,4,5)+[(6,1)],[(1,a,b) for a,b in zip((0,2,4,6,8,10),(2,4,6,8,10,12))]+[(1,b,a) for a,b in zip((0,3,5,7,9,11),(3,5,7,9,11,12))],[(0,7,6),(6,7,11),(6,11,10),(10,11,12)]))
+def foliage(m,p,n,u,c,l,t): # leaves of cabbage and radish (namdae.leaf): one sheet each in place of two, along the same outline. Returns what balls() returns
+    import namdae as Nd,market as Mk;from lib import proto;proto(Nd.radish,'radish');proto(Nd.cabb,'cabb');proto(Mk.leafp,'leafp');at=len(m.arrays()[0]) if hasattr(m,'arrays') else 0;own=np.zeros(len(p),bool);X=[];T=[];M=[];o=len(p);g=0
+    for nm,q,A,_,_ in getattr(m,'inst',[]):
+        k,z=len(A),len(q[0])
+        for a,kd in Nd.LEAVES.get(nm,[]):
+            V,B,U=Nd.LK[kd];R,w=len(V),len(U);P,N_,F=SHAPE[kd];J=at+np.arange(k)[:,None,None]*z+a+np.arange(R*w).reshape(1,R,w)
+            for y in(0,R*w):own[(J+y).ravel()]=True
+            G=np.stack([np.stack([J[:,i,(w-1)//2],J[:,i,w//2]],1) if q==1 else np.stack([J[:,i,q and w-1]]*2,1) for i,q in P],1);h=len(P);b=o+np.arange(k)[:,None,None]*h;X.append(G.reshape(-1,2));e=p[G].mean(2);N0,F0=np.array(N_),np.array(F)
+            for f,O in((N0,T),(F0,M)): # faces turn the way the normals look
+                x=np.cross(e[:,f[:,1]]-e[:,f[:,0]],e[:,f[:,2]]-e[:,f[:,0]]);y=(x*n[G].mean(2)[:,f].sum(2)).sum(2)<0;f=np.where(y[...,None],f[None,:,::-1],f[None]);O.append(np.concatenate([f+b,np.broadcast_to(g+np.arange(k)[:,None,None],(k,len(F0) if O is M else len(N0),1))],2).reshape(-1,4))
+            o+=h*k;g+=k
+        at+=k*z
+    if not X:return None,t
+    G=np.concatenate(X);N=n[G].mean(1);assert at==len(p);return(p[G].mean(1),N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9),u[G].mean(1),c[G].mean(1),l[G[:,0]],np.concatenate(T),np.concatenate(M)),t[~own[t[:,0]]]
+def shown(p,t,L,aim): # which leaves show at all, and which show enough to keep their full outline near by
+    s=scene(p,t);f=L[:,:3];a,b,c=p[f[:,0]],p[f[:,1]],p[f[:,2]];g=np.cross(b-a,c-a);g/=np.maximum(np.linalg.norm(g,axis=1,keepdims=True),1e-12);o=(a+b+c)/3;v=np.zeros(len(f))
+    for q in(1,-1):D=rays(g*q,24,q+1);v=np.maximum(v,(free(s,o+g*q*.0015,D)&(D[...,1]>-.12)).mean(1))
+    k=L[:,3].max()+1;v=np.bincount(L[:,3],v,k)/np.maximum(np.bincount(L[:,3],minlength=k),1);j=np.argsort(-v);n_=np.cumsum(np.bincount(L[:,3],minlength=k)[j]);y=np.zeros(k,bool);y[j[(n_<=aim)&(v[j]>.12)]]=True;return v>.025,y
 LEAST=14 # triangles a small thing needs to keep its shape
 def sloppy(L,E,J,P,m):
     import meshoptimizer as mo;import ctypes as q;f=L.meshopt_simplifySloppy;v,z=q.c_void_p,q.c_size_t;f.argtypes=[v,v,z,v,z,z,v,z,q.c_float,v] if SL else [v,v,z,v,z,z,z,q.c_float,v];a=(E.ctypes.data,J.ctypes.data,J.size,P.ctypes.data,len(P),12);return f(*a,None,m,1.,None) if SL else f(*a,m,1.,None)
@@ -117,20 +144,25 @@ def model(k):
     import touch
     q=C_+k+'.pkl';src=WORK+'/b/'+k+'.pkl'
     if os.path.exists(q) and os.path.getmtime(q)>max(os.path.getmtime(src),os.path.getmtime(__file__)):return k,pickle.load(open(q,'rb'))
-    m=pickle.load(open(src,'rb'));col=np.array(getattr(m,'col',[]) or []).reshape(-1,6);p,n,u,c,t=touch.load(k);t=np.asarray(t).reshape(-1,3).astype(np.int64);p,n,u=[np.asarray(a,float) for a in(p,n,u)];c=np.asarray(c,float);p,n,u,c,t,l=surf(p,n,u,c,t,touch.layers(c));t0=len(t)
+    m=pickle.load(open(src,'rb'));col=np.array(getattr(m,'col',[]) or []).reshape(-1,6);p,n,u,c,t=touch.load(k);t=np.asarray(t).reshape(-1,3).astype(np.int64);p,n,u=[np.asarray(a,float) for a in(p,n,u)];c=np.asarray(c,float);p,n,u,c,t,l=surf(p,n,u,c,t,touch.layers(c));t0=len(t);lf,t=foliage(m,p,n,u,c,l,t);w_=len(p)
     a,b,e=aims(k);p,n,u,c,l,t=tight(p,n,u,c,l,t);W=t
     m=rounds(p,t) if k[2:4]in('d_','x_') else np.zeros(len(t),bool);r=whole(p,n,c,t[m]) if m.any() else t[:0];t=t[~m];Bn=Bm=np.zeros((0,4),int)
     if len(r):
         cores(p,c,l,t,r);x=balls(p,n,u,c,l,r);c=c[:,:x[3].shape[1]];p,n,u,c,l=[np.concatenate([a_,b_]) for a_,b_ in zip((p,n,u,c,l),x)];Bn,Bm,r=x[5:]
     if len(t)>150000:t=cut(p,n,u,c,l,t,150000)
+    Ln=Lm=np.zeros((0,4),int)
+    if lf:o=len(p);Ln,Lm=[np.c_[f[:,:3]+o-w_,f[:,3]] for f in lf[5:]];p,n,u,c,l=[np.concatenate([a_,b_[:,:a_.shape[1]] if a_.ndim>1 else b_]) for a_,b_ in zip((p,n,u,c,l),lf[:5])]
     good=lambda t:np.linalg.norm(np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]),axis=1)>1e-9 # rays from a face without a direction never end
     t=t[good(t)];part=1.
     for _ in range(3 if len(r) else 1): # round things: as fine as the number of those that show allows
-        R=each(p,n,c,r,NEAR,part) if len(r) else r;R=R[good(R)];q_=np.r_[t,R,Bn[:,:3]];m=np.arange(len(q_))>=len(t);i=np.arange(len(q_));ok=seen(p,q_,m*1+(i>=len(t)+len(R)) if m.any() else None);f=ROUND/max(1,(ok&m).sum())
+        R=each(p,n,c,r,NEAR,part) if len(r) else r;R=R[good(R)];q_=np.r_[t,R,Bn[:,:3]];h_=len(q_);q_=np.r_[q_,Ln[:,:3]];m=np.arange(len(q_))>=len(t);i=np.arange(len(q_));ok=seen(p,q_,m*1+(i>=len(t)+len(R)) if m.any() else None);ok[h_:]=False;f=ROUND/max(1,(ok&m).sum())
         if f>.95 or not len(R):break
         part*=f
-    y=ok&(i>=len(t)+len(R));B1=Bm[np.isin(Bm[:,3],Bn[y[len(t)+len(R):],3]),:3];r=q_[ok&m&~y];B0=q_[y];t=q_[ok&~m];p,t=thin(p,t,a);T0=cut(p,n,u,c,l,t,a);z=len(T0);y=z+len(r);v,i=np.unique(np.r_[T0,r,B0,B1],return_inverse=True);p,n,u,c,l=p[v],n[v],u[v],c[v],l[v];i=i.reshape(-1,3);T0,B1=i[:y+len(B0)],i[y+len(B0):]
-    T1=np.r_[cut(p,n,u,c,l,T0[:z],b if z==len(T0) else int(b*1.4),1),each(p,n,c,T0[z:y],MIDDLE,part) if y>z else T0[:0],B1];T2=cut(p,n,u,c,l,T1,e,1) if e else T1[:0]
+    y=ok&(i>=len(t)+len(R));B1=Bm[np.isin(Bm[:,3],Bn[y[len(t)+len(R):h_],3]),:3];r=q_[ok&m&~y];B0=q_[y];t=q_[ok&~m]
+    if len(Ln):v,w_=shown(p,q_,Ln,LEAF if k[2]!='l' else 500);B0=np.r_[B0,Ln[w_[Ln[:,3]],:3],Lm[(v&~w_)[Lm[:,3]],:3]];B1=np.r_[B1,Lm[v[Lm[:,3]],:3]];a=max(a-int(v[Ln[:,3]].sum())//2,a//2)
+    p,t=thin(p,t,a);T0=parted(p,n,u,c,l,t,a);z=len(T0);y=z+len(r);v,i=np.unique(np.r_[T0,r,B0,B1],return_inverse=True);p,n,u,c,l=p[v],n[v],u[v],c[v],l[v];i=i.reshape(-1,3);T0,B1=i[:y+len(B0)],i[y+len(B0):]
+    T1=parted(p,n,u,c,l,T0[:z],b if z==len(T0) else int(b*1.4),1)
+    T1=np.r_[T1,each(p,n,c,T0[z:y],MIDDLE,part) if y>z else T0[:0],B1];T2=cut(p,n,u,c,l,T1,e,1) if e else T1[:0]
     # light: how much sky each point sees, and how much of the ground and of other things around it. The ground lies at the lowest point
     n=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9);y0=min(0.,float(np.percentile(p[:,1],.5)));s=scene(p,T0);S=np.zeros((len(p),2))
     for f in(1,-1):

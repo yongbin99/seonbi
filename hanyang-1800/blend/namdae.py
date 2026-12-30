@@ -288,12 +288,22 @@ def matr(m,x0,x1,z,y,n=4,c='#d8c08a'):
     for i in range(n):m.tube([[x0+m.rg.normal(0,.03),y+.085+.15*(i%2 if n>2 else 0)*.95,z+.17*(i//2)+.085*(i%2)],[x1+m.rg.normal(0,.03),y+.085+.15*(i%2 if n>2 else 0)*.95,z+.17*(i//2)+.085*(i%2)]],.082,(MAT,c),12)
 def bowls(m,x,z,y,n=6,r=.085,c='#d8dcd4'):
     for i in range(n):m.lathe([(r*.45,0),(r*.5,.012),(r*.8,.035),(r,.062),(r*.97,.062),(r*.72,.035),(0,.018)],(GLAZE,c),14,x+m.rg.normal(0,.002),y+i*.026,z)
+# Leaves are sheets over a bent midrib: rows along it, points across it. LEAVES remembers where the sheets of a part begin, for the lighter copies of the web page (street_web.py)
+LEAVES={};A6=[-1,-.52,-.11,.11,.52,1];LK=dict(c=([0,.18,.38,.58,.76,.91,1],[.26,.46,.78,.98,.95,.62,0],A6),r=([0,.22,.38,.55,.70,.86,1],[.10,.62,.42,1.,.68,.90,0],[-1,0,1]),d=([0,.22,.45,.66,.85,.95,1],[.30,.64,.93,1.,.76,.46,0],A6)) # cabbage, radish, a single fallen leaf: rows, widths, points across
+def leaf(q,part,kind,P,s,W,col,rib,ph=0.,cup=.3,ruf=.10,thick=.0006): # P: three points of the midrib, s: direction across, rib: colour of the midrib, brightest at the stalk
+    V,B,U=LK[kind];U=np.array(U,float);k=len(U);V=np.array(V)[:,None];P=np.asarray(P,float);C=(1-V)**2*P[0]+2*V*(1-V)*P[1]+V*V*P[2];D=2*(1-V)*(P[1]-P[0])+2*V*(P[2]-P[1]);s=np.asarray(s,float)/np.linalg.norm(s);N=np.cross(D,s);N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
+    w=np.array(B)[:,None]*W;G=C[:,None]+s*(U*w)[...,None]+N[:,None]*((cup*U*U*w)+ruf*W*np.abs(U)**1.5*(w>0)*np.sin(ph+V*11+(U>0)*2.1))[...,None];R=len(V)
+    I=np.arange(R*k).reshape(R,k);T=np.concatenate([np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:]],-1).reshape(-1,3),np.stack([I[:-1,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,3)]);G=G.reshape(-1,3);f=np.cross(G[T[:,1]]-G[T[:,0]],G[T[:,2]]-G[T[:,0]]);n=np.zeros_like(G)
+    for i in range(3):np.add.at(n,T[:,i],f)
+    n[-k:]=n[-k:].sum(0);n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12;m=np.clip(1.12-np.abs(U)*2.6,0,1)*(1-V)**1.4+.75*np.clip(.24-V,0,1)/.24;m=np.clip(m,0,1).reshape(-1,1);t=lin(col)*(1-m)*(.86+.14*np.repeat(V,k,1).reshape(-1,1))+lin(rib)*m;uv=np.stack([(U*w).reshape(-1),np.repeat(V,k,1).reshape(-1)*np.linalg.norm(P[2]-P[0])],-1)*2
+    LEAVES.setdefault(part,[]).append((q.k,kind)) if (q.k,kind) not in LEAVES.get(part,[]) else 0;q.add(G,n,uv,T,(CLOTH,'#ffffff'),tint=t);q.add(G-n*thick,-n,uv,T,(CLOTH,'#ffffff'),tint=t*.93)
 def radish(q):
     q.lathe([(0,.0),(.012,.03),(.034,.10),(.046,.22),(.040,.29),(.02,.31),(0,.312)],(GLAZE,'#efeee2'),9);r=np.random.default_rng(1)
-    for i in range(7):a=i*.9;d=np.array([math.cos(a),0,math.sin(a)]);s=np.array([-d[2],0,d[0]])*.028;P=[d*.01+[0,.30,0],d*.07+[0,.42,0]+s,d*.07+[0,.42,0]-s,d*.17+[0,.50,0]];N=np.tile([0,.9,.2],(8,1));q.add(np.array(P+P),N,np.array(P+P)[:,[0,1]],[[0,1,2],[1,3,2],[4,6,5],[5,6,7]],(CLOTH,'#5f7f3c'))
-def cabb(q):
-    r=np.random.default_rng(5)
-    for i in range(12):a=i*2.4;d=np.array([math.cos(a),0,math.sin(a)]);s=np.array([-d[2],0,d[0]])*.055;h=.24+.05*r.random();P=[d*.03,d*.075+[0,h*.5,0]+s,d*.075+[0,h*.5,0]-s,d*(.09+.02*(i%3))+[0,h,0]+s*.7,d*(.09+.02*(i%3))+[0,h,0]-s*.7];N=np.r_[np.tile(d*.6+[0,.5,0],(5,1)),np.tile(-d*.6+[0,.5,0],(5,1))];q.add(np.array(P+P),N,np.array(P+P)[:,[0,1]]*2,[[0,1,2],[1,3,2],[2,3,4],[5,7,6],[6,7,8],[7,9,8]],(CLOTH,['#7f9a4a','#94ab58','#b5bf78'][i%3]))
+    for i in range(7):a=i*2.4;d=np.array([math.cos(a),0,math.sin(a)]);o=.05+.022*(i%4);h=.21+.03*(i%3);leaf(q,'radish','r',[d*.008+[0,.300,0],d*o*.5+[0,.31+h*.62,0],d*(o+.075)+[0,.31+h,0]],[-d[2],0,d[0]],.032+.004*(i%2),['#54762f','#658a3a','#486a2a'][i%3],'#c2cc90',i*1.7,.25,.16)
+def cabb(q): # an open head, as cabbages were then: the outer leaves lie back, the inner ones stand
+    r=np.random.default_rng(5);q.lathe([(.021,0),(.025,.010),(.021,.026)],(CLOTH,'#d9dabb'),7);q.lathe([(.021,.001),(0,.004)][::-1],(CLOTH,'#c9c49c'),7)
+    for i in range(13):
+        a=i*2.4;d=np.array([math.cos(a),0,math.sin(a)]);t=(i/12)**.8;h=.265-.045*t+.02*r.random();o=.045+.085*t;leaf(q,'cabb','c',[d*.018,d*(.050+.045*t)+[0,h*.55,0],d*o+[0,h,0]],[-d[2],0,d[0]],.052+.016*t,['#c3cb84','#a5b963','#86a24b','#6d8c3c'][min(3,int(t*4))],'#eef0d6',i*2.1,-.30+.34*t,.13)
 def veg_(m,x0,x1,z0,z1,y,what='r',ny=1):
     rg=m.rg;P=[];M=[]
     for j in range(ny):

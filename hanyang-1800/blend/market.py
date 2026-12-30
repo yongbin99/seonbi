@@ -36,8 +36,7 @@ def pumpk(q): # old pumpkin with ribs
     th=np.linspace(0,2*PI,41);v=np.linspace(.02,.98,11);r=np.sin(v*PI)**.62*(1-.12*v);G=np.stack([np.stack([np.sin(th)*a*(.150+.012*np.abs(np.sin(th*5)))*1.0,np.full(41,.10-.10*math.cos(b*PI)*(1-.0)),np.cos(th)*a*(.150+.012*np.abs(np.sin(th*5)))],-1) for a,b in zip(r,v)],1);G[...,1]-=.02*np.exp(-(np.hypot(G[...,0],G[...,2])/.045)**2)*(G[...,1]>.1);q.grid(G,np.stack(np.meshgrid(th*.15,v*.4,indexing='ij'),-1),(GLAZE,'#ffffff'),cu=True);q.tube([[0,.17,0],[.008,.205,0],[.028,.225,.006]],[.016,.011,.013],(MAT,'#a89a60'),6)
 def squa(q):q.tube([[0,0,-.13],[.006,.004,-.05],[0,.004,.06],[0,0,.13]],[.022,.036,.040,.018],(GLAZE,'#ffffff'),9)
 def mush(q):q.lathe([(0,.045),(.022,.040),(.030,.030),(.024,.026),(.008,.028),(.007,0),(0,0)][::-1],(CLOTH,'#ffffff'),9)
-def leafp(q): # a dropped cabbage leaf
-    t=np.linspace(-1,1,5);X,Z=np.meshgrid(t,t,indexing='ij');w=.055*(1-.35*Z**2);G=np.stack([X*w,.010+.022*X**2+.012*np.sin(Z*4+X*3),Z*.10],-1);q.grid(G,G[...,[0,2]]*4,(CLOTH,'#ffffff'));q.grid(G-[0,.001,0],G[...,[0,2]]*4,(CLOTH,'#d8dcc0'),flip=True)
+def leafp(q):Nd.leaf(q,'leafp','d',[[0,.004,-.10],[.012,.034,.0],[0,.012,.105]],[1,0,.10],.058,'#c6c4ae','#d8d2b4',1.,.35,.15) # a dropped cabbage leaf
 def strawp(q): # a few straws together
     r=np.random.default_rng(2)
     for i in range(5):
