@@ -29,13 +29,13 @@ def motion(kind,t,o):
         for s,u in(('L',t),('R',t+.5)):g_=GAIT[o['gait']];leg(a,s,tab(g_['hip'],u),tab(g_['knee'],u),tab(g_['ank'],u),.035)
         for s,u in(('L',t),('R',t+.5)):
             w=-math.cos(2*PI*(u-.02))*o.get('swing',17);q=math.radians(w);f=math.radians(w+13+5*math.sin(q))
-            if o.get('hold')!=s and o.get('hold')!='B':arm(a,s,(.20,-math.cos(q),math.sin(q)-.02),(.02,-math.cos(f),math.sin(f)),(-.06,-math.cos(f),math.sin(f)+.05),62,-18)
+            if o.get('hold')!=s and o.get('hold')!='B':arm(a,s,(.20,-math.cos(q),math.sin(q)-.02),(.02,-math.cos(f),math.sin(f)),(-.06,-math.cos(f),math.sin(f)+.05),34,-18)
         l['root']=Ry(-C()*5*am)@Rz(Sn()*1.8);l['spine03']=Ry(C()*4*am)@Rz(-Sn()*1.4);l['spine01']=Ry(C()*4*am)@Rx(2);l['neck02']=Ry(-C()*3*am);l['head']=Rx(-1.5)
     elif kind=='stand':
         sw=Sn();k=o.get('lean',1.6)
         for s in 'LR':m=1 if s=='L' else -1;leg(a,s,2-m*sw*1.0,3+(4 if m*sw<0 else 0)*abs(sw),1,.06+.0*m)
         l['root']=Rz(-sw*k);l['spine03']=Rz(sw*k*.9);l['spine01']=Rx(1.0*Sn(4));l['neck02']=Ry(9*Sn(1,.1)+7*Sn(2,.3));l['head']=Rx(-1+3*Sn(2,.55))
-        for s in 'LR':arm(a,s,(.20,-.98,.02+.01*sw),(.04,-.97,.22+.01*Sn(4)),(-.05,-.96,.22),58,-18)
+        for s in 'LR':arm(a,s,(.20,-.98,.02+.01*sw),(.04,-.97,.22+.01*Sn(4)),(-.05,-.96,.22),32,-18)
     elif kind=='wash': # squatting at the water, beating cloth with a paddle, two strokes in a loop
         g=(1-C(2))/2;g=g*g*(3-2*g)
         for s in 'LR':m=1 if s=='L' else -1;a['thi'+s]=(m*.34,.24,.90);a['shi'+s]=(-m*.05,-.86,-.50);a['foo'+s]=(m*.22,-.30,.93)
@@ -87,13 +87,15 @@ def grip(v,a,l,curl,hs,load,s='R',phi=14):
     def need(tf): # turn of the hand about itself that brings the palm to the basket
         a['arm'+s]=tuple(u);a['for'+s]=(*o,tf);a['han'+s]=tuple(d);_,g,_p=pose(v,a,l,curl);w=g[BI['wrist.'+s]]@PALM(np.array([joint(v,b['name']) for b in BN]),s);w-=d*(w@d);w/=np.linalg.norm(w);return math.atan2(np.cross(w,-n)@d,w@-n)
     t=need(0.);tf=.62*t;tw=need(tf);a['for'+s]=(*o,tf);a['han'+s]=(*d,tw);return a
+PALMS=dict(strap=(.45,.1,-.9),washL=(.2,-1,-.2),washR=(.7,-.7,0),squat=(.35,-.9,-.1),lap=(0,-1,0),spoon=(.3,-.35,-.9),bowl=(.25,1,0)) # where the palm looks (inward, up, forward), by what the arm does
 def fist(v,a,l,curl,s,to): # turn of the hand and forearm so that the palm looks towards `to`
     d=np.array(a['han'+s][:3],float);d/=np.linalg.norm(d);n=np.array(to,float);n-=d*(n@d);n/=np.linalg.norm(n);o=a['for'+s][:3];jv=np.array([joint(v,b['name']) for b in BN])
     def need(tf):a['for'+s]=(*o,tf);a['han'+s]=tuple(d);_,g,_p=pose(v,a,l,curl);w=g[BI['wrist.'+s]]@PALM(jv,s);w-=d*(w@d);w/=np.linalg.norm(w);return math.atan2(np.cross(w,n)@d,w@n)
     tf=.6*need(0.);tw=need(tf);a['for'+s]=(*o,tf);a['han'+s]=(*d,tw)
 def hands(sp,v,a,l): # changes of the pose that depend on what is carried
     for s in 'LR':
-        if sp.get('mopt',{}).get('arm'+s)=='strap':fist(v,a,l,sp['curl'],s,(-.45 if s=='L' else .45,.1,-.9))
+        k=sp.get('mopt',{}).get('arm'+s) or (sp['mo'] if sp['mo'] in('wash','squat') else '');q=PALMS.get(k+s,PALMS.get(k))
+        if q:fist(v,a,l,sp.get('curl',(26,34,24)),s,(q[0] if s=='R' else -q[0],q[1],q[2]))
     return grip(v,a,l,sp['curl'],sp['hs'],sp['load']) if sp.get('mopt',{}).get('armR')=='up' and sp.get('load') else a
 def lbs(pts,Wp,G0,P0,G,P):
     R=np.einsum('bij,bkj->bik',G,G0);t=P-np.einsum('bij,bj->bi',R,P0);A=np.einsum('vb,bij->vij',Wp,R);return np.einsum('vij,vj->vi',A,pts)+Wp@t
@@ -208,7 +210,12 @@ def shells(P_,h=.0105):
             f=j/M;y=tp+(bt-tp)*f;r0=np.interp(f,[0,.10,.35,1],[0,.012,.075,.20])*k;rx=np.interp(f,[0,.35,1],[crx+.018,.20*k,.17*k])+r0;rz=np.interp(f,[0,.35,1],[crz+.022,.165*k,.15*k])+r0;a=np.interp(f,[0,.06,.4,1],[.003,.010,.018,.026])*np.sin(ph);V.append(np.c_[(rx+a)*np.sin(th),np.full(Nn_,y),wz-.005+(rz+a)*np.cos(th)])
         v=np.concatenate(V);ix=lambda j,i:j*Nn_+i%Nn_;t=np.array([z for j in range(M) for i in range(Nn_) for z in((ix(j,i),ix(j+1,i),ix(j+1,i+1)),(ix(j,i),ix(j+1,i+1),ix(j,i+1)))]);G_['skirt']=dict(v=v,t=t,N=Nn_,M=M,circ=3.0*k,len=tp-bt)
     P_.g=G_;P_.col=dict(crx=crx,crz=crz,wz=wz,hip=hip,sh=sh,hem=hem,top=tp if 'skirt' in sp else 0);return P_
+def rehand(nm): # bend the hands anew on a person whose cloth is already simulated: the arms, the walk and the clothes stay as they are
+    f_=OUT+nm+'.pkl';P=pickle.load(open(f_,'rb'));sp=P['sp'];c=sp.get('curl',(26,34,24));v=P['v'];x,G,p=pose(v,APOSE(sp['top']['hem']>0),{},c);dy=P['P'][0]-p[0];P['x']=x+dy;P['G']=G;P['P']=p+dy;F=[]
+    for f,(b,g0,p0) in enumerate(P['F']):a,l=motion(sp['mo'],f/len(P['F']),sp.get('mopt',{}));a=hands(sp,v,a,l);y,g,p=pose(v,a,l,c);o=p0[0]-p[0];F.append((y[:NB]+o,g,p+o))
+    d=max(np.abs(q[2][:len(BN)]-r[2])[[BI['wrist.L'],BI['wrist.R'],BI['head']]].max() for q,r in zip(F,P['F']));P['F']=F;pickle.dump(P,open(f_,'wb'));print(nm,'wrists and head moved by at most %.1f mm'%(d*1e3),flush=True)
 if __name__=='__main__':
     from hspec import SPEC
+    if sys.argv[1]=='hands':[rehand(n) for n in sys.argv[2:]];sys.exit()
     for nm in sys.argv[1:]:
         t0=time.time();P_=shells(make(SPEC[nm]),.0135 if SPEC[nm]['top']['hem']>0 else .0105);pickle.dump(P_.__dict__|{'g':{k:{q:z for q,z in v.items() if q!='op'} for k,v in P_.g.items()}},open(OUT+nm+'.pkl','wb'));print(nm,{k:(len(v['v']),len(v['t'])) for k,v in P_.g.items()},round(time.time()-t0,1))

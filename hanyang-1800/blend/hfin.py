@@ -279,14 +279,15 @@ def build(nm):
         d=pickle.load(open(OUT+'girl_fin.pkl','rb'));p=d['mu']+np.tensordot(d['W'][0],d['B'],1);l=np.floor(d['c'][:,3]);tt=d['t'];co=(l>=60)&(l<=67);y1=p[l==64,1].max();yn=y1-.215;ok=co&(p[:,1]>yn);from scipy.sparse import coo_matrix as cm;from scipy.sparse.csgraph import connected_components as cc;_,cn=cc(cm((np.ones(len(tt)*3),(tt.ravel(),tt[:,[1,2,0]].ravel())),(len(p),len(p))),False);ok&=~np.isin(cn,np.unique(cn[(p[:,2]<-.1)&(l==60)]));tt=tt[ok[tt].all(1)];i=np.unique(tt);r=np.full(len(p),-1);r[i]=np.arange(len(i));q=p[i];ce=np.array([0,y1-.10,np.median(q[:,2])]);from mh import rot as R_
         M=R_([1,0,0],math.radians(-4))@R_([0,0,1],math.radians(9))@R_([0,1,0],math.radians(78))@R_([1,0,0],math.radians(8));q=(q-ce)@M.T*.83+[0.,ys-.062*k,zb-.108];W1=np.zeros((len(q),len(BN)));W1[:,BI['spine02']]=1;s.add('babyhead',s.fr(q,W1),r[tt],d['uv'][i],(1,1,1),0);s.parts[-1]['c']=d['c'][i].copy()
     # ---- things in the hand: placed in the first frame of the loop, then tied to the hand
-    def held(f,sd,name):
-        wi=BI['wrist.'+sd];fi=BI['finger3-1.'+sd];o=s.PF[0][wi]*.32+s.PF[0][fi]*.68;d=s.PF[0][fi]-s.PF[0][wi];d/=np.linalg.norm(d);m=lib.Mesh(3);f(m,o,d);p,_,u,c,t=m.arrays();R=s.G[0][wi]@s.P['G'][wi].T;pa=(p-s.PF[0][wi])@R+s.P['P'][wi];W1=np.zeros((len(p),len(BN)));W1[:,wi]=1;s.add(name,s.fr(pa,W1),t,u,(1,1,1),0);s.parts[-1]['c']=np.asarray(c,float).copy()
-    if sp.get('fan'):held(lambda m,o,d:(m.tube([o+[.10,-.025,.045],o+[-.04,.02,.05],o+[-.15,.055,.055]],[.0085,.0105,.013],(WOODL,lin('#b88a4c')),8,seg=.03),),sp['fan'],'fan')
+    jv=np.array([joint(s.P['v'],q['name']) for q in BN])
+    def held(f,sd,name,deep=.026): # deep: how far before the palm it lies
+        wi=BI['wrist.'+sd];fi=BI['finger3-1.'+sd];o=s.PF[0][wi]*.32+s.PF[0][fi]*.68;d=s.PF[0][fi]-s.PF[0][wi];d/=np.linalg.norm(d);o=o+s.G[0][wi]@PALM(jv,sd)*deep;ts=s.G[0][wi]@(jv[BI['finger2-1.'+sd]]-jv[BI['finger5-1.'+sd]]);s.ts=ts/np.linalg.norm(ts);m=lib.Mesh(3);f(m,o,d);p,_,u,c,t=m.arrays();R=s.G[0][wi]@s.P['G'][wi].T;pa=(p-s.PF[0][wi])@R+s.P['P'][wi];W1=np.zeros((len(p),len(BN)));W1[:,wi]=1;s.add(name,s.fr(pa,W1),t,u,(1,1,1),0);s.parts[-1]['c']=np.asarray(c,float).copy()
+    if sp.get('fan'):held(lambda m,o,d:m.tube([o+d*.018-s.ts*.085,o+d*.020,o+d*.034+s.ts*.10,o+d*.044+s.ts*.20],[.0085,.0095,.0115,.013],(WOODL,lin('#b88a4c')),8,seg=.03),sp['fan'],'fan') # folded, upright in the fist
     if sp.get('spear'):held(spear,sp['spear'],'spear')
     if sp.get('club'):held(lambda m,o,d:m.tube([[o[0]+.004,.22,o[2]+.032],[o[0],o[1],o[2]+.032],[o[0]-.004,2.02,o[2]+.032]],[.013,.017,.022],(WOODL,lin('#9c2a1c')),10,seg=.10),sp['club'],'club')
     if sp.get('leaf'):held(leaf,sp['leaf'],'leaf')
     if sp.get('paper'):
-        ha=[(s.PF[0][BI['wrist.'+q]]+s.PF[0][BI['finger3-1.'+q]])/2 for q in 'LR'];mid=(ha[0]+ha[1])/2;wd=abs(ha[0][0]-ha[1][0])/2+.03;held(lambda m,o,d:sheet(m,mid+[0,.035,.05],wd),'R','paper')
+        ha=[(s.PF[0][BI['wrist.'+q]]+s.PF[0][BI['finger3-1.'+q]])/2 for q in 'LR'];mid=(ha[0]+ha[1])/2;wd=abs(ha[0][0]-ha[1][0])/2+.03;held(lambda m,o,d:sheet(m,mid+[0,.035,.05],wd),'R','paper',0)
     if sp.get('box'): # writing box, or papers tied up in a cloth, carried before the body
         ha=[s.PF[0][BI['finger3-1.'+q]] for q in 'LR'];mid=(ha[0]+ha[1])/2;hw=abs(ha[0][0]-ha[1][0])/2-.022;q=np.linalg.inv(s.G[0][BI['spine02']]@s.P['G'][BI['spine02']].T);lib_part(s,lambda m:papers(m,mid,hw,sp['box']),(q,s.P['P'][BI['spine02']]-q@s.PF[0][BI['spine02']]),'spine02','box')
     if sp.get('sling'): # cloth strap over the shoulders down to the poles
@@ -294,10 +295,11 @@ def build(nm):
         for sd in 'LR':
             sg=1 if sd=='L' else -1;ha=s.PF[0][BI['finger3-1.'+sd]];q=np.linalg.inv(s.G[0][BI['spine02']]@s.P['G'][BI['spine02']].T);ha=q@(ha-s.PF[0][BI['spine02']])+s.P['P'][BI['spine02']];y0=cq['sh'][1];w0=cq['wz'];z1=cq['crz'];top=[sg*.095*k,y0+.052*k,w0-.005]
             for pt in([top,[sg*.12*k,y0-.02*k,w0+z1+.030],[sg*.19*k,y0-.22*k,w0+z1+.034],[ha[0]-sg*.01,ha[1]+.20,ha[2]+.05],[ha[0],ha[1]-.01,ha[2]+.02]],[top,[sg*.11*k,y0-.02*k,w0-z1-.035],[sg*.17*k,y0-.22*k,w0-z1-.040],[ha[0]-sg*.01,ha[1]+.20,ha[2]-.07],[ha[0],ha[1]-.01,ha[2]-.02]]):lib_part(s,lambda m:m.tube(pt,[.012,.011,.011,.010,.010],(CLOTH,lin('#c9bfa2')),6,seg=.03),None,'spine02','sling')
-    if sp.get('paddle'):held(lambda m,o,d:(m.tube([o-d*.05,o+d*.10],[.013,.015],(WOODL,lin('#a8845a')),8,seg=.03),m.beam(o+d*.09,o+d*.40,.085,.022,(WOODL,lin('#b08c60')))),sp['paddle'],'paddle')
+    along=lambda d,k:(lambda a:a/np.linalg.norm(a))(d+s.ts*k) # what is held lies aslant in the hand and comes out beside the thumb
+    if sp.get('paddle'):held(lambda m,o,d:(lambda o,a:(m.tube([o-a*.09,o+a*.10],[.013,.015],(WOODL,lin('#a8845a')),8,seg=.03),m.beam(o+a*.09,o+a*.40,.085,.022,(WOODL,lin('#b08c60')))))(o+d*.012,along(d,.75)),sp['paddle'],'paddle')
     if sp.get('bowl'):
-        held(lambda m,o,d:m.lathe([(0,0),(.030,.0),(.032,.012),(.055,.030),(.066,.058),(.067,.072),(.063,.071),(.058,.050),(.045,.046),(0,.046)],(GLZ,lin('#d8d4c4')),24,o[0]-.004,o[1]+.022,o[2]+.02),'L','bowl')
-        held(lambda m,o,d:(m.tube([o+[.005,.010,.0]-d*.05,o+[.004,.012,.01]+d*.06,o+[.0,.010,.012]+d*.17],[.004,.0045,.0035],(BRZ,lin('#c8a860')),7),m.tube([o+[.0,.010,.012]+d*.165,o+[0,.008,.012]+d*.185,o+[0,.008,.012]+d*.215],[.006,.017,.008],(BRZ,lin('#c8a860')),9)),'R','spoon')
+        held(lambda m,o,d:m.lathe([(0,0),(.030,.0),(.032,.012),(.055,.030),(.066,.058),(.067,.072),(.063,.071),(.058,.050),(.045,.046),(0,.046)],(GLZ,lin('#d8d4c4')),24,o[0]-.004,o[1]+.030,o[2]+.02),'L','bowl',0)
+        held(lambda m,o,d:(lambda o,a:(m.tube([o-a*.06,o+a*.05,o+a*.15],[.004,.0045,.0035],(BRZ,lin('#c8a860')),7),m.tube([o+a*.145,o+a*.165,o+a*.195],[.006,.017,.008],(BRZ,lin('#c8a860')),9)))(o+d*.02,along(d,.8)),'R','spoon')
     if sp.get('cane'):held(lambda m,o,d:m.tube([[o[0],o[1]+.09,o[2]+.03],[o[0]+.003,o[1]-.2,o[2]+.032],[o[0]-.004,.4,o[2]+.03],[o[0],.0,o[2]+.03]],[.013,.0125,.0115,.010],(WOODL,lin('#8a6238')),9,seg=.06),sp['cane'],'cane')
     return s
 def drape(s,sp,k): # skirts of the robe of a rider: they lie over the saddle, the thighs and the horse's back and hang down in folds. Points of the first moment, tied to the hips

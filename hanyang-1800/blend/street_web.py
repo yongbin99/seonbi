@@ -37,14 +37,14 @@ def scene(p,t):
     s=r.EmbreeScene();TriangleMesh(s,p.astype('f4'),t.astype('i4'));return s
 def free(s,O,D):
     D=np.where(np.isfinite(D),D,[0,1.,0]);h=s.run(np.repeat(O,D.shape[1],0).astype('f4'),D.reshape(-1,3).astype('f4'));return (np.asarray(h)<0).reshape(D.shape[:2])
-def seen(p,t): # faces that can be seen from anywhere above the ground
+def seen(p,t,own=None): # faces that can be seen from anywhere above the ground. own: 1 for faces of round things, which only count by themselves, 2 for those made by balls()
     s=scene(p,t);a,b,c=p[t[:,0]],p[t[:,1]],p[t[:,2]];g=np.cross(b-a,c-a);A=np.linalg.norm(g,axis=1,keepdims=True);g=g/np.maximum(A,1e-12);o=(a+b+c)/3;k=np.zeros(len(t),bool)
     for q in(1,-1):
-        D=rays(g*q,20 if len(t)>40000 else 40,q+1);k|=(free(s,o+g*q*.0015,D)&(D[...,1]>-.12)).any(1)
-        w=np.flatnonzero(~k&(A[:,0]>2e-3)) # large faces: their middle can be covered while the rest shows
+        D=rays(g*q,20 if len(t)>40000 else 40,q+1);h=(free(s,o+g*q*.0015,D)&(D[...,1]>-.12)).sum(1);k|=h>=(1 if own is None else np.where(own>1,D.shape[1]//5,np.where(own>0,D.shape[1]//10,1))) # of a heap, what only shows through a chink is left out
+        w=np.flatnonzero(~k&((A[:,0]>2e-3)|(0 if own is None else own>0))) # large faces: their middle can be covered while the rest shows
         for x,y in((.8,.1),(.1,.8),(.1,.1),(.45,.45),(.45,.1),(.1,.45)):
             if len(w):D=rays(g[w]*q,24,q+3);k[w]|=(free(s,a[w]*x+b[w]*y+c[w]*(1-x-y)+g[w]*q*.0015,D)&(D[...,1]>-.12)).any(1)
-    w=np.unique(np.round(p*4000).astype(np.int64),axis=0,return_inverse=True)[1].reshape(-1)[t];m=np.zeros(w.max()+1,bool);m[w[k]]=True;return k|m[w].any(1) # and their neighbours, or the cut would widen the holes
+    w=np.unique(np.round(p*4000).astype(np.int64),axis=0,return_inverse=True)[1].reshape(-1)[t];m=np.zeros(w.max()+1,bool);m[w[k if own is None else k&(own<1)]]=True;k|=m[w].any(1) if own is None else m[w].any(1)&(own<1);return k if own is None else k&~((own==1)&(g[:,1]<-.35)&(o[:,1]<1.3)) # nor the undersides of fruit below the eye; and their neighbours, or the cut would widen the holes
 def lib_(): # the calls themselves: the Python wrapper does not say which numbers are real
     import ctypes as q;from meshoptimizer._loader import lib;v,z,f=q.c_void_p,q.c_size_t,q.c_float;lib.meshopt_simplifyWithAttributes.argtypes=[v,v,z,v,z,z,v,z,v,z,v,z,f,q.c_uint,v];lib.meshopt_simplifyWithAttributes.restype=z;lib.meshopt_simplifySloppy.restype=z;return lib
 def pieces(p,t): # what hangs together: number of the piece of each point and each face
@@ -68,6 +68,47 @@ def thin(p,t,aim,seed=1): # heaps of very many small things: some go, the others
     f=max(f,.10);rg=np.random.default_rng(seed);e=np.where(small,ex,0)**1.5;x,y=0.,1e9 # the larger ones stay sooner
     for _ in range(60):m=(x+y)/2;v=(np.minimum(1,e*m)*np.minimum(N,LEAST)).sum()<f*need;x,y=(m,y) if v else (x,m)
     f=np.maximum(np.minimum(1,e*x),.02);keep=~small|(rg.random(k)<f);t=t[keep[gt]];sc=np.where(small,np.minimum(1.4,f**-.30),1.);c=(lo+hi)/2;p=p.copy();u=np.unique(t);p[u]=c[G[u]]+(p[u]-c[G[u]])*sc[G[u]][:,None];return p,t
+def sizes(p,t):
+    G,gt,k=pieces(p,t);N=np.bincount(gt,minlength=k);lo=np.full((k,3),9e9);hi=-lo;np.minimum.at(lo,G[t.ravel()],p[t.ravel()]);np.maximum.at(hi,G[t.ravel()],p[t.ravel()]);return gt,N,lo,np.sort(np.where(N[:,None]>0,hi-lo,0),1)
+ROUND=30000 # triangles for all the round things of a display
+NEAR=[7,11,22,38,64,120,200];MIDDLE=[2,4,7,11,18,34,60] # triangles of a round thing 1.5, 3, 5, 8, 14, 22 and 30 cm across
+def each(p,n,c,t,aim,part=1.): # simplify every piece by itself, so that none of them loses its roundness to another
+    gt,N,lo,e=sizes(p,t);L=lib_();o=np.argsort(gt,kind='stable');a=np.r_[0,np.cumsum(N)];R=[t[:0]];q=lambda a:a.ctypes.data;w=np.array([.10]*6,np.float32)
+    for i in np.flatnonzero(N):
+        f=t[o[a[i]:a[i+1]]];v,j=np.unique(f,return_inverse=True);b=int(np.interp(e[i,1],[.015,.03,.05,.08,.14,.22,.30],aim)*part*min(2.,(e[i,2]/max(e[i,1],1e-6))**.5));b=max(b,min(aim[0],6))
+        if len(f)<=b:R.append(f);continue
+        P=np.ascontiguousarray((p[v]-lo[i])/e[i,2],np.float32);A=np.ascontiguousarray(np.c_[n[v],np.sqrt(np.clip(c[v,:3],0,8)/8)],np.float32);I=np.ascontiguousarray(j.ravel(),np.uint32);D=np.zeros_like(I);z=L.meshopt_simplifyWithAttributes(q(D),q(I),I.size,q(P),len(P),12,q(A),24,q(w),6,None,b*3,1.,0,None);R.append(v[D[:z].reshape(-1,3).astype(np.int64)])
+    return np.concatenate(R)
+def whole(p,n,c,t): # one point for each place, or the seams of the pattern would keep all their corners
+    v=np.unique(t);_,f,w=np.unique(np.round(p[v]*4000).astype(np.int64),axis=0,return_index=True,return_inverse=True);w=w.reshape(-1);k=len(f);d=np.bincount(w,minlength=k)[:,None];g=np.stack([np.bincount(w,n[v,i],k) for i in range(3)],1);n[v[f]]=g/np.maximum(np.linalg.norm(g,axis=1,keepdims=True),1e-9);c[v[f],:3]=np.stack([np.bincount(w,c[v,i],k) for i in range(3)],1)/d;q=np.zeros(len(p),np.int64);q[v]=v[f][w];t=q[t];return t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]
+def dome(k,rows,tip): # part of a ball from the top down: rows of k points at these heights, and the point below
+    P=[(0,1,0)];T=[];M=[];a0=0
+    for i,h in enumerate(rows):
+        c=math.cos(h);P+=[(c*math.sin((j+i/2)*2*math.pi/k),math.sin(h),c*math.cos((j+i/2)*2*math.pi/k)) for j in range(k)];b=1+(i-1)*k;e=1+i*k
+        for j in range(k):T+=[(0,e+j,e+(j+1)%k)] if i==0 else [(b+j,e+j,b+(j+1)%k),(b+(j+1)%k,e+j,e+(j+1)%k)]
+    e=1+(len(rows)-1)*k;h=k//2;U=[1+2*j for j in range(h)];V=[e+2*j for j in range(h)];M=[(U[0],U[j],U[j+1]) for j in range(1,h-1)]+[f for j in range(h) for f in((U[j],V[j],U[(j+1)%h]),(U[(j+1)%h],V[j],V[(j+1)%h]))] if k>5 else [(e,e+j,e+j+1) for j in range(1,k-1)] # farther off: every second point
+    if tip:P.append((0,-1,0));q=[(len(P)-1,e+(j+1)%k,e+j) for j in range(k)];T+=q;M+=[(len(P)-1,V[(j+1)%h],V[j]) for j in range(h)] if k>5 else []
+    return np.array(P,float),np.array(T),np.array(M)
+def balls(p,n,u,c,l,t): # small fruit, nuts and eggs: each becomes a part of a ball stretched to its shape. Returns the new points, their faces near by and farther off with the number of the piece, and the faces that stay
+    from scipy.spatial import cKDTree
+    gt,N,lo,e=sizes(p,t);k=len(N);A,B,C=p[t[:,0]],p[t[:,1]],p[t[:,2]];g=np.cross(B-A,C-A);ar=np.linalg.norm(g,axis=1)/2;S=np.maximum(np.bincount(gt,ar,k),1e-12);mean=lambda f:np.stack([np.bincount(gt,ar*f[:,i],k) for i in range(3)],1)/S[:,None];o=mean((A+B+C)/3);K=np.zeros((k,3,3))
+    for q in((A+B)/2,(B+C)/2,(C+A)/2):d=q-o[gt];np.add.at(K,gt,(ar/3)[:,None,None]*d[:,:,None]*d[:,None])
+    L,R=np.linalg.eigh(K/S[:,None,None]);a=np.sqrt(np.maximum(3*L,1e-12));vol=np.abs(np.bincount(gt,((A-o[gt])*g).sum(1)/6,k));q=vol/(4.18879*a.prod(1));m=(N>0)&(q>.72)&(q<1.25)&(a[:,0]>.42*a[:,2])&(a[:,1]<.052);rg=np.random.default_rng(4);X=[];T=[];M=[];at=len(p);D={}
+    for i in np.flatnonzero(m):
+        z=0 if a[i,1]<.0165 else 1 if a[i,1]<.030 else 2;h=o[i,1]>1.1;q=(z,h)
+        if q not in D:D[q]=dome(*((5,(-.12,)),(6,(.72,-.15)),(8,(.66,-.10)))[z],h)
+        s_,f,w=D[q];y=rg.random()*6.2832;b=s_@np.array([[math.cos(y),0,-math.sin(y)],[0,1,0],[math.sin(y),0,math.cos(y)]]);F=R[i]*a[i]*(1.10,1.06,1.04)[z]@R[i].T;G=b@np.linalg.inv(F);X.append((o[i]+b@F,G/np.linalg.norm(G,axis=1,keepdims=True)));T.append(np.c_[f+at,np.full(len(f),i)]);M.append(np.c_[w+at,np.full(len(w),i)]);at+=len(b)
+    if not X:return p[:0],n[:0],u[:0],c[:0],l[:0],np.zeros((0,4),int),np.zeros((0,4),int),t
+    P=np.concatenate([x for x,_ in X]);v=np.unique(t[m[gt]]);j=cKDTree(p[v]).query(P,k=4)[1];cc=c[v][j].mean(1);cc[:,3:]=c[v][j[:,0],3:];return P,np.concatenate([x for _,x in X]),u[v][j[:,0]],cc,l[v][j[:,0]],np.concatenate(T),np.concatenate(M),t[~m[gt]]
+def cores(p,c,l,t,r): # the mound under a heap takes the colour of what lies on it, and sinks a little
+    from scipy.spatial import cKDTree
+    d=np.array([.0685,.0423,.0194]);w=np.flatnonzero((np.abs(c[:,:3]/np.maximum(c[:,:1],1e-6)-d/d[0]).max(1)<.03)&(np.abs(c[:,0]-d[0])<.03)&(l==CORE))
+    if not len(w) or not len(r):return
+    v=np.unique(r);j=cKDTree(p[v]).query(p[w],k=12)[1];c[w,:3]=c[v][j][...,:3].mean(1)*.45*.755/sheet(12).reshape(-1,3).mean(0);l[w]=12;G=pieces(p,t)[0][w]
+    for g in np.unique(G):q=w[G==g];a,b=p[q].min(0),p[q].max(0);o=(a+b)/2;o[1]=a[1];p[q]=o+(p[q]-o)*[.86,.86,.86]
+CORE=next(iter([__import__('lib').EARTH2]))
+def rounds(p,t): # which faces belong to heaps of round things: fruit, roots, eggs, squashes
+    gt,N,lo,e=sizes(p,t);m=(N>=np.where(e[:,0]>.55*e[:,2],14,40))&(N<2500)&(e[:,2]<.42)&(e[:,0]>.42*e[:,1])&(e[:,1]>.012);return m[gt] if m.sum()>=30 else np.zeros(len(t),bool)
 LEAST=14 # triangles a small thing needs to keep its shape
 def sloppy(L,E,J,P,m):
     import meshoptimizer as mo;import ctypes as q;f=L.meshopt_simplifySloppy;v,z=q.c_void_p,q.c_size_t;f.argtypes=[v,v,z,v,z,z,v,z,q.c_float,v] if SL else [v,v,z,v,z,z,z,q.c_float,v];a=(E.ctypes.data,J.ctypes.data,J.size,P.ctypes.data,len(P),12);return f(*a,None,m,1.,None) if SL else f(*a,m,1.,None)
@@ -78,9 +119,18 @@ def model(k):
     if os.path.exists(q) and os.path.getmtime(q)>max(os.path.getmtime(src),os.path.getmtime(__file__)):return k,pickle.load(open(q,'rb'))
     m=pickle.load(open(src,'rb'));col=np.array(getattr(m,'col',[]) or []).reshape(-1,6);p,n,u,c,t=touch.load(k);t=np.asarray(t).reshape(-1,3).astype(np.int64);p,n,u=[np.asarray(a,float) for a in(p,n,u)];c=np.asarray(c,float);p,n,u,c,t,l=surf(p,n,u,c,t,touch.layers(c));t0=len(t)
     a,b,e=aims(k);p,n,u,c,l,t=tight(p,n,u,c,l,t);W=t
+    m=rounds(p,t) if k[2:4]in('d_','x_') else np.zeros(len(t),bool);r=whole(p,n,c,t[m]) if m.any() else t[:0];t=t[~m];Bn=Bm=np.zeros((0,4),int)
+    if len(r):
+        cores(p,c,l,t,r);x=balls(p,n,u,c,l,r);c=c[:,:x[3].shape[1]];p,n,u,c,l=[np.concatenate([a_,b_]) for a_,b_ in zip((p,n,u,c,l),x)];Bn,Bm,r=x[5:]
     if len(t)>150000:t=cut(p,n,u,c,l,t,150000)
-    t=t[np.linalg.norm(np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]),axis=1)>1e-9] # rays from a face without a direction never end
-    t=t[seen(p,t)];p,t=thin(p,t,a);T0=cut(p,n,u,c,l,t,a);v,i=np.unique(T0,return_inverse=True);p,n,u,c,l=p[v],n[v],u[v],c[v],l[v];T0=i.reshape(-1,3);T1=cut(p,n,u,c,l,T0,b,1);T2=cut(p,n,u,c,l,T1,e,1) if e else T1[:0]
+    good=lambda t:np.linalg.norm(np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]),axis=1)>1e-9 # rays from a face without a direction never end
+    t=t[good(t)];part=1.
+    for _ in range(3 if len(r) else 1): # round things: as fine as the number of those that show allows
+        R=each(p,n,c,r,NEAR,part) if len(r) else r;R=R[good(R)];q_=np.r_[t,R,Bn[:,:3]];m=np.arange(len(q_))>=len(t);i=np.arange(len(q_));ok=seen(p,q_,m*1+(i>=len(t)+len(R)) if m.any() else None);f=ROUND/max(1,(ok&m).sum())
+        if f>.95 or not len(R):break
+        part*=f
+    y=ok&(i>=len(t)+len(R));B1=Bm[np.isin(Bm[:,3],Bn[y[len(t)+len(R):],3]),:3];r=q_[ok&m&~y];B0=q_[y];t=q_[ok&~m];p,t=thin(p,t,a);T0=cut(p,n,u,c,l,t,a);z=len(T0);y=z+len(r);v,i=np.unique(np.r_[T0,r,B0,B1],return_inverse=True);p,n,u,c,l=p[v],n[v],u[v],c[v],l[v];i=i.reshape(-1,3);T0,B1=i[:y+len(B0)],i[y+len(B0):]
+    T1=np.r_[cut(p,n,u,c,l,T0[:z],b if z==len(T0) else int(b*1.4),1),each(p,n,c,T0[z:y],MIDDLE,part) if y>z else T0[:0],B1];T2=cut(p,n,u,c,l,T1,e,1) if e else T1[:0]
     # light: how much sky each point sees, and how much of the ground and of other things around it. The ground lies at the lowest point
     n=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9);y0=min(0.,float(np.percentile(p[:,1],.5)));s=scene(p,T0);S=np.zeros((len(p),2))
     for f in(1,-1):

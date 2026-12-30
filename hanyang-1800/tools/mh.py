@@ -44,7 +44,7 @@ def rot(ax,a):
 def align(a,b):
     a=a/np.linalg.norm(a);b=np.asarray(b,float);b=b/np.linalg.norm(b);c=np.cross(a,b);s=np.linalg.norm(c);d=a@b
     return np.eye(3) if s<1e-8 and d>0 else rot(c if s>1e-8 else [1,0,0],math.atan2(s,d))
-def pose(v,aim={},local={},curl=(22,30,18),thumb=10,extra=None):
+def pose(v,aim={},local={},curl=(22,30,18),extra=None):
     """aim: reduced bone -> world direction of the segment; local: mh bone -> extra rotation. returns posed verts and 4x3 globals per MH bone"""
     J=np.array([joint(v,b['name']) for b in BN]);T=np.array([joint(v,b['name'],'tail') for b in BN]);n=len(BN);G=np.zeros((n,3,3));P=np.zeros((n,3))
     first={HEAD[i]:BONES[i] for i in range(21)};nxt={'armL':'lowerarm01.L','armR':'lowerarm01.R','forL':'wrist.L','forR':'wrist.R','thiL':'lowerleg01.L','thiR':'lowerleg01.R','shiL':'foot.L','shiR':'foot.R','hanL':'finger3-1.L','hanR':'finger3-1.R','fooL':'toe3-1.L','fooR':'toe3-1.R','claL':'upperarm01.L','claR':'upperarm01.R'}
@@ -58,17 +58,18 @@ def pose(v,aim={},local={},curl=(22,30,18),thumb=10,extra=None):
             if tw:g=rot(a,tw)@g
         if nm in local:g=local[nm]@g
         if nm.startswith('finger'):
-            f=int(nm[6]);k=int(nm[8])-1;s=nm[-1];w=BI['wrist.'+s];fd=J[BI['finger3-1.'+s]]-J[w];sd=J[BI['finger5-1.'+s]]-J[BI['finger2-1.'+s]];nrm=np.cross(fd,sd);fdir=T[i]-J[i];ax=np.cross(fdir,nrm)*(1 if s=='L' else 1)
-            pn=nrm if s=='R' else nrm
-            # hinge so that the finger bends toward the palm
-            ax=np.cross(fdir,np.array([0,0,0])+PALM(J,s))
-            q=curl[s] if isinstance(curl,dict) else curl # one bend for both hands, or one for each
-            g=g@rot(ax,math.radians(q[k] if f>1 else (q[3] if len(q)>3 else thumb)))
+            f=int(nm[6]);k=int(nm[8])-1;s=nm[-1];n=PALM(J,s);fdir=T[i]-J[i];q=curl[s] if isinstance(curl,dict) else curl # one bend for both hands, or one for each
+            if f>1: # hinge so that the finger bends toward the palm; in a loose hand the little finger bends most
+                r=q[k]*(1 if q[0]>=40 else (.62,.80,.95,1.10)[f-2]);ax=np.cross(fdir,n)
+            else: # the thumb lies beside the fingers of a loose hand and closes over those of a fist
+                u=0. if len(q)>3 else min(max((q[0]-30)/35,0),1);fd=J[BI['finger3-1.'+s]]-J[BI['wrist.'+s]];sd=J[BI['finger5-1.'+s]]-J[BI['finger2-1.'+s]];fd=fd/np.linalg.norm(fd);sd=sd/np.linalg.norm(sd)
+                ax=np.cross(fdir,fd+.5*n if k==0 else sd+.5*fd);r=(16+4*u,6+24*u,8+36*u)[k]
+            g=g@rot(ax,math.radians(r))
         G[i]=g
     if extra is not None:P=P+extra
     Rv=np.einsum('vb,bij->vij',W,G);t=np.einsum('vb,bi->vi',W,P-np.einsum('bij,bj->bi',G,J));return np.einsum('vij,vj->vi',Rv,v)+t,G,P
 def PALM(J,s):
-    w=J[BI['wrist.'+s]];a=J[BI['finger2-1.'+s]]-w;b=J[BI['finger5-1.'+s]]-w;n=np.cross(a,b);n/=np.linalg.norm(n);return n if s=='L' else -n
+    w=J[BI['wrist.'+s]];a=J[BI['finger2-1.'+s]]-w;b=J[BI['finger5-1.'+s]]-w;n=np.cross(a,b);n/=np.linalg.norm(n);return -n if s=='L' else n # where the palm looks: the thumb and the natural bend of the fingers lie on this side
 def red(G,P):  # joints of the reduced skeleton after posing
     return np.array([P[BI[h]] for h in HEAD])
 def tris(q):

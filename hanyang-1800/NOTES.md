@@ -26,7 +26,7 @@ Packing: python3 tools/pack.py turns data/*.bin into the *.txt files the page lo
 Models: blend/*.py own geometry kit (roof tiles, brackets, lattice, stones, goods) -> blend/make.py -> light.py bakes sky + sun bounce at 5 hours + lamps per vertex (Embree) -> export.py -> data/jong.txt.
 Blender 5.3.1 (bpy in a venv) = reference renders and the cloth simulation of the people (blend/hsim.py). The page itself holds no Blender code.
 Order: scratch mk.sh (models), li.sh 1-4 + li5.sh (light), export.py. Light tags N/S/W/E = facing; SL/SR/N0 = small shops with a neighbour on one side or none.
-People: hspec.py (ten people) -> hb.py (body, motion, garment shells) -> hprep.py (pins) -> hsim.py (Blender cloth, 5-20 min each) -> hfin.py (collars, ties, hair, hats, shoes, sky, movement compression) -> folk.py -> data/folk.txt. js/folk.js plays them; inside the area old walkers are shown as new ones (AS map), unmatched kinds turn back at the edge.
+People: hspec.py (ten people) -> hb.py (body, motion, garment shells) -> hprep.py (pins) -> hsim.py (Blender cloth, 5-20 min each) -> hfin.py (collars, ties, hair, hats, shoes, sky, movement compression) -> folk.py -> data/folk.txt. New hands on people whose cloth is already simulated: `python3 blend/hb.py hands NAME...`, then hfin.py. Fingers bend towards PALM() in tools/mh.py, the side on which the thumb lies; the simple figures (tools/build_people.py, tools/export_people.py, then `blend/pack.py people`) use the same function. js/folk.js plays them; inside the area old walkers are shown as new ones (AS map), unmatched kinds turn back at the edge.
 Page: js/jong.js (materials, sites, toggle, key B). Computers load it at start; phones on request.
 Merchant trousers: hsim with ONLY=pants (held near fitted place), then simulated folds blended back to the fitted cloth wherever the knee pushed through.
 Walk: blend/gait.py solves leg angles for planted feet -> gait.json.
@@ -180,6 +180,7 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - What makes room: `gone` (simple stalls of the South and East Gate), `olds` (stalls of the first version), `cut()` (standing people of the rebuilt places), `filled()` (the first crowd keeps away). At a stop of the tour `blocks()` hides tall things that stand in the line of sight; in a market only those the visitor would stand inside.
 - The eight further figures are in `sfolk.png`: `python3 blend/folk.py mkt squatwife squatter mother farmer hand granny porter2 watergirl`, then `python3 blend/pack.py sfolk`.
 - The avenue of the ministries keeps the people and things the page already had. Shop interiors are the page's own too.
+- Heaps of round things (`blend/street_web.py`): small fruit, nuts and eggs become parts of balls stretched to their own shape (`balls`), larger ones such as squashes are simplified one by one (`each`), never as one surface with the rest. The mound inside a heap takes the colour of what lies on it (`cores`). `ROUND` is the triangle budget of a model's round things near by.
 
 ## Two editions
 - `jongno/` is the local, full version. `js/edition.js` says `LOCAL=true`; `tools/light_copy.py` writes the lighter copy with `LOCAL=false` and without `tex/sharp/`. Always make the online copy with that script, never by hand.

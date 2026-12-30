@@ -17,7 +17,7 @@ ARMS={ # direction of upper arm / forearm / hand for the left side (x mirrored f
  'down':((.17,-.98,-.05),(.05,-.97,.22),(-.05,-.96,.26)),'front':((.30,-.93,.12),(-.70,-.10,.72),(-.92,.0,.35)),'lap':((.34,-.90,.18),(-.42,-.36,.84),(-.60,-.28,.72)),
  'read':((.30,-.90,.24),(-.30,.28,.90),(-.22,.45,.85)),'carry':((.24,-.95,.10),(-.12,-.08,.98),(-.10,.05,.98)),'hold':((.30,-.90,.20),(-.16,.02,.98),(-.12,.12,.98)),
  'downf':((.36,-.92,-.03),(.20,-.95,.20),(.06,-.96,.24)),'up':((.80,.42,.24),(-.44,.88,-.02),(-.70,.68,-.05)),'grap':((.30,-.62,.72),(-.14,-.25,.95),(-.2,-.2,.95)),'bowL':((.95,.10,.18),(.96,.14,.20),(.97,.1,.2)),'bowR':((.78,.12,-.42),(-.93,.16,.40),(-.95,.05,.3))}
-CURL={'down':(24,36,20),'downf':(24,36,20),'front':(18,30,20),'lap':(16,26,16),'read':(34,46,30),'carry':(40,55,30),'hold':(62,78,45),'up':(20,30,18),'grap':(30,40,20),'bowL':(62,78,45),'bowR':(58,80,45)}
+CURL={'down':(16,24,14),'downf':(16,24,14),'front':(18,30,20),'lap':(16,26,16),'read':(34,46,30),'carry':(40,55,30),'hold':(62,78,45),'up':(20,30,18),'grap':(30,40,20),'bowL':(62,78,45),'bowR':(58,80,45)}
 def arms_for(a):  # returns {L:style,R:style}
     return {'up':('up','downf'),'hold':('hold','down'),'bow':('bowR','bowL')}.get(a,(a,a))
 def bind(v,arm='down',sit=0,fem=0):
@@ -29,6 +29,11 @@ def bind(v,arm='down',sit=0,fem=0):
             aim['thi'+s]=(m*(.03 if fem else .045),-1,.015);aim['shi'+s]=(m*.02,-1,-.035);aim['foo'+s]=(m*.13,-.42,.9)
         else:
             f=1 if s=='L' else 0;aim['thi'+s]=(m*.80,-.10,.60);aim['shi'+s]=(-m*.93,-.10,.12+.10*f if 1 else 0);aim['foo'+s]=(-m*.5,-.55,.45)
+    if arm!='bow' and {aL,aR}&{'down','downf'}: # the palm of a hanging hand looks at the thigh
+        P=pose(v,aim,loc,CURL['down'])[2]
+        for s,st,m in(('L',aL,1),('R',aR,-1)):
+            if st[:4]!='down':continue
+            d=np.array(aim['han'+s],float);d/=np.linalg.norm(d);n=PALM(P,s);q=np.array([-m,0,-.45]);n-=d*(n@d);q-=d*(q@d);w=float(np.clip(math.atan2(np.cross(n,q)@d,n@q),-1.1,1.1));aim['for'+s]=(*aim['for'+s],.6*w);aim['han'+s]=(*aim['han'+s],.4*w)
     x,G,P=pose(v,aim,loc,CURL[aL]);
     if aL!=aR:
         y,G2,P2=pose(v,aim,loc,CURL[aR]);r=(W21[:,12]>.4);x[r]=y[r]
