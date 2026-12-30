@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hanyang 1800 rebuilt</title>
+<meta name="claude:search" content="A walkable 3D city of Seoul (Hanyang) in the early summer of 1800 with sixteen places rebuilt in close detail and some thirty thousand houses, thatched and tiled, that can be entered: the main courts of Changdeokgung palace, with its gates, throne hall, council hall, galleries, officials and guards; its royal living quarters, with the furnished halls of king, queen and crown prince; its rear garden (Huwon, the Secret Garden), with the lotus pond, the royal library Juhamnu, pavilions, old woodland and the carved stream Ongnyucheon; the neighbouring palace Changgyeonggung, with the gate Honghwamun, the throne hall Myeongjeongjeon, the halls of residence and Lady Hyegyeong’s house Jagyeongjeon; the royal ancestral shrine Jongmyo, with its fifteen-chamber main hall, stone terraces, second hall Yeongnyeongjeon, ponds and houses of preparation; the ruins of Gyeongbokgung, the first palace, burned in 1592, with its walled-up main gate, bridge and stone beasts, throne-hall terrace, the dragon pillars of Gyeonghoeru in their lotus pond, keepers’ houses and outer wall; the Street of the Six Ministries; the great South Gate Sungnyemun with Chilpae market; the great East Gate Heunginjimun with the water gates and Ihyeon market; the stream Gaecheon (Cheonggyecheon) with the bridges Gwangtonggyo and Supyogyo; Gyeonghuigung, the western palace, with its throne hall, halls of king and queen, the spring rock Seoam and the long way in from its east gate; Bukchon, the quarter of the great houses, with a princess’s mansion, its men’s and women’s courts, servants’ rooms and family shrine, a minister’s house, a scholar’s brick house and an old star-watching platform; the city wall with its smaller gates (Donuimun, Souimun, Changuimun, Sukjeongmun, Hyehwamun, Gwanghuimun), Hongjimun with its water gate and the beacons of Namsan; and the Jongno crossroads with its bell pavilion, shops and a furnished house. A button switches the same spot between the earlier and the rebuilt version, the hour can be changed, and the rest of the old city can be walked, flown over or toured. Looks like a first-person open-world history game set in Joseon Korea.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body class="intro">
+<canvas id="view" tabindex="0" aria-label="3D view of Hanyang. Use W A S D to walk and drag to look around."></canvas>
+<div id="fade"></div>
+<main id="title">
+  <h1>Hanyang 1800</h1>
+  <p class="ko" lang="ko">한양 漢陽, 정조 24년 초여름</p>
+  <p id="jt">Changdeokgung, the working palace of 1800, rebuilt up close: the main gate, the old stone bridge, the throne hall and its court, the council hall with its blue tiles, the living quarters behind them, and the rear garden with its ponds, library and pavilions. Next door is Changgyeonggung, the palace that looks east, with its old throne hall and the houses of queens and dowagers. Jongmyo is the shrine of the dead kings, with its fifteen-chamber hall on a great stone terrace, the second hall, the ponds and the houses where the rites were prepared. Gyeongbokgung is the first palace, as the ruin it was in 1800, with a blocked gate, stone beasts, the terrace of the throne hall under pines, and dragon pillars standing in a lotus pond. All of them can be walked into. “Show before” puts the earlier version back in the same spot. The Jongno crossroads, the street of ministries, the South Gate and the East Gate with their markets are rebuilt too, and so is the stream through the city with its stone bridges and picture sellers. Seonggyungwan is the national academy, with the shrine of Confucius, the lecture hall under its old ginkgos, the students’ dormitories and their dining hall. The city wall, sixteen kilometres round, can be walked along, with all its gates, the five arches at Hongjimun and the beacons on Namsan. New: the ordinary houses of the whole city, from day labourers’ huts to tiled houses round a court, each with a yard, kitchen and furnished rooms behind an open gate.</p>
+  <div id="load" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <p id="lt" aria-live="polite">Fetching the terrain and city plan…</p>
+  <div id="start" hidden><button id="bWalk" class="go">Walk the palace</button><button id="bJong">Walk the crossroads</button><button id="bTour">Tour the city</button></div>
+</main>
+<div id="hud">
+  <div id="here"><b id="hn"></b><span id="he"></span><button id="hc"></button></div>
+  <button id="mini" aria-label="Open the map"><canvas width="168" height="168"></canvas></button>
+  <div id="talk" hidden></div>
+  <div id="hint" hidden></div>
+  <section id="tour" hidden aria-live="polite"><header><b></b><span></span></header><p></p><footer><button id="tp">Back</button><i id="tn"></i><button id="tx" class="go">Next</button><button id="tq">Leave tour</button></footer></section>
+  <nav id="bar">
+    <button id="mv" title="F">Fly</button><button id="pl">Places</button><button id="tr">Tour</button><button id="jn" title="B" aria-pressed="false">Show rebuilt</button>
+    <label id="tm"><span id="hr"></span><input id="hour" type="range" min="0" max="23.95" step="0.05" aria-label="Hour of the day"></label>
+    <button id="sd" aria-pressed="false">Sound off</button><button id="ab">About</button>
+  </nav>
+  <div id="stick" aria-hidden="true"><i></i></div><button id="act" hidden>Talk</button><div id="ud" hidden><button id="up" aria-label="Rise">Up</button><button id="dn" aria-label="Descend">Down</button></div>
+</div>
+<dialog id="places"><header><h2>Places</h2><button data-x>Close</button></header><div class="pm"><div id="big"><img src="tex/map.jpg" alt="Map of the walled city in 1800"><i id="me"></i></div><div class="pl"><input id="q" type="search" placeholder="Search in English or Korean" aria-label="Search places"><ul id="list"></ul></div></div></dialog>
+<dialog id="info"><header><h2 id="iT"></h2><button data-x>Close</button></header><div id="iB"></div></dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

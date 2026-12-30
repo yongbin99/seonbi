@@ -1,0 +1,189 @@
+# Hanyang 1800 — working notes (resume here)
+Goal: walkable three.js reconstruction of Seoul (Hanyang), early summer 1800 (Jeongjo 24, before the king's death).
+Decisions: origin = Jongnu bell 126.9830E 37.5700N; x=east, y=up, z=south (m). Inner terrain 8192 m @4 m centred 126.988,37.575; outer 32 km.
+- tools/ = offline Python (data, textures, sign atlas) -> site/data, site/tex ; site/ = page (index.html + js modules + vendored three)
+- raw/ = SRTM (skadi) + Overture/OSM 2026-12-16 extracts
+- Honesty: every place has certainty: surveyed | documented (approx. position) | conjectural
+- 1800 facts: Gyeongbokgung ruin since 1592; Tongmyeongjeon burnt 1790 (rebuilt 1834); Jongmyo Jeongjeon 15 chambers (19 in 1836), Yeongnyeongjeon 12; no Nakseonjae/Yeongyeongdang (1847/1828); Wongaksa pagoda top 3 tiers on ground; Six licensed shops after 1794: 입전 면포전 면주전 지전 저전 포전; Jangyongyeong exists 1793-1802; no Buddhist monks in walls; 1789 census 22,094 households in / 21,835 out.
+Checklist: [x] geo data (tools/geo1.py then geo2.py) [x] textures (tools/tex.py) [x] signs+art atlas (tools/art.py) [ ] engine/terrain [ ] building kit [ ] houses+interiors [ ] monuments [ ] people [ ] UI/tour [ ] test+publish
+Progress (js): core.js, kit.js, hall.js (buildings+12 house types), land.js (terrain/streams/flora/sky), mon.js (monuments), city.js (placement, LOD, ground/collide), people.js done & screenshot-checked. Test pages site/_*.html (do NOT publish), tools/shot.js takes screenshots.
+DONE: main.js, text.js, sound.js, index.html, style.css written; 19 tour stops, 112 places, phone/720px layouts, walking, talk, lamps checked. Publishing next.
+
+== V2 (far more realistic textures/graphics, natural people, trees & shrubs through the city, fix walls/gates with no opening) ==
+Sources: npm ara3d-data (MakeHuman CC0 data only) -> raw/mh; ez-tree (MIT; bark and leaf textures only, own generator) -> raw/ez; scanned surfaces from Poly Haven and ambientCG (CC0).
+Order: [x]1 (tools/walls.py + tools/audit.js/.py; work gs.sh for gate sheets) walls/gates audit [ ]2 people (tools/people.py -> skinned instanced, draped hanbok) [ ]3 trees+planting [ ]4 renderer (IBL, cascades, GTAO, bloom, AgX) [ ]5 scanned materials [ ]6 test+republish (slug above; base_version = live)
+
+== V2 pipeline (done) ==
+Surfaces: tools/getph.sh -> raw/ph, raw/acg; `python3 tools/scan.py` (20 s) -> site/tex/albedo(_1k).jpg, normal(_1k).jpg. Layer 29 = macro noise, not a surface.
+Streams: tools/mouths.py (run once from raw/*_pre backups). Walls/gates: tools/walls.py; check with `node tools/audit.js` then `python3 tools/audit.py` (0 gates sealed, 6 small closed gaps left on purpose).
+Plants: tools/trees.py (tree meshes), tools/leaftex.py (leaf atlas), tools/plant.py (positions; needs work colliders.json from audit.js; rerun after any house/wall change).
+People: tools/build_people.py -> tools/export_people.py -> site/data/people.bin; site/js/rig.js draws them.
+Picture: site/js/post.js (AO samples must be snapped to depth texel centres or flat ground shows bands).
+Credits: site/licenses.txt and SOURCES in site/js/text.js.
+Packing: python3 tools/pack.py turns data/*.bin into the *.txt files the page loads (.bin is not served on public links; publish only the .txt).
+
+== V3 study: Jongno crossroads rebuilt (jongno/, separate copy; site/ = live v2, untouched) ==
+Models: blend/*.py own geometry kit (roof tiles, brackets, lattice, stones, goods) -> blend/make.py -> light.py bakes sky + sun bounce at 5 hours + lamps per vertex (Embree) -> export.py -> data/jong.txt.
+Blender 5.3.1 (bpy in a venv) = reference renders and the cloth simulation of the people (blend/hsim.py). The page itself holds no Blender code.
+Order: scratch mk.sh (models), li.sh 1-4 + li5.sh (light), export.py. Light tags N/S/W/E = facing; SL/SR/N0 = small shops with a neighbour on one side or none.
+People: hspec.py (ten people) -> hb.py (body, motion, garment shells) -> hprep.py (pins) -> hsim.py (Blender cloth, 5-20 min each) -> hfin.py (collars, ties, hair, hats, shoes, sky, movement compression) -> folk.py -> data/folk.txt. js/folk.js plays them; inside the area old walkers are shown as new ones (AS map), unmatched kinds turn back at the edge.
+Page: js/jong.js (materials, sites, toggle, key B). Computers load it at start; phones on request.
+Merchant trousers: hsim with ONLY=pants (held near fitted place), then simulated folds blended back to the fitted cloth wherever the knee pushed through.
+Walk: blend/gait.py solves leg angles for planted feet -> gait.json.
+
+## Palace rebuild (jongno/, December 2026)
+- Geometry: `blend/palace.py` (KIND table) on `blend/pkit.py`; build with `make.py palace P_<kind> 'kind="<kind>",lod=0|1'`.
+- Light: `blend/light.py P_<kind>[/cor] tag:yaw`; ground grids have their own half size (HALF) and also measure terrace and floor levels.
+- Export: `python3 blend/export.py pal` -> data/pal.txt; `python3 blend/folk.py pal` -> data/pfolk.txt. Without `pal` they write the Jongno files.
+- Page: `js/palace.js` (layout in `plan()`, metres from the throne hall), class Rebuilt holds both places and the shared people.
+- The ground under the courts is levelled in `grade()` in city.js, so both versions stand on the same terrain.
+- Terraces block from the side (`g.plat`); they are climbed by their steps.
+
+## Royal living quarters (jongno/, December 2026)
+- Geometry: `blend/nae.py` (KIND table; reuses pkit.py and palace.py); build with `make.py nae Q_<kind> 'kind="<kind>",lod=0|1'`; court earth = kinds yh yd yp ys yj (lod 0 only).
+- Light: `light.py Q_<kind> tag:yaw`; export `python3 blend/export.py nae` -> data/nae.txt + nae2.txt (one stream cut at 20 MiB, 32 MiB per file is the limit).
+- Page: `js/nae.js` (class Nae extends Palace; frames FR, court heights YH, zones), `js/rebuilt.js` holds the three areas and the shared people. Terrain pads and old-wall removal: LQ and inLQ() in city.js.
+- Painted ceiling panels must stop short of the beams (coffers in pkit.py), otherwise their corners measure no light and the ceiling is black.
+- Rooms: the eye opens by the open sky measured at the visitor (uIn in main.js, exposure in post.js).
+- Vertex arrays are freed after upload (jong.js part()).
+- Still the earlier version: rear garden, Changgyeonggung.
+
+## Rear garden (Huwon)
+- Models: `blend/huwon.py` (kinds, prefix `R_`), boards and dragon ceiling `blend/art3.py`; light `blend/light.py`; data `python3 blend/export.py won` -> `jongno/data/won.txt` + `won2.txt` (~32 MB).
+- Page: `jongno/js/garden.js` (layout, ground, stream, paths, pond openings), `jongno/js/won.js` (placement, people, `trees`), hooks in main, city, land, flora, rebuilt, core.
+- Collision and candle lights of a rebuilt building use the new building's position (`o.nS`), not the old one's.
+- Conjectural: Eosudang, Yeolgogwan/Gaeyuwa forms, the two square ponds and round pond (places and sizes), terrace planting, furniture, door patterns. Left out: Simchujeong, Cheoknoedang, Mangchunjeong, Cheonhyanggak. Later than 1800 and so absent: Yeongyeongdang, Uidumgak, Gwallamjeong, Seungjaejeong, greenhouse, big Chundangji.
+- Known: thin light streaks on eave rafters at night.
+
+## Changgyeonggung
+- Models: `blend/chang.py` (kinds, prefix `Y_`; reuses palace.py, nae.py, huwon.py), name boards `blend/art4.py`; light `blend/light.py Y_<kind>[/cor] tag:yaw` with a south, b east, c north, d west, w Wolgeunmun; data `python3 blend/export.py cha` -> `jongno/data/cha.txt`, `cha2.txt`, `cha3.txt` (45 MB). Light is stored only for the directions in use (table in export.py).
+- Page: `jongno/js/court.js` (frame with the throne hall as origin, x east, z south; court levels, terrain pads, courts), `jongno/js/cha.js` (placement, people, trees). Old partition walls that would cross a new court are switched off with the area (`oldWall`, `lq` 2 in city.js).
+- Openings in the ground for ponds are switched per area (`openings` in garden.js); woodland masks of several areas add up (`addGarden` in flora.js).
+- Conjectural: Hwanchwijeong place and form, galleries and walls of the inner courts, the ranges for palace women and offices, furniture, planting, instrument on Gwancheondae, Jagyeongjeon facing east.
+
+## Jongmyo, the royal shrine (rebuilt)
+Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/light.py`, export `python3 blend/export.py jmy` -> `jongno/data/jmy.txt`, `jmy2.txt` (24 MB). Layout and ground levels `jongno/js/shrine.js`, buildings and people `jongno/js/jmy.js`.
+- Recorded: main hall 7 chambers (1395), 11 (1608), 15 (1726), 19 (1836); second hall 12 chambers until 1836; two-bay side rooms, open east arm, closed west arm, plank doors, brick rear wall, round columns, gabled roofs, plain red and green paint; the pavilion Mangmyoru alone has a hip-and-gable roof. Outer halls and gates stand where the surveyed map has them.
+- Main hall: 15 chambers of 3.8 m; the surveyed hall is shortened by four chambers at its east end, so its middle moves 7.4 m west.
+- Guesses: terrace sizes, court walls, south gate on the axis, size of ministers' hall, kitchens and musicians' halls in 1800, pond outlines, all furniture, west gate of the main court, place of the inspection platforms.
+- Imagined: the rehearsal with 36 dancers (six rows of six was the rule for a king). Performers wear dark everyday robes. Tablets carry no names.
+- Fifteenth chamber empty: Jeongjo was still alive in early summer 1800.
+- What is stored (`blend/export.py`): light in steps `STEPS` (written into the file as `lq`, one list of values per channel; `lit()` in js/jong.js looks them up), positions to half a millimetre (`STEP`), numbers of one kind next to each other. About two thirds of an area is light, and most of that is noise of the calculation, so the steps decide the size; a cleverer coder or smoothing gained almost nothing. Sky light needs fine steps in the dark: uniform steps of 4 gave smudges on the ceilings of dim rooms. Finer steps for the sun hours cost 12-20% more and hardly change the picture (measured on `nae`). All areas together went from 169.5 to 118.5 MB.
+- `apart()` in export.py moves faces that lie back to back in one place .75 mm outward each; before, they flickered (railing panels of the thrones).
+- Data sets travel as lossless PNG containers. `blend/pack.py NAME` (after `blend/export.py`) compresses with LZMA and stores the bytes in the picture; `js/lzma.js` unpacks them in the page (made by `blend/lzgen.py`). One file per area, about 40% smaller than before; every file has a fingerprint in `check/data_sha256.json`. The `.txt` files in `data` are only the input for pack.py and are not shipped. One artifact version may hold 256 MiB.
+- Lattice bars of these windows stand 1.5 mm clear of the paper (`Hs.BZ`); in the other areas they nearly touch it and can flicker from inside.
+
+## Gyeongbokgung ruins
+- Models `blend/gyeongbok.py` (prefix `X_`), light with `blend/light.py`, export `python3 blend/export.py gbg`, pack `python3 blend/pack.py gbg` (gbg.png, gbg2.png).
+- `jongno/js/ruins.js`: palace frame (throne hall at -530,-948, turned -.047), pads, stream (`BED`, own depth per point `dd`, cut into the ground by `D.dig`), wall lines, gates, marks grid (1 grass only, 2 clear). `jongno/js/gbg.js`: layout, trees, people, far wall pieces (one mesh per ~90 m beyond 230 m).
+- The old broken wall is in its own city cells (`lq` 4) and hidden while the rebuilt version shows. The stream and levelled ground are shared by both versions.
+- Pond openings: `uPa` in js/land.js (20 places).
+- Tour stops carry `g:1`; the area loads two stops before.
+- Unchecked against the source: broken pillars (8), broken bridge, islet pines, anglers, archery (memory of Yu Deukgong 1770). Hangyeong jiryak puts Ganuidae south of Gyeonghoeru; the model has it north.
+
+## Street of the Six Ministries (Yukjo-geori)
+- Models `blend/yukjo.py` (prefix `U_`): `run/mku.sh kinds...` builds near and far versions, `run/ltu.sh kinds...` lights them, then `python3 blend/export.py yuk` and `python3 blend/pack.py yuk` (yuk.png, yuk2.png). The kinds and their light directions are listed in `run/ltu.sh`. mku.sh hides most Python messages: check that every kind prints a line, also the far one (`...1`), or an old model stays in use. `blend/art6.py` adds the board of Yeongsugak.
+- `jongno/js/offices.js`: plots, levels and `plan()` (everything placed, one table row per office). Office frame: s along the street, v back from the street front. `jongno/js/yuk.js`: trees, people, ponds.
+- The avenue runs from z -60 to -640, about 60 m wide, centre x -538. Kitchen gardens are kept off it in the ground shader (js/land.js).
+- Ponds: `uPa` has 20 places (P5 in js/garden.js).
+- Tour stops carry `y:1`; place them with `c.yj(office,s,v,h,ts,tv,th[,floor])`.
+- Checks: `check/yl.sh` (pictures in an office frame), `check/wy.js` (walks, and places that must stop you).
+- Documented: which offices, their order and side; the width of the street; the gate of the Inspectorate (excavated: one bay of 5.12 m, three deep) and stone drains; Taxation (Takjiji 1788: hall of 12 bays with verandas all round, 125 bays of stores, square pond with a T-shaped pavilion); Justice (Chugwanji 1781: hall of 10 bays, two stones in the front court, lotus pond at the back); Yeongsugak of the Club of Elders (1719).
+- Guessed: plot sizes and court plans, all other halls, furniture, notice boards, the petition writer. State Council: no source found for its state in 1800; the three halls follow the 1860s. Sources were read as search summaries, not in full.
+
+## Sungnyemun, the South Pond and Chilpae
+- Models `blend/namdae.py` (prefix `N_`): `run/mkm.sh kinds...` builds near and far versions, `run/ltm.sh kinds...` lights them, then `python3 blend/export.py sun` and `python3 blend/pack.py sun`. Kinds and light directions are listed in `run/ltm.sh`; `run/sheet.sh` puts previews of several models on one sheet.
+- `jongno/js/nammun.js`: gate, pond and market frames (`gt`, `pt`, `to`), levelled ground, the city wall bent to the gate, and `plan()`. `jongno/js/sun.js`: wall sections beside the gate, stairs, trees, people.
+- Tour stops carry `m:1`; place them with `c.sg('g'|'p'|'r',x,z,h,tx,tz,ty[,floor])`: gate (along the wall, outwards), pond, market road (metres west, metres north).
+- People who pass under a building with an upper floor need the walker option `low`, otherwise they are put on the upper floor. Street people start at most 4.5 m above the ground.
+- Checks: `check/wn.js` (walks up the wall, into the pavilion and upstairs, through the arch and the yard; places that must stop you).
+- Recorded: gate of five by two bays on two floors, base about 12 m deep, arch about 5 m wide, wall attached on both sides, lotus pond outside, market with rice, cloth and fish. Guessed: length of the base, bay widths, size of the pond, every shop, stall, house, the watch post and the wholesaler's yard. Sources were read as search summaries, not in full.
+- `blend/pkit.py`: the corner beam under a hipped roof is now shorter, because the long one showed through steep roofs. Models of other areas keep the old one until they are rebuilt.
+- In the Unreal version the stalls, goods and crowd of this market and of Ihyeon come from `unreal/fairs.py` instead (see `unreal/README.md`); shops, gate, pond and carts stay as placed here.
+
+## Heunginjimun, the water gates and Ihyeon
+- Models `blend/dongdae.py` (prefix `E_`): `run/mke.sh kinds...` builds near and far versions, `run/lte.sh kinds...` lights them, then `python3 blend/export.py heu` and `python3 blend/pack.py heu`. Kinds and light directions are listed in `run/lte.sh`. The gate and its curved wall are lit together (`gat+ong`). The pavilion reuses `gat()` of `blend/namdae.py` with other measures. Boards: `blend/art8.py`.
+- `jongno/js/dongmun.js`: frames for the gate, both water gates, the market, the two roads and the horse yard; it bends the city wall to the known stone, levels the ground, raises the two hills of sand, leads the stream from Namsan through Igansumun, and holds `plan()`. `D.digs` lists the squares where the map of open ground is read again after a stream has moved.
+- `jongno/js/heu.js`: solid curve of the outer wall (`segs`, not boxes), trees, people, walkers.
+- Tour stops carry `h:1`; place them with `c.hm(frame,a,b,h,ta,tb,ty[,floor])`; frames g gate, o and i water gates, m market, j and u roads, h horse yard, b bastion (a along, b outwards).
+- Checks: `check/we.js` (up the wall, round the curved wall, onto the bastion, upstairs, through the arch and the gap, over the stones at Ogansumun; places that must stop you).
+- Recorded: gate of five by two bays on two floors, the only great gate with a curved outer wall, about 6 m high, way in on the north side; the present building is of 1869, when ground and base were raised by eight cheok; Ogansumun with five arches and iron bars, long stones for the guards; Igansumun excavated in 2008 with two arches; bastion of 1753; hills of dredged sand with willows; Ihyeon as one of three great markets, known for vegetables; the horse dealers at Majeongyo.
+- Guessed: the height, base and painting of the gate in 1800, how its board looked then, the measures of the Ogansumun arches, size of the hills, place of the stone tortoises, every shop, stall, house and yard. Sources were read as search summaries, not in full.
+
+## Gaecheon, the stream and its bridges
+- Models `blend/gaecheon.py` (prefix `G_`): `run/mkg.sh kinds...`, `run/ltg.sh kinds...`, then `python3 blend/export.py gae` and `python3 blend/pack.py gae`. Bridges: local x along the stream, z across, y=0 at the top of the bank; the light solver puts the ground plane on the bed (`WET`, `LIFT` in `blend/light.py`). Pictures and shop boards: `blend/art9.py` (draws into free room of `h_art.jpg`; run it on a sheet without them).
+- `jongno/js/gaechon.js`: frames of the seven bridges, `mid(x)` and `bank(x,side,back)` for places along the stream, mouths of the smaller streams, the trodden way on both banks (also in `D.W.roads`), log bridges over the mouths, `plan()`. The channel is given the width of each abutment near the bridges. `HUT` widens the sand for a shelter.
+- `jongno/js/land.js`: bed of the main stream (`BED`, `tint`): shallow water in the middle, sand along the walls. `ground()` uses the same profile.
+- `jongno/js/gae.js`: willows, people, washers (`washer` in folk, its own squatting movement), walkers. Tour stops carry `b:1`; `c.st(bridge,a,b,h,ta,tb,ty[,floor])` and `c.bk(x,side,back,h,...)`.
+- All bridges of the map were lengthwise in their streams until this change; the yaw `r` in `world.json` is now that of the span.
+- Checks: `check/wb.js` (over every bridge, all steps, both banks, railings that must stop you).
+- Recorded: Gwangtonggyo and Supyogyo with their measures, pillars and dredging years; the queen's stones; the gauge; 1760 and 1773; names and order of the bridges; pictures sold on Gwangtonggyo; the storyteller going from bridge to bridge. No stone railing on Supyogyo before the 1890s.
+- Guessed: lengths of the other bridges, steps, washing places, shelters, shops, log footbridges. Sources were read as search summaries, not in full.
+
+## Seonggyungwan, the academy
+- Models `blend/seonggyun.py` (prefix `S_`): `run/mks.sh kinds...`, `run/lts.sh kinds...`, then `python3 blend/export.py sgk` and `python3 blend/pack.py sgk`. Boards and the texts of the stele and the White Deer rules: `blend/art10.py` (draws into free room of `h_art.jpg`). People: `student`, `studentw` (walking), `reader` in `blend/hspec.py` and `blend/hfin.py`.
+- Open halls of the older areas have a black gable on the inside, because the corners of that one large face lie inside other timber and take no light. Here `gable_` in `seonggyun.py` lays a finely divided inner face in front of it. Use it for new areas.
+- `jongno/js/academy.js`: frame `G` (origin = middle of the shrine hall, a east, b south, turned by the surveyed axis), levels `L`, both arms of the Bansu stream (`WS`, `ES`; pushed into the plan's streams with `nat:1`), bridges, lanes, levelled ground, `taken()` for the plain houses in the way, `plan()` with every position.
+- `jongno/js/sgk.js`: ground pieces, trees, people, rounds. The two ginkgos are the large tree models, scaled up. Ground pieces must not carry stored ground light (`S.gk=''`), or they darken the earth in their middle. Tour stops carry `a:1`; `c.ac(a,b,h,ta,tb,ty[,floor])`.
+- Checks: `check/wa.js` (every gate, hall, stair and lane; walls that must stop you).
+- Recorded: bays, dates and names of the halls; stele of 1742 and its text; ginkgos; drum, roll and points; Banchon and its butchers; Bicheondang of 1664. Position of the two halls, side halls, dormitories: survey.
+- Guessed: levels, eastern court (sources disagree), stream course, small bridges, furniture, roof over the stele, the students' robes. Sources were read as search summaries, not in full.
+
+## Gyeonghuigung, the western palace
+- Models `blend/gyeonghui.py` (prefix `W_`): `run/mkh.sh kinds...`, `run/lth.sh kinds...`, then `python3 blend/export.py ghg` and `python3 blend/pack.py ghg` (2 minutes). Boards: `blend/art11.py`. `trj`, `ybj`, `sml`, `ybr` and `mun` are used for several buildings; their name boards are separate small parts (`b_..`), given in the seventh argument of `a()` in `plan()`.
+- `dapo(..., only=True)` in `pkit.py` puts bracket sets on the columns only (jusimpo). The inner bracket sets go through the wall; `export.py` takes their light from the middle of their vertices for this area, otherwise they glow inside dark halls. Older areas still have this, hidden in the row of sets.
+- `jongno/js/westpal.js`: frame `G` (origin = middle of the throne hall, a east, b south) and `M` (origin = main gate, first axis east), levels `L`, stream `WS`, lanes, yards `YARD`, offices `OFF`, the ring of the outer wall, `plan()`. Everything of the plain city inside the outer wall is hidden (`gone()` in ghg.js, wall group 7 in city.js); the outer wall itself is the plain city's. Walls are stored in 256 m cells (`o.dam`), so never hide them by their centre in `gone()`: that removed most of the ring once.
+- Platforms between .55 and .66 m high can be walked into from the side (step height .55, side stop from .66 in city.js). Keep terraces below .55 or above .66 m over the ground.
+- Tour stops carry `z:1`; `c.gh(a,b,h,ta,tb,ty[,floor])`. Checks: `check/wh.js`.
+- Recorded: bays and form of throne hall and council hall; gate with hipped roof, facing east; bridge of 1619; names and neighbours of the halls; rock and spring; dates. Survey or excavation: throne hall, council hall, portrait hall, rock, bridge, first site of the gate. Guessed: most positions to some tens of metres, levels, galleries, offices, stream above the bridge, furniture. Sources were read as search summaries, not in full.
+
+## Bukchon, the quarter of the great houses
+- Models `blend/bukchon.py` (prefix `B_`): `run/mkb.sh kinds...`, `run/ltb.sh kinds...`, then `python3 blend/export.py buk` and `python3 blend/pack.py buk` (1 minute). Pictures and lettering: `blend/art12.py` (draws into free room of `h_art.jpg`; run it only once).
+- `jongno/js/bukchon.js`: five plots with their own frames `F` (m princess's mansion, p minister's house, c brick house, o observatory, y cottages; origin, turn), lanes, stream, `plan()` with every position (`pl` = plot), `hP(kind,i)` = place and turn of a building.
+- `jongno/js/buk.js`: ground pieces, trees, people, rounds. Tour stops carry `u:1`; `c.bu(plot,a,b,h,ta,tb,ty[,floor])` in the frame of a plot, `c.bs(kind,i,a,b,h,ta,tb,ty)` in the frame of a building.
+- Joints between the bricks of `brk` borrow 80 % of the light of the bricks beside them (`export.py`), otherwise they show as black or bright lines.
+- Checks: `check/wk.js` (every gate, room, stair and lane; walls that must stop you).
+- Recorded: princess, husband and dates, dig of 2016, house at Namyangju, white pine, platform, brick house of 1796, mass of 1795. Guessed: plan of the mansion, exact spot of the brick house, minister's house, all interiors, all people. Sources were read as search summaries, not in full.
+
+## Sajikdan, the altars of Soil and Grain
+- Models `blend/sajik.py` (prefix `J_`): `run/mka.sh kinds...`, `run/lta.sh kinds...`, then `python3 blend/export.py saj` and `python3 blend/pack.py saj`. Name boards: `blend/art13.py` (draws into free room of `h_art.jpg`; run it only once).
+- `jongno/js/altar.js`: frame `G` from the walls that stand today (first axis east, second south, origin between the altars), levels `L`, precinct wall `RING`, yards, ways, `plan()` with every position, `sP(kind,i)` = place and turn of a building. `D.turf` marks short grass (flora.js draws small tufts there); `garden()` = 3 means grass without bushes.
+- `jongno/js/saj.js`: ground pieces, trees, people, rounds. Tour stops carry `s:1`; `c.sj(a,b,h,ta,tb,ty)` in the frame of the altars, `c.sk(kind,i,a,b,h,ta,tb,ty)` in the frame of a building.
+- The coloured earth uses the lime texture, because the brown earth texture swallows blue, black and white.
+- Checks: `check/wk.js` (every gate, stair and house; walls that must stop you).
+- Recorded: size and steps of the altars, five colours, stone post, red gates with the larger one north, names and sides of the houses (from descriptions of the drawing of 1783), gate of three bays by two, Anhyangcheong of four by two, musicians' hall of four. Guessed: exact spots and shapes of the other houses, precinct wall, way, boards, interiors, spot of the old pine, all people. Disputed: length of the inner wall (22 or 25 paces), place of the tablet house (south-west or north). The gate stands 14 m east of today's place; that distance is unconfirmed. Sources were read as search summaries, not in full.
+
+## City wall, smaller gates, beacons
+- Models `blend/doseong.py` (prefix `D_`): `run/mkd.sh kinds...`, `run/ltd.sh kinds...` (all of it about 5 minutes), then `python3 blend/export.py wal` and `python3 blend/pack.py wal`. Boards, painted ceiling and the two builders' marks: `blend/art14.py` (draws into free room of `h_art.jpg`; run it only once).
+- The wall is not placed piece by piece: `wta wtb` (1396), `wsa wsb` (1422), `wja wjb` (1704), `wma wmb` (1704 on older courses) are lengths of 5 m, `wpa wpb wph` the battlement. `wallMats()` in jong.js bends each copy between two points of the ring of city.js (attributes `wA wB wN wK`: ends, walk height, ground outside, normals, shade). `Wal.fill()` in wal.js gathers what is in view, close version within 46 m. A gentle slope is followed, a steep one climbed in steps. Light is baked for eight directions (`a` to `h`).
+- `jongno/js/seong.js`: frames `GT` of the seven gates (first axis to the right as you face the gate from outside, second outwards), `WG` water gate, `BC` beacons; ground, roads led straight through the arches, the stream at Hongjimun led through its five arches; `masonry()` which stone lies where (changes every 600 feet), `lengths()`, `plan()`; `under()` = in a gate passage.
+- `jongno/js/wal.js`: trees, people, rounds on the wall (`walk(x,z,d,q)` = place on the walk, d metres along, q outwards). Tour stops carry `l:1`; `c.wl(gate,a,b,h,ta,tb,ty[,floor])`, `c.wk(x,z,d,q,h,d1,q1,ty)` on the walk, `c.wm(mark,...)`.
+- Rows of the old wall get `np=1` while modelled lengths stand in front of them (`backing()` in palace.js): only a dark core and the earth bank are drawn. South Gate and East Gate use the same for their own lengths (`wk` rows).
+- Checks: `check/wm.js` (every arch, stair, pavilion, six stretches of the walk; walls that must stop you).
+- Recorded: years, three kinds of stone, 97 sections of 600 feet, builders' marks, pavilions of three bays by two, board of 1743 and rooster at Changuimun, phoenix of Hyehwamun, bare arch of Sukjeongmun, measures of Hongjimun and its arches, five beacons in a row. Guessed: which stone lies where, heights, most arch sizes, paintings, lettering, interiors, guard houses, form of the beacons, all people. Watch huts are recorded, but neither number nor places, so there are none. Sources were read as search summaries, not in full.
+
+## Ordinary houses
+
+- Models `blend/minga.py` (prefix `H_`): `run/mko.sh kinds...` (levels 0 near, 1 middle, 2 far), `run/lto.sh kinds...` (light, about 8 minutes for all), `run/exo.sh [hou hma ... hmn]` (export and pack). A change to a model needs all three, because light is stored per vertex.
+- Kinds: `h0a h0b` hut (b: the poor scholar), `h1a h1b` thatched house in a clay wall or brush fence, `h2` L-shaped with ox, `h3` L-shaped tiled, `h4` U, `h5` square court, `h6` mansion, `h7 h8 h9` shops with goods `g7. g8. g9.`, `h10` tavern, `h11` market gardener. Parts that follow the slope (walls, jars, latrine, beds) carry layer + 64, or `^` in the name of a copied part.
+- Light `blend/minga_light.py`: a house stands in every direction, so sunlight is stored for thirteen places of the sun in the house's own frame (one at 80 degrees, eight at 25, four at 55); `HOU` in jong.js mixes the nearest ones (`uHs` = sun in the city). No direct sun where the stored light sees no sky: this stops sunlight leaking through roofs.
+- `hou.png` holds the middle and far level of all kinds, floors, walls and lamps; `hma` ... `hmn` hold the near model of one kind each and load when the first house of that kind comes near.
+- `jongno/js/hou.js`: `kindOf(h)`, `seat(h)` (mirror, height of the floor, plane of the yard), `push/end` called by city.js for every visible house, `S` drawing lists, `pool` near models, `HOME` who is at home, `VINE` places for gourds on the thatch. Ranges `rg` = near 17 m (at most 9 houses, 4 on a phone), middle 85 m, small shadows to 300 m. Straw and field stones from afar are drawn in the fragment shader (surfaces 21 and 22, set in `minga_export.py`).
+- Tour stops carry `o:1`; `c.ho(kind,x,z,a,b,h,ta,tb,ty)` = a place in the plan of the house of that kind nearest to x, z.
+- Checks: `check/homes.js` (walks from the street into every kind of room; a few stops are houses whose front is blocked by a neighbour).
+- Recorded: ten kan for commoners (1431), no dressed stone or paint; ondol and oiled paper everywhere by the 18th century; plans in a line, L, open and closed square; mixed tiled and thatched plots in deeds; 108 building sites at Gongpyeong-dong; jar terrace, latrine, pigsty, pots and kitchen shelf after Nagan. Guessed: share of tiled houses, which kind stood where, all measures, furniture, reed mats, servants' rooms, tavern (its usual image is disputed), residents. Sources were read as search summaries, not in full.
+
+## Two editions
+- `jongno/` is the local, full version. `js/edition.js` says `LOCAL=true`; `tools/light_copy.py` writes the lighter copy with `LOCAL=false` and without `tex/sharp/`. Always make the online copy with that script, never by hand.
+- `Q.fine` (main.js) = full detail: `tex/sharp/` (16 layers of 2048), 4096 shadow maps, contact shading at full size with more samples, picture up to two pixels per point, `Q.r=1.4` for viewing distances, instance limits doubled in core.js. On by itself for known strong graphics cards; the button stores the choice in `localStorage` (`hanyang-detail`).
+- `tools/sharp.py` keeps the look of `h_alb.jpg` / `h_nrm.jpg` and adds only the finest detail, from 2k scans or drawn. Run it again after `blend/tex.py`.
+- `check/full.cjs` takes pictures with full detail switched on.
+
+## Memory
+- A rebuilt area is held in one of three ways: full, light only (`fine=false`, far models, people and ground light) or not at all. `tend()` in js/main.js decides every 700 ms; `detail()`, `coarse()`, `drop()` are in js/jong.js.
+- Distance is measured to the nearest building (`gap`), height included. Close models load within 100 m (they show within 48 m), go after about 6 s beyond 180 m; the light version goes beyond 1700 m from the area (Jongno 700 m) and returns at 1400 m (550 m). A tour keeps the areas of the current and the next two stops.
+- Phones keep only what was asked for by the button, and drop it beyond 180 m.
+- `a.no` = the visitor chose "Show before"; it survives unloading, and such an area is not loaded by itself.
+- A new area needs nothing special, but every mesh it adds outside `site()` must be removed in its own `wipe()` (see js/gbg.js, the distant wall), and its standing people and walkers must carry the area.
+- Shared surface pictures, people and city are never unloaded.
+- check/mem.cjs script.js runs a script in the page with `mem()` (page memory after collection, graphics card buffers and textures).

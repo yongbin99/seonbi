@@ -1,0 +1,104 @@
+import os as _o;ROOT=_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__)));WORK=_o.environ.get('HANYANG_WORK',ROOT+'/work');_o.makedirs(WORK+'/b',exist_ok=True)
+# geometry + light -> jongno/data/jong.txt (gzip, base64). Values are split by component and delta coded so they pack well.
+import pickle,numpy as np,json,gzip,base64,sys,glob,os
+sys.path.insert(0,ROOT+'/blend');B=WORK+'/b/';OUT=ROOT+'/jongno/data/'
+# Numbers of one kind (positions, light, ...) lie together in the file, because they pack better that way. put() returns a place that is known only once all sizes are.
+BUF={};BASE={}
+class Place:
+    def __init__(s,k,o):s.k=k;s.o=o
+    def __json__(s):return BASE[s.k]+s.o
+def put(a,k):
+    b=a.tobytes();b+=b'\0'*((-len(b))%4);L=BUF.setdefault(k,[0,[]]);r=Place(k,L[0]);L[0]+=len(b);L[1].append(b);return r
+def layout():
+    o=0
+    for k in sorted(BUF):BASE[k]=o;o+=BUF[k][0]
+    return b''.join(b for k in sorted(BUF) for b in BUF[k][1])
+STEP=.0005 # metres: nothing is stored finer than this, except where a thing is so small that it needs it (a 4000th of its size)
+def span(sz,top=65535):return np.maximum(sz,min(STEP,float(np.max(sz))/4000)*top)
+def delta(a):a=np.asarray(a);d=a.copy();d[1:]=a[1:]-a[:-1];return d # wraps in its own type
+def comp(a,k):return put(np.concatenate([delta(a[:,i]) for i in range(a.shape[1])]),k)
+def q16(p,lo,sz):return np.round((p-lo)/sz*65535).clip(0,65535).astype(np.uint16)
+def col(c):return np.sqrt(np.clip(c[:,:3],0,8)/8)
+def apart(p,n,t,by=.00075):
+    # two faces back to back in one place flicker through each other: each moves a little way out
+    t=t.reshape(-1,3);r=np.round((p-p.min(0))/STEP).astype(np.int64)@np.array([1,1000003,998244353]);k=np.sort(r[t],1)@np.array([1,31,961]);o=np.argsort(k,kind='stable');s=k[o];e=np.nonzero(s[1:]==s[:-1])[0];a,b=o[e],o[e+1];m=n[t].mean(1);w=(m[a]*m[b]).sum(1)<-.9
+    v=np.unique(t[np.concatenate([a[w],b[w]])]);p=p.copy();p[v]+=n[v]*by;return p
+def geo(p,n,u,c,t,fine=False):
+    # order vertices by first use so indices stay small
+    f=t.ravel();_,i=np.unique(f,return_index=True);od=f[np.sort(i)];mp=np.empty(len(p),np.int64);mp[od]=np.arange(len(od));t=mp[t];p,n,u,c=p[od],n[od],u[od],c[od];lo=p.min(0);sz=np.maximum(p.max(0)-lo,1e-6);sz=sz if fine else span(sz);n=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9);ul=u.min(0)*0;us=16. if (u.max()<16) else float(np.ceil(u.max()))
+    i=t.ravel().astype(np.int64);d=np.diff(i,prepend=0);z=((d<<1)^(d>>63)).astype(np.uint32)
+    return dict(nv=len(p),ni=len(i),lo=lo.round(5).tolist(),sz=sz.round(6).tolist(),us=us,p=comp(q16(p,lo,sz),'p'),n=comp(np.round(n*127).astype(np.int8),'n'),u=comp(np.round(np.clip(u,0,us)/us*65535).astype(np.uint16),'u'),c=comp(np.c_[np.round(col(c)*255),c[:,3]].astype(np.uint8),'c'),i=put(np.concatenate([(z>>(8*k)&255).astype(np.uint8) for k in range(3)]),'i')),od
+USE={'g_silk':'N W','g_cotton':'N E','g_paper':'N S','g_tabby':'N S','g_ramie':'N S W','g_fish':'N S','g_brass':'SL','g_grain':'SR N0','shop':'N S W E','shop1':'N S W E','shop_s':'SL SR N0','shop_s1':'SL SR N0'}
+for k_ in 'ga:ac gb:ac go:ac ge:a gf:c hg:bcd hge:bcd hgf:cd hgk:cd hgo:c hg3e:bc hg3f:cd hgb:acd hg3b:abd w5:abd'.split(): # Changgyeonggung: only the directions in which js/cha.js places them
+    a_,b_=k_.split(':');USE['Y_'+a_]=USE['Y_'+a_+'1']=' '.join(b_)
+LQ=None # light steps per channel (sky, five hours of sun, lamps, warm tint), coarser where the noise of the calculation is larger than the step anyway
+def used(n,t):return n not in USE or t in USE[n].split()
+def steps(*seg):
+    # the values that can be stored for one channel: steps of a up to b, for every (a,b)
+    v=[0]
+    for a,b in seg:
+        while v[-1]<b:v.append(min(255,v[-1]+a))
+    return v
+STEPS=[steps((1,14),(2,40),(3,70),(4,255))]+[steps((6,255))]*6+[steps((12,255))] # sky light finer in the dark: there it is all one sees by
+def light(L):
+    v=np.sqrt(np.clip(np.c_[L[:,:6],L[:,6]/6,L[:,7]],0,1))*255
+    if not LQ:return np.round(v).astype(np.uint8)
+    return np.stack([np.searchsorted((np.array(q)[1:]+np.array(q)[:-1])/2,v[:,k]) for k,q in enumerate(LQ)],1).astype(np.uint8)
+def boards(A,g,order): # a floor board whose ends lie under mats measures no light: it takes that of the boards round it
+    from scipy.spatial import cKDTree
+    for pn,ix in zip(g,order):
+        if not pn.startswith('mboard') or len(ix)<9:continue
+        o=np.concatenate([x[1] for x in g[pn]]);l=A[ix,0]+A[ix,1:6].sum(1)*.2;nb=cKDTree(o*[1,3,1]).query(o*[1,3,1],9)[1];md=np.median(l[nb],1);bad=l<md*.6
+        if bad.any():
+            v=A[ix].copy();B_=np.median(A[ix][nb],1);v[bad]=B_[bad];A[ix]=v
+    return A
+def main():
+    global LQ
+    BUF.clear();H=dict(protos={},parts={},light={},ground={})
+    AR=(sys.argv[1:]+['jong'])[0];pal=AR!='jong';PF={'pal':'P_','nae':'Q_','won':'R_','cha':'Y_','jmy':'Z_','gbg':'X_','yuk':'U_','sun':'N_','heu':'E_','gae':'G_','sgk':'S_','ghg':'W_','buk':'B_','saj':'J_','wal':'D_'}.get(AR);LQ=H['lq']=STEPS;own=lambda n:n.startswith(PF) if PF else n[:2] not in('P_','Q_','R_','Y_','Z_','X_','U_','N_','E_','G_','S_','W_','B_','J_','D_')
+    for f in sorted(glob.glob(B+'*.pkl')):
+        nm=os.path.basename(f)[:-4]
+        if not own(nm):continue
+        m=pickle.load(open(f,'rb'));P=dict(col=np.round(np.array(m.col).reshape(-1,6),2).tolist(),fl=np.round(np.array(m.fl).reshape(-1,5),3).tolist(),lamps=np.round(np.array(m.lamps).reshape(-1,4)[:,:3],2).tolist() if m.lamps else []);od=None;p,n,u,c,t=m.arrays()
+        if len(p):P['geo'],od=geo(apart(p,n,t),n,u,c,t)
+        g={};k0=0
+        for q,(pn,ar,M,o,cc) in enumerate(m.inst):
+            if pn not in H['protos']:H['protos'][pn],_=geo(*ar,fine=True) # drawn at many sizes
+            g.setdefault(pn,[]).append((M,o,cc,np.arange(len(M))+k0,len(ar[0])));k0+=len(M)
+        P['inst']=[];order=[]
+        for pn,L in g.items():
+            M=np.concatenate([x[0] for x in L]);o=np.concatenate([x[1] for x in L]);cc=np.concatenate([x[2] for x in L]);ix=np.concatenate([x[3] for x in L]);s=float(np.abs(M).max());th=np.linalg.norm(M.reshape(-1,3,3),axis=1).min();s_=max(s,min(STEP*.8,th/40)*32767);lo=o.min(0);sz=span(np.maximum(o.max(0)-lo,1e-4));P['inst'].append(dict(k=pn,n=len(M),s=s_,lo=lo.round(5).tolist(),sz=sz.round(6).tolist(),m=comp(np.round(M.reshape(-1,9)/s_*32767).astype(np.int16),'m'),o=comp(q16(o,lo,sz),'o'),c=comp(np.round(np.sqrt(np.clip(cc,0,8)/8)*255).astype(np.uint8),'k')));order.append(ix)
+        H['parts'][nm]=P
+        for lf in sorted(glob.glob(B+nm+'@*.L.npy')):
+            if not used(nm,os.path.basename(lf).split('@')[1][:-6]):continue
+            tag=lf.split('@')[1][:-6];L=np.load(lf);nv=len(p);e=dict()
+            if nm.rstrip('1') in('P_inj','P_seon','Q_hui','Q_dae','Q_jing','Q_seong','Q_jung','R_juh','R_buy','Y_mye','Y_mun','Y_hwan','Y_gyc','Y_yang','Y_jag','Y_sung','Y_ham','Z_ha','Z_hm','Z_vm','W_sjj','W_jjj','W_hsj','W_ybj','W_gmj','W_trj'):L=L.copy();L[:,6]*=9 # stands for more candles than the two modelled pairs
+            if pal: # courses that reach below the level used for the light borrow it from the stones just above
+                from scipy.spatial import cKDTree
+                EX=m.expand();ap,an=(np.concatenate([p,EX[0]]),np.concatenate([n,EX[1]])) if EX else(p,n);lo_=ap[:,1]<.07;q_=nm.rstrip('1');lo_&=((np.abs(ap[:,0])>63.02)|(np.abs(ap[:,2])>56.02)) if q_=='X_pnd' else ap[:,2]<-.02 if q_[:4]=='X_rv' else np.abs(ap[:,2])>5.2 if q_=='X_yjg' else ap[:,2]<1.88 if q_=='U_dji' else ((np.abs(ap[:,0])>22.02)|(np.abs(ap[:,2])>15.02)) if q_=='N_pnl' else True
+                if 'geum' not in nm and nm not in('Q_yeon','Q_yeon1') and nm.rstrip('1') not in('D_wta','D_wtb','D_wsa','D_wsb','D_wja','D_wjb','D_wma','D_wmb','D_wpa','D_wpb','D_wph','R_bup','R_aep','R_wsp','R_npp','R_sqp','R_sq2','R_rnp','R_hmp','R_pdy','R_oam','R_ter','Y_okc','Y_tpo','Y_wsu','Z_pa','Z_pb','Z_pc','Z_well','X_twr','X_egr','X_rod','X_rwl','U_pdq','U_wel','U_drn','N_wel','N_wka','N_wkb','N_wkc','N_stp','E_wel','E_wka','E_wkb','E_wkc','E_stp','E_chi','S_bsg','S_stp','S_wel','W_gcg','W_jlp','W_jjp','W_sam','W_cul','W_wel','W_rst','W_rsw','W_yth','W_ymn','J_yeg','J_wst','J_est','J_wel','D_sta','D_stb','D_ogd','D_isa','D_igy','J_ya','J_yb','J_yc','J_yk','J_yy','J_yg','J_ys','B_wel','B_ya','B_yc','B_yd','B_ye','B_yf','G_gwt','G_sup','G_bra','G_brb','G_brc','G_gau','G_ema','G_emb','G_emc','G_ems','G_gba','G_gbb') and lo_.any():hi_=np.nonzero((ap[:,1]>=.07)&(ap[:,1]<(.75 if nm.rstrip("1")!="Q_w" and not nm.startswith(("Q_w","Q_j","Q_y","Y_w","Y_y","Z_w1","Z_w5","Z_w2","Z_l","X_w","X_g","X_s","X_ter","U_r","U_w","U_g","U_o","N_r","N_g","N_m","E_t","E_g","E_m","E_o","E_i","G_pb","G_rf","W_w","W_g","W_h","B_w1","B_w5","B_w2","B_r","B_hgt","J_w1","J_w5","J_w2","J_v","J_r","D_w","D_g","D_s","D_o")) else 1.6))&(L[:len(ap),0]>.02))[0]
+                else:hi_=[]
+                key_=lambda i:np.c_[ap[i]*[1,.35,1],an[i]*1.2]
+                if len(hi_):L[np.nonzero(lo_)[0]]=L[hi_[cKDTree(key_(hi_)).query(key_(lo_))[1]]]
+            if nm=='B_brk' and order: # clay joints lie so deep between the bricks that they measure hardly any light: they take most of that of the bricks round them
+                from scipy.spatial import cKDTree
+                EX=m.expand();br=np.isin(EX[5],np.concatenate([np.concatenate([x[3] for x in g[k_]]) for k_ in g if k_.startswith('adobe')]));j_=np.nonzero((np.floor(c[:,3])==np.floor(EX[3][br][0,3]))&(np.abs(n[:,1])<.3))[0];bi=np.nonzero(br)[0];L=L.copy()
+                if len(j_) and len(bi):L[j_]=np.maximum(L[j_],np.median(L[nv+bi[cKDTree(np.c_[EX[0][br],EX[1][br]*.4]).query(np.c_[p[j_],n[j_]*.4],9)[1]]],1)*.8)
+            if od is not None:e['v']=comp(light(L[:nv])[od],'v')
+            if order:
+                I=m.expand()[5];w=L[nv:];nk=I.max()+1
+                lum=w[:,0]+w[:,3]*.5;mean=np.bincount(I,lum,nk)/np.bincount(I);up=(lum>=mean[I]*.98).astype(float)+1e-6
+                if PF=='W_': # bracket sets on the inner side of a wall pass through it: their few outer edges must not light the rest
+                    k0=0;ord_=np.argsort(I,kind='stable');st_=np.r_[0,np.cumsum(np.bincount(I,minlength=nk))]
+                    for pn,ar,M,o,cc in m.inst:
+                        if pn.startswith('set_i'):
+                            for i in range(k0,k0+len(M)):j=ord_[st_[i]:st_[i+1]];a_,b_=np.percentile(lum[j],[45,88]);up[j]=((lum[j]>=a_)&(lum[j]<=b_))+1e-6
+                        k0+=len(M)
+                A=np.stack([np.bincount(I,w[:,k]*up,nk)/np.bincount(I,up,nk) for k in range(8)],1);A=boards(A,g,order);e['i']=[comp(light(A[ix]),'w') for ix in order]
+            H['light'][nm+'@'+tag]=e
+    for f in sorted(glob.glob(B+'*.G.npy')):
+        nm=os.path.basename(f)[:-6]
+        if not own(nm) or not used(*nm.split('@')) or nm.split('@')[0].endswith('1'):continue
+        LQ=None;g=np.load(f);H['ground'][nm]=[comp(light(g.reshape(-1,8)),'g'),len(g)]
+    body=layout();h=json.dumps(H,separators=(',',':'),default=Place.__json__).encode();h+=b' '*((-len(h))%4);raw=np.uint32(len(h)).tobytes()+h+body;z=base64.b64encode(gzip.compress(raw,1,mtime=0));cut=20*2**20;[os.remove(f) for f in glob.glob(OUT+AR+'[2-9].txt')];[open(OUT+AR+('' if i==0 else str(i+1))+'.txt','wb').write(z[i*cut:(i+1)*cut]) for i in range(max(1,-(-len(z)//cut)))] if AR in('nae','won','cha','jmy','gbg','yuk','sun','heu','gae','sgk','ghg','buk','saj','wal') else open(OUT+AR+'.txt','wb').write(z);print('raw %.1f MB, sent %.1f MB'%(len(raw)/1e6,len(z)/1e6),len(H['parts']),'parts',len(H['protos']),'protos',len(H['light']),'lights')
+if __name__=="__main__":main()

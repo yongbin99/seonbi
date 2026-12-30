@@ -1,0 +1,113 @@
+# Hanyang 1800
+
+A walkable 3D reconstruction of Seoul (Hanyang) in the early summer of 1800, the 24th year of King Jeongjo. It runs in a web browser; `unreal/` holds a second, more detailed version for Unreal Engine.
+
+## Run it
+
+You need Python 3 and a recent browser (Chrome, Edge, Firefox or Safari with WebGL 2). A computer with its own graphics card is best.
+
+```bash
+python3 serve.py
+```
+
+Then open http://localhost:8000. The page does not work if you open `index.html` directly, because browsers block module files on `file://`.
+
+An internet connection is only needed for two Google Fonts.
+
+To get the newest version later, run this in the folder of the repository, then load the page again:
+
+```bash
+git pull
+```
+
+## Full detail and the lighter copy
+
+This local version is the main one. On a strong graphics card it starts with full detail: surfaces at four times the pixels, finer shadows and contact shading, a sharper picture, and more things shown up close. The button "Full detail on / off" in the bar at the bottom switches it; the page then loads again at the same spot. It needs a graphics card with about 4 GB of its own memory. If the page runs slowly, switch it off.
+
+The lighter copy is meant for an online page and for phones. It has the same city and the same places, without the sharp surfaces. This makes it in `work/light` and says how large it is:
+
+```bash
+python3 tools/light_copy.py
+```
+
+The sharp surfaces in `jongno/tex/sharp/` are made from larger scans, which `tools/fetch_raw.sh` downloads:
+
+```bash
+python3 tools/sharp.py
+```
+
+## What is in it
+
+The whole walled city: terrain, streams, roads, walls and gates, monuments and people, and about 30,000 houses. The houses are of fourteen kinds, from a day labourer's hut to a mansion, with taverns and shops among them. Every one stands to the slope of its plot, and you can walk through the gate into the yard, the kitchen and the furnished rooms.
+
+Sixteen places are rebuilt in close detail:
+
+- Changdeokgung, main courts
+- Changdeokgung, royal living quarters
+- The rear garden (Huwon)
+- Changgyeonggung
+- Jongmyo, the royal ancestral shrine
+- The ruins of Gyeongbokgung
+- The Jongno crossroads
+- The Street of the Six Ministries (Yukjo-geori), eleven offices
+- Sungnyemun (the great south gate), the South Pond and the Chilpae market outside it
+- Heunginjimun (the great east gate) with its curved outer wall, the water gates Ogansumun and Igansumun, and the Ihyeon market
+- Gaecheon (the stream now called Cheonggyecheon) with seven of its stone bridges, Gwangtonggyo and Supyogyo first among them, the water gauge and the picture sellers
+- Seonggyungwan, the national academy, with the shrine of Confucius, the lecture hall and its ginkgos, the dormitories, and the Bansu streams
+- Gyeonghuigung, the western palace: gates, throne hall, halls of residence, lecture halls, the rock Seoam, garden and offices, empty but kept
+- Bukchon, the quarter of the great houses: a princess's mansion with separate courts for men and women, servants' rooms, kitchen and family shrine, a minister's house, Park Ji-won's brick house, cottages and the star-watching platform
+- Sajikdan, the altars of Soil and Grain: two square altars with earth of five colours inside two walls with red-arrow gates, the house of the tablets, the hall of incense, the kitchen of the offerings, the mortar house, the musicians' hall and the old pine
+- The city wall, 16 km round, in the three kinds of masonry of 1396, 1422 and 1704, with the gates Donuimun, Souimun, Changuimun, Sukjeongmun, Hyehwamun and Gwanghuimun, Hongjimun with its five arches over the stream, and the five beacons on Namsan
+
+"Show before" in the page switches a rebuilt place, or the houses, back to the earlier version.
+
+## How sure is it?
+
+Many things here are documented, and many are guesses. The About panel in the page, and `jongno/js/text.js`, say which is which for each place. Please read them before using this as a source.
+
+## Folders
+
+| Folder | Contents |
+| --- | --- |
+| `jongno/` | The finished page: code, data and textures |
+| `blend/` | Python code that builds the detailed models, their light and the detailed people |
+| `tools/` | Python code for terrain, streets, houses, textures, plants and street people |
+| `run/` | Scripts that build many models at once |
+| `check/` | Browser checks (Node and Playwright) |
+| `unreal/` | The version for Unreal Engine 5.9: scripts, placement of the whole city, people and markets. See `unreal/README.md` |
+| `raw/` | Source data: terrain, map extracts, MakeHuman and ez-tree files |
+| `NOTES.md` | Working notes on the pipeline and past decisions |
+
+## Rebuild a place
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+tools/fetch_raw.sh
+```
+
+Example, for the Gyeongbokgung ruins. Without arguments `ltx.sh` lights every model; `mkx.sh` needs the names, which are listed in `ltx.sh`.
+
+```bash
+run/mkx.sh stm twr pnd
+```
+
+```bash
+run/ltx.sh stm twr pnd
+```
+
+```bash
+python3 blend/export.py gbg
+```
+
+```bash
+python3 blend/pack.py gbg
+```
+
+Export needs every model of the place to be built first. Intermediate files go to `work/`, or to the folder named in `HANYANG_WORK`; for the whole city they take several gigabytes and are not kept in the repository. Preview pictures (`run/pm.sh`, `run/pv.sh`) and the cloth simulation of the detailed people (`blend/hsim.py`) also need Blender's `bpy` module in a virtual environment at `work/bl`. The sign and lettering scripts need Noto and Gowun font files.
+
+## Licences
+
+Third-party material keeps its own licence, whatever the licence of this repository says. See `LICENSES.txt`. In short: map data (c) OpenStreetMap contributors (ODbL) and Overture Maps Foundation; terrain NASA SRTM; three.js and ez-tree MIT; Poly Haven, ambientCG and MakeHuman material CC0.

@@ -1,0 +1,120 @@
+# The city in Unreal Engine
+
+Two levels: `Jongno`, the market streets round the bell in full detail, and `Hanyang`, the whole walled city, which contains the same streets.
+
+## The Jongno crossing
+
+A trial of the same city in Unreal Engine 5.9, to compare its light and detail with the web page. It holds Jongno from the upper rice shops to beyond the lower rice shops, Namdaemunno down to Gwangtonggyo and the main stream: about 1,000 houses with their yards, 560 tables, stalls and booths with more than 40 kinds of display, 2,200 people, animals, trees, weeds, ditches, puddles and dirt. About 750 people walk through the streets, some leading loaded oxen and ponies; the others sell, talk and look on. Dogs, pigs, hens and rats go about their business.
+
+Needed: Windows 11, an RTX card (the trial holds about 60 pictures a second on a card with 8 GB; 12 GB or more is best), 32 GB of memory, Unreal Engine 5.9 from the Epic Games Launcher, about 20 GB of free space for the project.
+
+1. Unpack `Hanyang.zip` to a short path, for example `C:\Hanyang`.
+2. Open `Hanyang.uproject`. The first start prepares shaders and can take a while. A message that the map Jongno is missing is expected.
+3. Tools > Execute Python Script..., choose `Content/Python/build_jongno.py`.
+4. When the log says "Hanyang: Jongno is ready", look around in the view (hold the right mouse button and use W A S D), or press Play and walk: W A S D and the mouse, Shift for faster, hold F to rise above the roofs, G to come down again. The cameras in the folder Views show the main places. People and animals walk along the streets only while Play runs; before that they step on the spot (Ctrl+R turns their movement in the view on and off).
+
+An update package is unpacked over the same folder, with the editor closed; the script then imports only what is new or changed.
+
+If it stops, the red lines in Window > Output Log say why.
+
+Right after opening, buildings look rough for up to half a minute, until their fine detail has loaded.
+
+## The whole city
+
+`Content/Python/build_city.py` makes the level `Hanyang`: 29,900 houses with their yards in 245 forms, the palaces, Jongmyo, Sajik, Seonggyungwan, the ministries and lesser offices, 18 km of city wall with its gates, the stream with its side streams and bridges, 137,000 single trees and the woods on the hills, fields outside the wall, 17,000 people and animals standing in streets, lanes and courts, and the 1,200 who walk through the market streets. The heights come from today's survey data with the later city taken off as far as possible.
+
+1. Unpack every part of the package over the project folder (`C:\Hanyang`), with the editor closed, and let files be replaced. The order does not matter. With a part missing the city still builds, with gaps.
+2. Open `Hanyang.uproject`, Tools > Execute Python Script..., choose `Content/Python/build_city.py`.
+3. The first run brings in about 1,650 models, far more than Jongno alone. How long that takes was not measured; let it run overnight if need be. If it stops or the editor is closed, run the script again: finished models are not done twice.
+4. The log says "Hanyang: the city is ready". The folder Views holds cameras from the Jongno crossing to the city gates and the mountains.
+
+Not tested on a computer with a graphics card before it was sent: speed and memory use of the whole city are unknown. Leave at least 60 GB free (a guess). If it runs too slowly, lower `r.ScreenPercentage` in the console, for example `r.ScreenPercentage 60`, or stay with the level `Jongno`.
+
+Goods, booths, litter and walking crowds are laid out in detail round the Jongno crossing, in the fish market Chilpae outside Sungnyemun, on the Street of the Six Ministries, in the greens market Ihyeon and, more thinly, on both sides of the east gate. Elsewhere people stand, talk and crouch along the lanes; how many, and who, is a guess, as are dogs, hens and pigs. Name boards of the lesser offices are blank where the right one has not been made.
+
+### Making it
+
+- `check/keep.cjs` opens the page with all areas; `bash unreal/city.sh` hands every place over from it, `python3 unreal/gather.py` turns that into tables.
+- `python3 unreal/land.py tiles channels bank far` (one after the other) makes the ground in tiles of 512 m, stream beds, water, paving and the country round about. A fourth number in the ground says what grows: undergrowth, bare granite, field rows.
+- `python3 unreal/fairs.py` fills the markets outside the licensed streets (`fairs.json`): goods from `blend/fairware.py` and the Jongno displays, sellers, peddlers, walkers, heaps, litter. `python3 unreal/check_walks.py fairs` measures the gaps. Run it before `city.py`, which leaves out the simple stalls that stood there. `python3 unreal/fairs.py avenue` lays out only the street of the ministries anew.
+- `python3 unreal/city.py` puts everything in its place, bakes sloping yards and city wall lengths, and sets every figure on the floor beneath its feet.
+- `python3 unreal/export.py city 0/8` to `7/8`, then `python3 unreal/export.py city`, writes the models, `city.json` and `city.bin`.
+- `python3 unreal/look.py` with `wide:R` shows a view of the city within R metres.
+
+## Making the package
+
+- `blend/market.py` and `blend/wares.py` make the goods, stalls, booths, heaps and small animals (`python3 blend/wares.py all` builds both), `blend/stock.py` what stands inside the shops along both streets, `blend/straw.py` the straw sacks; `unreal/touch.py` puts right a few models of the web version when they are read; `unreal/life.py` the people, oxen, ponies, trees and weeds; `unreal/ground.py` the trodden streets, ditches, puddles, stream beds, water, the woods on the hills and the roofs of the farther town; `unreal/scans.py` and `unreal/pictures.py` prepare the Poly Haven scans and pictures (CC0).
+- `blend/hspec.py` and `blend/hcrowd.py` describe the people: age, build, face, dress, hat, what they carry and how they stand or walk. `blend/hb.py`, `hprep.py`, `hsim.py` (cloth, in Blender) and `hfin.py` make each of them in that order.
+- `unreal/motion.py` makes everything that moves: `python3 unreal/motion.py people beasts carried critters sheet` (needs the Python package meshoptimizer). Each figure is a loop of 32 moments. People keep the movement of their cloth simulation; oxen, ponies, dogs, pig and hen are carried by bones, and their feet stay where they are set down. Riders, saddles, chairs and those who sit in them (`beasts` and `carried`, models from `blend/rides.py`) take over the movement of whatever carries them. The sheet now uses 7,316 of the 8,192 rows a picture may have, so many more figures need a second sheet. Two pictures, `v00` and `v01`, hold the places and directions of all points at all moments; the material `M_Move...` reads them.
+- `unreal/walks.py` lays out four closed ways through both streets, round goods, booths and people. On each way all go at one speed, so nobody runs into anybody. `unreal/check_walks.py` walks the crowd through time and measures the gaps.
+- `Content/Python/crowd.py` takes the walkers along their ways while Play runs; `walk.py` moves the player.
+- `unreal/plan.py` decides where everything stands and who walks where, and writes `plan.json`. At the end it shares the places out among 40 different people, so that the same person is seldom seen twice close together.
+- `unreal/look.py` shows any model, or the planned street with `city:60`, in Blender with the same pictures.
+- `layout.js` runs in the open page (`check/k.sh`) and gives `layout.json`: places, turns, heights of the ground.
+- `python3 unreal/export.py 0/3`, `1/3`, `2/3`, then without a part, writes `Hanyang/Source/` from the models in `$HANYANG_WORK/b`, which `blend/make.py` makes. Not kept in git (about 1 GB).
+- No light is exported: Unreal calculates it. Colour of each part = picture x tint; the tint is sqrt(c/8) in the second and third UV set.
+- Axes: page x, y, z (east, up, south, metres) = Unreal X, Z, Y (centimetres). `marker.glb` tells the script how the importer turned the axes.
+
+## The markets: what is known and what is guessed
+
+| Place in the model | Goods | Basis |
+| --- | --- | --- |
+| Jongno, 150 to 260 m west of the bell | rice (Sangmijeon, the upper rice shops) | recorded west of the State Tribunal and Cheolmulgyo street; exact plots guessed |
+| 60 to 140 m west of the bell | fresh fish, pheasant beside it, dried fish | recorded west of the bell; plots guessed |
+| Opposite and round the bell | silk, cotton, paper; vegetables, fruit, brass spoons, shoes, hats | recorded round the bell; exact plots guessed |
+| Round the bell | ornaments and small knives, leather shoes, old clothes, sundries laid out on tables (horsehair, hides, wax, combs, pouches, paper, fans, spectacles) | recorded round the bell; exact plots guessed |
+| Just west of the bell, north side | silk thread, hat strings, cords | recorded near the State Tribunal |
+| East of the bell | pigments, dyes and fruit from China; malt cakes, honey | the pigment shop is recorded east of the bell; malt near the silk shops, honey nowhere: guessed |
+| 70 to 265 m east | cloth, hats, brass, iron, tobacco, pots, straw goods, salt, candy | these shops are recorded, their places mostly not: guessed |
+| Near Hyejeonggyo and the ministries | umbrellas, lanterns, torches, blinds; woodenware | recorded; plots guessed |
+| 265 to 330 m east, before the brook | mixed grain (Japgokjeon) | recorded just west of Cheolmulgyo; that this bridge is Cheolmulgyo is uncertain |
+| 330 to 440 m east | rice (Hamijeon, the lower rice shops) | one source places it east of that bridge, another at Ihyeon: uncertain |
+| Namdaemunno near Gwangtonggyo | chests and lacquerware, false hair, cotton wadding | recorded near the bridge |
+| Namdaemunno near Gwangtonggyo | chickens and eggs, beef, cloth, paper | recorded near the bridge |
+| South end of Namdaemunno | medicines | druggists are recorded at Guriggae, a little farther south |
+| Mojeongyo | fruit, nuts | recorded |
+| Booths in the road | soup, rice cakes, grilled food, wine, candy | temporary booths on both streets are recorded; which food stood where is guessed |
+
+- Grain stands in seom, coarse mats folded and sewn up and tied with straw rope; the finer kamani bag came only about 1900 ([Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0029113)). How the shops stacked them was not found: guessed. The look of single wares (chests, shoes, boxes, combs) follows surviving pieces in general, not one original.
+- The woods on the hills and the blocks of roofs beyond the quarter are stand-ins: their place follows the slope of the ground, not a record.
+- Large displays before the licensed shops are a choice: silk and other costly goods were largely kept inside. Isabella Bird describes streets narrowed by thatched booths and goods on mats and low stands, but in the 1890s.
+- Dung, ash and foul ditches: Bak Je-ga complained of them in Bukhagui (1778). The ditches' width and places here are guessed, as are the slab bridge over the brook and all litter.
+- Clothes, faces and the number of people are stand-ins, not a count. How many walk and how many oxen and ponies are among them is a guess, as are the breeds of dog, pig and hen. The stock inside the shops follows the trade recorded for that stretch of street; which shop sold what, its shelves and where the merchant sat are guessed. So is who does what: the shares of old and young, men and women, back-frame porters women with loads on their heads, and how many eat, crouch over goods or carry a child on the back. The bamboo hats, the back-frame and the loads follow the usual forms of the period, not one surviving piece.
+
+### Chilpae and Ihyeon
+
+| Place in the model | Goods | Basis |
+| --- | --- | --- |
+| Chilpae, on the road west of Sungnyemun and its pond | fish above all: fresh, dried, salted; shrimp and fish pastes, crabs, salt | recorded as the fish market, close to the river ports of Yongsan and Mapo |
+| the same, farther west | rice and grain beside the wholesaler's yard, then cotton, old clothes, sundries | rice and cloth recorded for the market as a whole; their places guessed |
+| the same, between gate and pond | radish, greens, melons, straw goods, tobacco | guessed |
+| Ihyeon, on the road to the east gate | radish, cabbage, water parsley, melons, fruit, nuts; some grain, clothes, wood | recorded as the market for greens and fruit from the fields outside the east gate; the rest and all places guessed |
+| both sides of the east gate | a few farmers, wood and straw sellers | guessed |
+
+An old saying puts the two together: 동부채 칠패어, "greens of the eastern district, fish of Chilpae". Both also had peddlers and people selling from mats on the ground. The kinds of fish, how goods were stacked and where kitchens stood are guessed. No picture of either market from the time was found.
+
+Sources (search summaries): [Encyclopedia of Korean Culture, Chilpae](https://encykorea.aks.ac.kr/Article/E0058553), [Ihyeon](https://encykorea.aks.ac.kr/Article/E0046491), [Seoul city: the older fish market](https://mediahub.seoul.go.kr/archives/874845), [Seoul city: history of the markets](https://mediahub.seoul.go.kr/archives/868153), [Seoul Sinmun 2022](https://www.seoul.co.kr/news/2022/08/19/20220819015001).
+
+### Street of the Six Ministries
+
+`unreal/avenue.py` (called by `fairs.py`) puts people on the broad street between Jongno and the old palace gate. It is not a market, so it looks different: thinner, more formal, with most of the traffic in the service of someone of rank.
+
+| In the model | Basis |
+| --- | --- |
+| Officials of the second rank and above in a one-wheeled chair (choheon, 초헌) with long shafts before and behind | who might use it, its build and the black lacquer are recorded; also that six to nine men went with it |
+| A State Councillor in an open litter (pyeonggyoja, 평교자), a large leaf-shaped fan carried behind | recorded for the first rank and in the song Hanyangga; the shape of the litter, the leopard skin and four bearers one behind the other are guessed |
+| Runners in front who call out to clear the road (byeokje, 벽제) | recorded. How many, and that people beside the way bow, is guessed |
+| Runners (najang, 나장) in a sleeveless black overdress with white lines over a pale coat, with a red club | recorded; the pointed cap is from general knowledge |
+| Robes: pale pink for the third rank and above, green below it | recorded for everyday duty since 1757 |
+| Clerks with a flat black cap, document boxes and bundles of papers | that such clerks served the offices is recorded; their dress here and what they carry is guessed |
+| Lower officials on small led ponies, ponies tied at the rails before the gates | riding is recorded; saddle and harness are simplified, the numbers guessed |
+| Petitioners on their knees before Justice, the Inspectorate and the City Hall; people at notice boards and letter writers | that people brought petitions to these offices is recorded; where they waited is guessed |
+| Soldiers drawn up before the Ministry of War, resting bearers, peddlers at the Jongno end | guessed |
+
+About 860 people and animals are on the move here and about 580 stand, sit or kneel; those numbers are a choice for a lively street, not a count.
+
+No picture of daily life in this street about 1800 was found. The palace behind it lay in ruins then, and the king lived in Changdeokgung, so the street belonged to its offices.
+
+Sources (search summaries, not read in full): Encyclopedia of Korean Culture on [the one-wheeled chair](https://encykorea.aks.ac.kr/Article/E0057082), [the runners](https://encykorea.aks.ac.kr/Article/E0011440), [clearing the road](https://encykorea.aks.ac.kr/Article/E0022873), [the leaf fan in the song](https://encykorea.aks.ac.kr/Article/E0043131) and [everyday official dress](https://encykorea.aks.ac.kr/Article/E0032370); [the runners' overdress](https://dh.aks.ac.kr/Edu/wiki/index.php/%EA%B9%8C%EC%B9%98%EB%93%B1%EA%B1%B0%EB%A6%AC); [a study of officials' processions in pictures](https://www.accesson.kr/ksq/assets/pdf/40993/journal-39-3-7.pdf); [Seoul city on the street](https://news.seoul.go.kr/culture/archives/514571).
+
+Sources for the licensed streets (read as search summaries, not in full): [shops by trade and place](https://contents.history.go.kr/mobile/km/view.do?levelId=km_003_0040_0030_0010), [druggists of Guriggae](https://www.seoul.co.kr/news/1994/02/28/19940228021002), [shops of the capital](https://contents.history.go.kr/mobile/km/view.do?levelId=km_003_0040_0030_0020), [licensed shops and their places](https://contents.history.go.kr/front/km/print.do?levelId=km_003_0040_0020_0040), [Encyclopedia of Korean Culture, licensed shops](https://encykorea.aks.ac.kr/Article/E0042165), [rice shops](https://encykorea.aks.ac.kr/Article/E0032450), [Seoul city: market streets](https://mediahub.seoul.go.kr/archives/2006359), [Isabella Bird, Korea and Her Neighbours](https://www.gutenberg.org/cache/epub/69300/pg69300-images.html), [study of the streets of the capital](https://www.koreascience.or.kr/article/JAKO200914035212076.pdf).

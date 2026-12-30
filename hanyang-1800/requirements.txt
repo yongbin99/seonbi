@@ -1,0 +1,12 @@
+numpy
+scipy
+opencv-python-headless
+pillow
+numba
+embreex
+shapely
+pyarrow
+fonttools
+scikit-image
+fast-simplification
+networkx

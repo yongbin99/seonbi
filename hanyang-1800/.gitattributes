@@ -1,0 +1,9 @@
+*.png binary
+*.jpg binary
+*.webp binary
+*.gz binary
+*.pack binary
+*.parquet binary
+*.npy binary
+*.pkl binary
+*.sh text eol=lf
