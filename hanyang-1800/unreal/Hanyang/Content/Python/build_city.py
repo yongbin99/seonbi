@@ -21,7 +21,7 @@ def reach(folder, name):
     if folder == 'People':
         return 450
     if folder == 'Market':
-        return 700
+        return 200 if name[:2] == 'l_' else 350 if name[:2] in ('x_', 's_') else 700
     return REACH.get(name, 0)
 
 
@@ -72,7 +72,7 @@ def level(mesh, axes, task):
             if name.startswith(('U_lit', 'U_pud', 'U_ditch', 'C_water', 'C_river')):
                 a.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
             continue
-        solid = folder in SOLID or folder == 'Market' and (name[:2] in ('d_', 's_') or name == 'x_brg')
+        solid = folder in SOLID or folder == 'Market' and (name[:2] in ('d_', 's_') or name[:3] == 'x_y' or name == 'x_brg')
         a = own(eas.spawn_actor_from_class(unreal.Actor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0)), name, folder)
         c = J.copies(a, mesh, name, unreal.ComponentMobility.STATIC, folder == 'People', solid)
         if folder in ('Plants', 'Trees', 'Woods'):

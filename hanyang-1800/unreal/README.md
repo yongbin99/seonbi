@@ -21,22 +21,25 @@ Right after opening, buildings look rough for up to half a minute, until their f
 
 ## The whole city
 
-`Content/Python/build_city.py` makes the level `Hanyang`: 29,900 houses with their yards in 245 forms, the palaces, Jongmyo, Sajik, Seonggyungwan, the ministries and lesser offices, 18 km of city wall with its gates, the stream with its side streams and bridges, 137,000 single trees and the woods on the hills, fields outside the wall, 17,000 people and animals standing in streets, lanes and courts, and the 1,200 who walk through the market streets. The heights come from today's survey data with the later city taken off as far as possible.
+`Content/Python/build_city.py` makes the level `Hanyang`: 29,900 houses with their yards in 245 forms, the palaces, Jongmyo, Sajik, Seonggyungwan, the ministries and lesser offices, 18 km of city wall with its gates, the stream with its side streams and bridges, 137,000 single trees and the woods on the hills, fields outside the wall, about 28,000 people and animals standing, sitting and at work in streets, lanes and courts, and the 8,300 who walk. The heights come from today's survey data with the later city taken off as far as possible.
 
 1. Unpack every part of the package over the project folder (`C:\Hanyang`), with the editor closed, and let files be replaced. The order does not matter. With a part missing the city still builds, with gaps.
 2. Open `Hanyang.uproject`, Tools > Execute Python Script..., choose `Content/Python/build_city.py`.
-3. The first run brings in about 1,650 models, far more than Jongno alone. How long that takes was not measured; let it run overnight if need be. If it stops or the editor is closed, run the script again: finished models are not done twice.
+3. The first run brings in about 1,900 models, far more than Jongno alone. How long that takes was not measured; let it run overnight if need be. If it stops or the editor is closed, run the script again: finished models are not done twice.
 4. The log says "Hanyang: the city is ready". The folder Views holds cameras from the Jongno crossing to the city gates and the mountains.
+
+Walkers farther off than 450 m are hidden, and those beyond 45 m are moved less often, so that 8,300 of them cost little.
 
 Not tested on a computer with a graphics card before it was sent: speed and memory use of the whole city are unknown. Leave at least 60 GB free (a guess). If it runs too slowly, lower `r.ScreenPercentage` in the console, for example `r.ScreenPercentage 60`, or stay with the level `Jongno`.
 
-Goods, booths, litter and walking crowds are laid out in detail round the Jongno crossing, in the fish market Chilpae outside Sungnyemun, on the Street of the Six Ministries, in the greens market Ihyeon and, more thinly, on both sides of the east gate. Elsewhere people stand, talk and crouch along the lanes; how many, and who, is a guess, as are dogs, hens and pigs. Name boards of the lesser offices are blank where the right one has not been made.
+Goods, booths, litter and walking crowds are laid out in detail round the Jongno crossing, in the fish market Chilpae outside Sungnyemun, on the Street of the Six Ministries, in the greens market Ihyeon, along all other main streets and, more thinly, on both sides of the east gate. The smaller streets and lanes hold fewer people and the things of the households beside them. How many, and who, is a guess, as are dogs, hens and pigs. Name boards of the lesser offices are blank where the right one has not been made.
 
 ### Making it
 
 - `check/keep.cjs` opens the page with all areas; `bash unreal/city.sh` hands every place over from it, `python3 unreal/gather.py` turns that into tables.
 - `python3 unreal/land.py tiles channels bank far` (one after the other) makes the ground in tiles of 512 m, stream beds, water, paving and the country round about. A fourth number in the ground says what grows: undergrowth, bare granite, field rows.
 - `python3 unreal/fairs.py` fills the markets outside the licensed streets (`fairs.json`): goods from `blend/fairware.py` and the Jongno displays, sellers, peddlers, walkers, heaps, litter. `python3 unreal/check_walks.py fairs` measures the gaps. Run it before `city.py`, which leaves out the simple stalls that stood there. `python3 unreal/fairs.py avenue` lays out only the street of the ministries anew.
+- `python3 blend/homeware.py` makes the things that stand before the houses. `python3 unreal/streets.py` then fills the other main streets and all lanes (`streets.json`); it needs `fairs.json` and takes about four minutes. `python3 unreal/streets.py lanes` lays out only the smaller streets anew. `python3 unreal/check_walks.py streets` measures the gaps.
 - `python3 unreal/city.py` puts everything in its place, bakes sloping yards and city wall lengths, and sets every figure on the floor beneath its feet.
 - `python3 unreal/export.py city 0/8` to `7/8`, then `python3 unreal/export.py city`, writes the models, `city.json` and `city.bin`.
 - `python3 unreal/look.py` with `wide:R` shows a view of the city within R metres.
@@ -116,5 +119,21 @@ About 860 people and animals are on the move here and about 580 stand, sit or kn
 No picture of daily life in this street about 1800 was found. The palace behind it lay in ruins then, and the king lived in Changdeokgung, so the street belonged to its offices.
 
 Sources (search summaries, not read in full): Encyclopedia of Korean Culture on [the one-wheeled chair](https://encykorea.aks.ac.kr/Article/E0057082), [the runners](https://encykorea.aks.ac.kr/Article/E0011440), [clearing the road](https://encykorea.aks.ac.kr/Article/E0022873), [the leaf fan in the song](https://encykorea.aks.ac.kr/Article/E0043131) and [everyday official dress](https://encykorea.aks.ac.kr/Article/E0032370); [the runners' overdress](https://dh.aks.ac.kr/Edu/wiki/index.php/%EA%B9%8C%EC%B9%98%EB%93%B1%EA%B1%B0%EB%A6%AC); [a study of officials' processions in pictures](https://www.accesson.kr/ksq/assets/pdf/40993/journal-39-3-7.pdf); [Seoul city on the street](https://news.seoul.go.kr/culture/archives/514571).
+
+### The other main streets and the lanes
+
+`unreal/streets.py` fills 18 km of main streets outside the licensed quarter, and the smaller streets and alleys, 330 km in all.
+
+| In the model | Basis |
+| --- | --- |
+| Druggists along Guriggae (구리개) | recorded, see the sources below |
+| Booths and awnings before the houses of the broad streets | that `gage`, shop, comes from `gaga` (假家), a makeshift building, is in the dictionaries; where each one stood is guessed |
+| Peddlers, their goods, resting porters, women at the washing tub, carts | guessed from what was sold and used in the capital |
+| Fewer people in the lanes, more on the broad streets | guessed; about one walker every 40 m on the lanes that have walkers, one every few metres on the broad streets |
+| Firewood, brushwood, sauce jars, washing, drying peppers and radish greens, mortars, hen baskets, thatch rolls and roof tiles before the houses | things every household used; that they stood outside at just these walls is guessed |
+| Night-soil tubs | men who lived from carrying night soil out of the city are described by Pak Chiwon (Yedeok seonsaeng jeon) |
+| Dung, ash, straw and sherds on the ground | Pak Jega complained of the filth in the streets of the capital (Bukhakui); amount and places are guessed |
+
+Sources (search summaries, not read in full): [night soil in Hanyang](https://brunch.co.kr/@jongdary/7), [a study of the city's filth and streams](https://koreascience.kr/article/JAKO201206735658482.pdf), [the city 230 years ago in poems](https://mediahub.seoul.go.kr/archives/2006359), [the word gage](https://en.wiktionary.org/wiki/%EA%B0%80%EA%B2%8C).
 
 Sources for the licensed streets (read as search summaries, not in full): [shops by trade and place](https://contents.history.go.kr/mobile/km/view.do?levelId=km_003_0040_0030_0010), [druggists of Guriggae](https://www.seoul.co.kr/news/1994/02/28/19940228021002), [shops of the capital](https://contents.history.go.kr/mobile/km/view.do?levelId=km_003_0040_0030_0020), [licensed shops and their places](https://contents.history.go.kr/front/km/print.do?levelId=km_003_0040_0020_0040), [Encyclopedia of Korean Culture, licensed shops](https://encykorea.aks.ac.kr/Article/E0042165), [rice shops](https://encykorea.aks.ac.kr/Article/E0032450), [Seoul city: market streets](https://mediahub.seoul.go.kr/archives/2006359), [Isabella Bird, Korea and Her Neighbours](https://www.gutenberg.org/cache/epub/69300/pg69300-images.html), [study of the streets of the capital](https://www.koreascience.or.kr/article/JAKO200914035212076.pdf).

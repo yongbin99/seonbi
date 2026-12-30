@@ -54,3 +54,9 @@ def rats(Gd,rg,n): # short dashes along the kerb of the ditch and back
     return O
 def place_at(W,s,o=0.): # where a way is after s metres, o metres to its left, and the way it points
     n=len(W['p']);u=(s%W['l'])/W['l']*n;i=int(u)%n;f=u-int(u);p=W['p'][i]*(1-f)+W['p'][(i+1)%n]*f;b=W['p'][(i+2)%n]-W['p'][i-1];l=math.hypot(b[0],b[2]);return np.array([p[0]+b[2]/l*o,p[1],p[2]-b[0]/l*o]),math.atan2(b[0],b[2])
+def together(*names): # what several plans hold, as one: the ways are numbered on
+    import json,os;o={}
+    for f in names:
+        q=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f+'.json')));n=len(o.get('ways',()))
+        for k in('things','people','ways','movers','gone','zones'):o.setdefault(k,[]).extend([[e[0],e[1]+n]+e[2:] for e in q['movers']] if k=='movers' else q.get(k,()))
+    return o

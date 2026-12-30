@@ -96,7 +96,7 @@ def row(line,D,front,trades,cen,food,lo=0,hi=None):
                     a=foot(k);px,pz=loc(x,z,r,RG.uniform(-1.7,1.7),a[3]+.62);place(SPILL(k),px,pz,r+RG.normal(0,.25),.03,tilt=True)
             else:i+=2
         i=lo+int(RG.uniform(0,5))
-        while i<hi-4: # against the fronts
+        while front and i<hi-4: # against the fronts
             k=pick(('x_crate',1.6),('x_jpot',.5),('x_jbas',.5),('x_jsak',.6),('x_jveg',.6),('x_dry',.8),*[(f's_{q}',.7) for q in range(8)]);x,z=at(i,s*(front-.62));r=face(i)+RG.normal(0,.06)
             if RG.random()<.68 and place(k,x,z,r,.02):
                 if RG.random()<.35:person(pick(('sit0',2),('ser0',.6)),*loc(x,z,r,1.05,.05),r)
@@ -125,7 +125,7 @@ def groups(line,n,half,lo,hi): # people who have stopped to talk
         if Gd.stream(np.array([x]),np.array([z]))[0][0]<1.:continue
         a=RG.uniform(0,6.28);m=2 if RG.random()<.7 else 3
         for j in range(m):b=a+j*2*PI/m+RG.normal(0,.2);person(pick(('eld0',1.2),('stu0',1.1),('buy0',1.6),('ser0',1.2),('lad0',1.2),('ven0',.8),('gua0',.12),('off0',.10)),x+math.sin(b)*.48,z+math.cos(b)*.48,b+PI)
-MOVE=[];RTV={}
+MOVE=[];RTV={};WIDE={1} # numbers of the ways that are broad enough for loaded animals and back-frames
 def mover(k,w,s,v,size=1.,o=0.): # k: figure, w: number of the way, s: metres along it, o: metres to the left of its middle
     import walks;n=k[:3] if k[:4]!='yang' else 'yang';n='off' if n=='ofw' else 'stu' if n=='stw' else n;ani=k in('ox','pony','dog','rat');cl=lambda D:list(D[RG.integers(len(D))])
     a=cl(DOG) if k=='dog' else [1,1,1] if ani else cl(DA[n]);b=[1,1,1] if ani else cl(DB.get(n,[(1,1,1)]));t=[1,1,1] if ani else [round(float(q),3) for q in (SKN[n][RG.integers(3)]*RG.uniform(.94,1.06) if n in SKN else np.array([1,.97,.93])*RG.uniform(.86,1.08)*np.array([1,RG.uniform(.96,1.03),RG.uniform(.92,1.04)]))]
@@ -168,7 +168,7 @@ def variety():
             k=m[0][2:]
             if k not in VAR or m[0][0]!='P':continue
             behind=m[2]-L_[i-1][2] if i else 9;ahead=L_[i+1][2]-m[2] if i+1<len(L_) else 9;beast=i and L_[i-1][0] in('A_ox','A_pony')
-            if k=='por0' and w==1 and not beast and behind>1.55 and ahead>1.1 and g.random()<.62:k=pick_(g,('por2',1),('por3',.9),('por4',1),('por5',.8));m[9]=0.;n+=1 # a back-frame needs the wide way
+            if k=='por0' and w in WIDE and not beast and behind>1.55 and ahead>1.1 and g.random()<.62:k=pick_(g,('por2',1),('por3',.9),('por4',1),('por5',.8));m[9]=0.;n+=1 # a back-frame needs the wide way
             else:k=choose(k,last[-4:])
             last.append(k);wear(m,k,4);m[7]=round(RTV[w]/(walks.STRIDE[k]*m[6]),4)
     print('back-frames',n)
@@ -200,7 +200,7 @@ def fill(R,mean): # walkers, led oxen and ponies, dogs, in random order along ea
     for w,r in enumerate(R):
         s=2.;last='';E=r['l']-3.
         while s<E:
-            if w==1 and RG.random()<.10 and s<E-7: # someone leading a loaded animal
+            if w in WIDE and RG.random()<.10 and s<E-7: # someone leading a loaded animal
                 b=pick(('ox',1.6),('pony',1.1));mover('por0',w,s+4.75,r['v'],1.);mover(b,w,s+2.05,r['v']);s+=6.6;q+=1;continue
             k=pick(('por0',3.6),('yang0',2.4),('wom0',2.7),('boy0',1.1),('stw0',.6),('ofw0',.13),('dog',.42));g=0
             mover(k,w,s,r['v'],float(np.clip(RG.normal(1,.030),.93,1.07)) if k!='dog' else float(RG.uniform(.85,1.1)),float(RG.uniform(-.21,.21)));s+=RG.uniform(1.15,1.7) if RG.random()<.42 else 1.6+RG.exponential(mean*1.45)
@@ -214,7 +214,7 @@ def on_bridge(x,z):return any(abs((x-a)*math.cos(r)-(z-b)*math.sin(r))<w and abs
 # ---- litter, stones: built as one piece per stretch so that every straw lies on the ground
 def litter(tag='U_lit',ways=None,split=False): # ways: [(line, half width, straws, dung, stones)] for a street without kerbs
     import market as M;from lib import Mesh,rotm,lin
-    seg={};N=0;sh=1 if not ways else .55 if len(ways)<2 else .7;cell=(lambda x,z:(0,int(z//95))) if split else lambda x,z:(int((x+352)//120),int(z>12))
+    seg={};N=0;sh=1 if not ways else .55 if len(ways)<2 else .7;cell=(lambda x,z:(int(x//160),int(z//160))) if split==2 else (lambda x,z:(0,int(z//95))) if split else lambda x,z:(int((x+352)//120),int(z>12))
     def add(proto,x,z,s,cols,n_,lift=.004,flat=.12,tr=None):
         x=np.atleast_1d(x);z=np.atleast_1d(z)
         if not len(x):return

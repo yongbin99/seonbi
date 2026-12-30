@@ -3,8 +3,9 @@ import json, math, os
 import unreal
 
 DATA = os.path.join(unreal.SystemLibrary.get_project_directory(), 'Saved', 'hanyang_walk.json')
-NEAR, MIDDLE = 4500.0, 10000.0  # centimetres: nearer ones move in every picture, those in the middle in every third, the rest in every eighth
-_state = {'handle': None, 'world': None, 'all': [], 'ways': [], 'n': 0}
+STEPS = ((4500.0, 1), (10000.0, 3), (25000.0, 8))  # centimetres, pictures: the nearest move in every picture, those farther off in every third, every eighth ...
+FAR, SLOW, REST = 45000.0, 16, 32  # up to here in every sixteenth; beyond it they are not drawn, and looked at again every thirty-second
+_state = {'handle': None, 'world': None, 'all': [], 'due': [], 'ways': [], 'n': 0}
 
 
 def ways(source, yaw0):
@@ -56,7 +57,7 @@ def place(way, who, t):
 
 
 def _gather(world):
-    _state.update(world=world, all=[], n=0)
+    _state.update(world=world, all=[], due=[], n=0)
     if not os.path.exists(DATA):
         return
     with open(DATA) as f:
@@ -66,8 +67,9 @@ def _gather(world):
         i = next((int(str(t)[1:]) for t in a.get_editor_property('tags') if str(t)[:1] == 'w' and str(t)[1:].isdigit()), None)
         if i is not None and i < len(d['walkers']):
             who = d['walkers'][i]
-            x, y = spot(d['ways'][who['way']], who, 0.0)[:2]
-            _state['all'].append([a, d['ways'][who['way']], who, x, y])
+            _state['all'].append([a, d['ways'][who['way']], who, True])
+    # who is looked at in which of the next pictures: thousands walk in the whole city, only a few hundred have their turn in one picture
+    _state['due'] = [_state['all'][i::REST] for i in range(REST)]
     unreal.log('Hanyang: %d people and animals are walking' % len(_state['all']))
 
 
@@ -75,7 +77,7 @@ def _tick(dt):
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()
     if not world:
         if _state['world']:
-            _state.update(world=None, all=[])
+            _state.update(world=None, all=[], due=[])
         return
     if world != _state['world']:
         _gather(world)
@@ -86,13 +88,19 @@ def _tick(dt):
     at = pawn.get_actor_location() if pawn else unreal.Vector(0, 0, 0)
     cx, cy, t = at.x, at.y, unreal.GameplayStatics.get_time_seconds(world)
     _state['n'] = n = _state['n'] + 1
-    for j, m in enumerate(_state['all']):
-        d = max(abs(m[3] - cx), abs(m[4] - cy))
-        if d > NEAR and (n + j) % (3 if d < MIDDLE else 8):
-            continue
-        loc, rot = place(m[1], m[2], t)
-        m[3], m[4] = loc.x, loc.y
-        m[0].set_actor_location_and_rotation(loc, rot, False, True)
+    due = _state['due']
+    turn, due[n % REST] = due[n % REST], []
+    for m in turn:
+        x, y = spot(m[1], m[2], t)[:2]
+        d = max(abs(x - cx), abs(y - cy))
+        seen = d < FAR
+        if seen:
+            loc, rot = place(m[1], m[2], t)
+            m[0].set_actor_location_and_rotation(loc, rot, False, True)
+        if seen != m[3]:
+            m[0].set_actor_hidden_in_game(not seen)
+            m[3] = seen
+        due[(n + next((k for far, k in STEPS if d < far), SLOW if seen else REST)) % REST].append(m)
 
 
 def _safe(dt):
@@ -112,4 +120,4 @@ def stop():
     if _state['handle']:
         unreal.unregister_slate_post_tick_callback(_state['handle'])
         _state['handle'] = None
-    _state.update(world=None, all=[])
+    _state.update(world=None, all=[], due=[])

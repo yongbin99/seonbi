@@ -8,7 +8,7 @@ HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE);sys.p
 B=os.environ.get('HANYANG_WORK',ROOT+'/work')+'/b/';OUT=HERE+'/Hanyang/Source/';TEX=ROOT+'/jongno/tex/'
 os.makedirs(OUT+'mesh',exist_ok=True);os.makedirs(OUT+'tex',exist_ok=True)
 L=json.load(open(HERE+'/layout.json'))
-import touch,motion
+import touch,motion,walks
 
 def glb(name,p,n,u,c,t,mv=None,grow=None): # mv: where each point finds its movement in the sheet v00, and how far that reaches (fourth UV set and the second half of the third)
     f=np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]);A=np.linalg.norm(f,axis=1);w=(f*n[t].sum(1)).sum(1)<0;t=np.where(w[:,None],t[:,::-1],t)[A>1e-10]
@@ -37,7 +37,7 @@ def slots(k): # surfaces of a finished model
 def pictures(h):return {f:h('tex/'+f) for f in sorted(f for f in os.listdir(OUT+'tex') if re.fullmatch(r'[anmv]\d{2,3}\.(png|jpg)',f))}
 def city(part):
     import hashlib
-    Z=np.load(HERE+'/city.npz');I=json.loads(str(Z['index']));use=sorted({k for _,k,_,_ in I}|{o[0] for f in('plan','fairs') for o in json.load(open(HERE+f'/{f}.json'))['movers']});age=os.path.getmtime
+    Z=np.load(HERE+'/city.npz');I=json.loads(str(Z['index']));use=sorted({k for _,k,_,_ in I}|{o[0] for o in walks.together('plan','fairs','streets')['movers']});age=os.path.getmtime
     if part:
         a,b=map(int,part.split('/'));T=max(age(HERE+'/touch.py'),0);d=0
         for k in use[a::b]:
@@ -47,7 +47,7 @@ def city(part):
         print('written',d);return
     h=lambda f:hashlib.sha1(open(OUT+f,'rb').read()).hexdigest()[:12];miss=[k for k in use if not os.path.exists(OUT+f'mesh/{name(k)}.glb')]
     if miss:sys.exit('run the parts first, missing: '+' '.join(miss[:20]))
-    P=json.load(open(HERE+'/plan.json'));Q=json.load(open(HERE+'/fairs.json'));P=dict(movers=P['movers']+[[m[0],m[1]+len(P['ways'])]+m[2:] for m in Q['movers']],ways=P['ways']+Q['ways']);mv=sorted({name(k) for k in use if os.path.exists(B+k+'.mov.npz')}|{o[0] for o in P['movers']});dye=json.loads(str(Z['dye']));names=sorted({name(k) for k in use}|set(mv)|{'marker'});import land
+    P=walks.together('plan','fairs','streets');mv=sorted({name(k) for k in use if os.path.exists(B+k+'.mov.npz')}|{o[0] for o in P['movers']});dye=json.loads(str(Z['dye']));names=sorted({name(k) for k in use}|set(mv)|{'marker'});import land
     V=[[n,x,float(land.height(x,z))+a,z,tx,float(land.height(tx,tz))+b,tz] for n,x,a,z,tx,b,tz in json.load(open(HERE+'/views_city.json'))]+[v for v in json.load(open(HERE+'/views.json')) if v[0]=='Start']
     Z['a'].astype('<f4').tofile(OUT+'city.bin')
     json.dump(dict(mesh={k:h(f'mesh/{k}.glb') for k in names},tex=pictures(h),ground=sorted(name(k) for k in use if k[:2]=='C_' and k[2] in 'gpbwfr' and k[:4] not in('C_br',) or re.fullmatch(GR[:-5],k)),index=[[g,name(k),o,n] for g,k,o,n in I],dye={name(k):v for k,v in dye.items()},moving=mv,shells=sorted({l for k in mv for l in slots(k)}),ways=P['ways'],movers=P['movers'],views=V),open(OUT+'city.json','w'),separators=(',',':'));print('city: models',len(names),'copies',len(Z['a']),'%.1f GB'%(sum(os.path.getsize(OUT+f'mesh/{k}.glb') for k in names)/2**30))

@@ -130,7 +130,7 @@ def wide(ex,ez,R,tx,tz): # everything in city.npz, farther out only what is larg
             if kk[:2]=='H_' and k[:2]=='C_' and k[-1]=='x':sx=-sx
             b=put(kk,x,y,z,q,1,ge,gs);b.scale=(sx,sz,sy)
             if g=='People':e=dye[k][j+i];b['dye1'],b['dye2'],b['dye3']=e[:3],e[3:6],e[6:9]
-    for q in('plan','fairs'): # those who walk
+    for q in('plan','fairs','streets'): # those who walk
         P=json.load(open(HERE+f'/{q}.json'));Y=[dict(w,p=np.array(w['p'])) for w in P['ways']]
         for k,w,s,a,b,t,q,v,h,e in P['movers']:
             (x,_,z),_=walks.place_at(Y[w],s);d=math.hypot(x-ex,z-ez)

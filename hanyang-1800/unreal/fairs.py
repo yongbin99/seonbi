@@ -54,6 +54,7 @@ def setup(F,no): # the ground, what already stands there, and the numbers of its
     for q in TREES:
         if box(q[0],q[2]):P.poly(q[0],q[2],0,-.5,.5,-.5,.5,1)
     if G.pond:a,b,r,w,d=G.pond;P.poly(a,b,r,-w/2,w/2,-d/2,d/2,1,1.2)
+    if F.get('full'):F['full'](F,L,box)
     zone=F['half']+.6;out['zones'].append([L[::8].round(1).tolist()+[L[-1].round(1).tolist()],zone])
     for a in FOLK:
         if box(a[1],a[3]) and (a[0] in KEEP or near(a[1],a[3])[0]>=zone):P.poly(a[1],a[3],0,-.3,.3,-.3,.3,3);P.TK.append((a[1],a[3]))
@@ -76,17 +77,18 @@ def fair(F,no):
     if F['thin']:P.place=lambda k,*a,**k_:False if P.RG.random()<F['thin'] else pl(k,*a,**k_)
     P.row(L,F['D'],F['f'],lambda i,s:(lambda t:t+[(k,.045*sum(b for _,b in t)*w*F.get('eat',1)) for k,w in(('d_soup',1.3),('d_wine',1.1),('d_grid',1.),('d_cake',1.),('d_tofu',.6))])(F['t'](i*.5,s)),F['cen'],lambda i,s:F['food'],F['lo']*2);P.place=pl;P.OUT[:]=[o for o in P.OUT if o[0] not in('x_slab','x_plank')];nd=collections.Counter(o[0] for o in P.OUT if o[0][0]=='d')
     for _ in range(F['sit']): # people from the country who squat by the way with a basket or two
-        i=int(P.RG.uniform(F['lo']*2+6,n-8));q=P.RG.choice([-1,1]);t=q*P.RG.uniform((hi if q>0 else -lo)+.75,F['half']-1.2);d=L[i+3]-L[i-3];d=d/np.hypot(*d);c=chil if F['n']=='chilpae' else ihye if F['n']=='ihyeon' else gatefolk;k=P.SPILL(P.pick(*c(i*.5,q)));x,z=L[i,0]-d[1]*t,L[i,1]+d[0]*t;w=math.atan2(d[1]*q,-d[0]*q)+P.RG.normal(0,.35)
+        i=int(P.RG.uniform(F['lo']*2+6,n-8));q=P.RG.choice([-1,1]);t=q*P.RG.uniform((hi if q>0 else -lo)+.75,F['half']-1.2);d=L[i+3]-L[i-3];d=d/np.hypot(*d);c=F['t'];k=P.SPILL(P.pick(*c(i*.5,q)));x,z=L[i,0]-d[1]*t,L[i,1]+d[0]*t;w=math.atan2(d[1]*q,-d[0]*q)+P.RG.normal(0,.35)
         if P.place(k,x,z,w,.12):
             a=P.foot(k);P.person(P.pick(('sit0',2.4),('ser0',.5),('ven0',.7)),*P.loc(x,z,w,P.RG.uniform(-.3,.3),a[2]-.34),w+P.RG.normal(0,.2))
             if P.RG.random()<.55:P.person(P.pick(('buy0',2),('ser0',1),('ven0',1.6),('lad0',1.2),('eld0',.6)),*P.loc(x,z,w,P.RG.uniform(-.5,.5),a[3]+.42),w+PI+P.RG.normal(0,.3))
     P.loads(L,F['rest'],F['half'],F['lo']*2,n-6);P.groups(L,F['talk'],F['half']-1,F['lo']*2,n-6)
-    W=walks.Ways(G,occ0,P.OCC,P.X0,P.Z0,D,P.RG);R=[]
+    W=walks.Ways(G,occ0,P.OCC,P.X0,P.Z0,D,P.RG,F.get('deck'));R=[]
+    u=len(F['w'])-1;P.WIDE={u} # the last pair has the broad way
     for j,(a,b) in enumerate(F['w']):
         z=[]
-        for t in(a,b):wide=j==1 and t==min(a,b);p=W.lane(L,t,.72 if wide else .5,9,n-9,1.55 if j==1 and wide else 1.36 if j==1 else 1.0 if j==0 else 1.12);W.done.append(p);z.append(p)
+        for t in(a,b):wide=j==u and t==min(a,b);p=W.lane(L,t,.72 if wide else .5,9,n-9,1.55 if wide else 1.36 if j==u else 1.0 if j==0 else 1.12);W.done.append(p);z.append(p)
         r,l=W.close([z[0],turn(z[0],z[1]),z[1][::-1],turn(z[1][::-1],z[0][::-1])],.8);v=(1.09,.97,1.04)[j];R.append(dict(v=v,l=round(l,3),p=np.c_[r[:,0],W.height(r),r[:,1]].round(3)))
-    S=[(cKDTree(q['p'][:,[0,2]]),1. if i==1 else .64) for i,q in enumerate(R)];P.PPL[:]=[p for p in P.PPL if not solid(p[1],p[3]) and all(a.query((p[1],p[3]))[0]>b for a,b in S)];P.fill(R,5.6 if not F['thin'] else 11.)
+    S=[(cKDTree(q['p'][:,[0,2]]),1. if i==u else .64) for i,q in enumerate(R)];P.PPL[:]=[p for p in P.PPL if not solid(p[1],p[3]) and all(a.query((p[1],p[3]))[0]>b for a,b in S)];P.fill(R,F.get('mean') or (5.6 if not F['thin'] else 11.))
     for _ in range(F['heaps']):
         i=int(P.RG.uniform(8,n-8));t=P.RG.choice([-1,1])*(P.RG.uniform(F['half']-2.6,F['half']+1.6) if P.RG.random()<.6 else P.RG.uniform(2.2,F['half']-2));d=L[i+3]-L[i-3];d=d/np.hypot(*d);P.place(P.pick(('l_0',2.2),('l_1',1.3),('l_2',1.6),('l_3',1),('l_4',.9),('l_5',.4),('l_6',1),('l_7',1)),L[i,0]-d[1]*t,L[i,1]+d[0]*t,P.RG.uniform(0,6.28),.0,lift=.004,fit=[-.3,.3,-.3,.3])
     for _ in range(F['beasts']):
@@ -95,7 +97,7 @@ def fair(F,no):
         P.poly(x,z,r,*h,3)
         if k=='hen':[P.animal('hen',*P.loc(x,z,r,a+P.RG.normal(0,.08),b+P.RG.normal(0,.08)),P.RG.uniform(0,6.28),P.HEN[P.RG.integers(len(P.HEN))],P.RG.uniform(.92,1.08)) for a,b in((0,0),(.5,.32),(-.42,.44),(.22,-.5),(-.5,-.3))[:P.RG.integers(3,6)]]
         else:P.animal(k,x,z,r,P.DOG[P.RG.integers(len(P.DOG))] if k=='dogs' else (1,1,1),P.RG.uniform(.85,1.1))
-    keep(R);q=n*.5;P.litter(f'U_fair{no}',[(L[F['lo']*2:],F['half']+.5,int(q*(26 if not F['thin'] else 12)),int(q*.4),int(q*7))])
+    keep(R);q=n*.5;t=F.get('lit');P.litter(f'U_fair{no}',[(L[F['lo']*2:],F['half']+.5,int(q*(t or (26 if not F['thin'] else 12))),int(q*.4),int(q*(t/2 if t else 7)))],2 if t else False)
     cl=[float(W.clear(np.array(v['p'])[:,0],np.array(v['p'])[:,2]).min()) for v in R];print(F['n'],'%.0f m'%q,'displays',sum(nd.values()),dict(nd.most_common()),'standing',len(P.PPL),'walking',len(P.MOVE),'narrowest place of the ways',np.round(cl,2),flush=True)
 if __name__=='__main__':
     sys.modules['fairs']=sys.modules['__main__'];import avenue;f=HERE+'/fairs.json'

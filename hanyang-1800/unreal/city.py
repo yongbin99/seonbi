@@ -3,9 +3,9 @@ Takes the places handed over by the page (unreal/city.sh -> $HANYANG_WORK/cy), t
 Lesser offices, shrines and palace halls that were never modelled one by one get the detailed building that comes nearest in size and kind, without its name board."""
 import json,math,os,pickle,sys,collections,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
-import touch,land
+import touch,land,walks
 from land import height,save,CY,B,D,X0,Z0,N
-PI=math.pi;J=lambda k:json.load(open(CY+k+'.json'));RG=np.random.default_rng(1800);FA=json.load(open(HERE+'/fairs.json'));GONE={tuple(q) for q in FA['gone']};G=collections.defaultdict(list)
+PI=math.pi;J=lambda k:json.load(open(CY+k+'.json'));RG=np.random.default_rng(1800);FA=walks.together('fairs','streets');GONE={tuple(q) for q in FA['gone']};G=collections.defaultdict(list)
 def put(folder,k,x,y,z,r=0.,ge=0.,gs=0.,sx=1.,sy=1.,sz=1.,extra=None):G[folder,k].append((x,y,z,r,ge,gs,sx,sy,sz)+tuple(extra or ()))
 def loc(x,z,r,a,b):c,s=math.cos(r),math.sin(r);return x+a*c+b*s,z-a*s+b*c # a to the right, b to the front
 BOX=(-370,730,-340,380);inside=lambda x,z,p=0:BOX[0]-p<x<BOX[1]+p and BOX[2]-p<z<BOX[3]+p
@@ -166,7 +166,7 @@ def plants():
     r=np.random.default_rng(8);X=np.arange(-4600,4600,24.);A,Q=np.meshgrid(X,X);A=A.ravel()+r.uniform(-9,9,A.size);Q=Q.ravel()+r.uniform(-9,9,Q.size);ex=np.abs(P[:,[0,2]]).max(0);out=(np.abs(A)>ex[0]+5)|(np.abs(Q)>ex[1]+5);A,Q=A[out],Q[out];h=height(A,Q);e=25;g=np.hypot(height(A+e,Q)-height(A-e,Q),height(A,Q+e)-height(A,Q-e))/50;p=np.clip((g-.12)*4,0,.92);t=(h>3)&(r.random(len(A))<p)
     for a,b,c in zip(A[t],h[t],Q[t]):s=.8+.5*r.random();put('Woods','F_%d'%r.integers(4),a,b-.3,c,r.random()*6.28,0,0,s,s,s)
     print('page trees reach',ex,'trees and plants',int(use.sum()),'groups in the woods',n+int(t.sum()))
-def quarter(): # the market quarter and the two markets by the gates as they were planned: goods, people, weeds
+def quarter(): # the market quarter, the markets by the gates and all other streets as they were planned: goods, people, weeds
     P=json.load(open(HERE+'/plan.json'))
     for n,x,y,z,r,sx,sz in P['things']+FA['things']:put('Market',n,x,y,z,r,sx,sz)
     for n,x,y,z,r,s in P['green']:
@@ -192,36 +192,6 @@ def folk(): # the people who stand in the rebuilt areas
         g=np.random.default_rng(abs(hash((round(x,1),round(z,1))))%2**32);f=w[g.integers(len(w))];q='yang' if f[:4]=='yang' else f[:3];c=plan.DA.get(q,[(1,1,1)]);b=plan.DB.get(q,[(1,1,1)]);sk=plan.SKN.get(q);t=sk[g.integers(3)] if sk is not None else np.array([1,.97,.93])*g.uniform(.88,1.05)
         s=float(np.clip(g.normal(1,.03),.93,1.07));cl=(.075,.29,.19) if k=='eunuch' else c[g.integers(len(c))];put('People','P_'+f,x,(float(height(x,z)) if y is None else y)-.01,z,r,0,0,s,s,s,[*cl,*b[g.integers(len(b))],*[float(v) for v in t],round(1/(plan.PER.get(q,7)*g.uniform(.85,1.2)),4),float(g.random())]);n+=1
     print('people in the areas',n,'not known',dict(miss))
-def lanes(): # the rest of the town: neighbours talking, people crouching, resting, minding children along the lanes; dogs, hens and pigs
-    import plan;g=np.random.default_rng(1801);W=land.WD;H=J('houses');P=[(h[1],h[3],4.2 if h[0][:2] in('h0','h7','h8') else 6.) for h in H]+[(o[1],o[3],o[5]/2+1) for o in J('rest')['objs']]+[(q[1],q[3],3.) for l in J('sites').values() for q in l];from scipy.spatial import cKDTree
-    A=np.array(P);T=cKDTree(A[:,:2]);S_=cKDTree(np.array([(v[0],v[2]) for (f,k),l in G.items() if f=='People' for v in l]));R=np.array([(q[0],q[1]) for q in J('ring')[0]]);from PIL import Image,ImageDraw;im=Image.new('1',(2048,2048));ImageDraw.Draw(im).polygon([((a+4096)/4,(b+4096)/4) for a,b in R],fill=1);town=np.asarray(im);n=m=0;used=[]
-    def free(x,z,r=.5):
-        if inside(x,z,4) or market(x,z,2.5) or land.stream(np.array([x]),np.array([z]))[0][0]<1.2:return False
-        for i in T.query_ball_point((x,z),16):
-            if math.hypot(A[i,0]-x,A[i,1]-z)<A[i,2]+r:return False
-        return S_.query((x,z))[0]>3
-    def one(f,x,z,r,size=1.):
-        q='yang' if f[:4]=='yang' else f[:3];c=plan.DA.get(q,[(1,1,1)]);b=plan.DB.get(q,[(1,1,1)]);sk=plan.SKN.get(q);t=sk[g.integers(3)] if sk is not None else np.array([1,.97,.93])*g.uniform(.88,1.05);s=float(np.clip(g.normal(1,.03),.93,1.07))*size
-        LANE.add(('P_'+f,round(x,2),round(z,2)));put('People','P_'+f,x,float(height(x,z))-.015,z,r,0,0,s,s,s,[*c[g.integers(len(c))],*b[g.integers(len(b))],*[float(v) for v in t],round(1/(plan.PER.get(q,7)*g.uniform(.85,1.2)),4),float(g.random())])
-    STAND=['buy0','buy1','buy2','eld0','ser0','ser1','stu0','ven1','ven2','mom1','lad0','lad1','ser2'];PS=np.array([1.2,1.1,1.6,1.1,1.2,1.2,.6,.8,1.,1.1,.35,.3,.9]);PS/=PS.sum()
-    for w in W['roads']:
-        p=np.array(w['p'],float).reshape(-1,2);d=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];wd=float(w['w']);a=g.uniform(5,40)
-        while a<d[-1]-3:
-            x,z=np.interp(a,d,p[:,0]),np.interp(a,d,p[:,1]);x2,z2=np.interp(a+1,d,p[:,0]),np.interp(a+1,d,p[:,1]);t=math.atan2(x2-x,z2-z);inn=town[min(2047,int((z+4096)/4)),min(2047,int((x+4096)/4))];a+=g.exponential((26 if wd>=7 else 42) if inn else 130)+6;s=1 if g.random()<.5 else -1;o=s*max(.6,wd/2-.7-g.uniform(0,max(.1,wd*.12)));x,z=x+math.cos(t)*o,z-math.sin(t)*o
-            if not free(x,z):continue
-            u=g.random();back=t-s*PI/2 # facing the middle of the road
-            if u<.52: # two to four who have stopped to talk
-                k=2 if g.random()<.6 else 3 if g.random()<.7 else 4;rr=.42+.13*k;b=g.uniform(0,6.28)
-                for i in range(k):
-                    q=b+i*6.283/k+g.normal(0,.12);X,Z=x+math.sin(q)*rr,z+math.cos(q)*rr
-                    if free(X,Z,.3):one(STAND[g.choice(len(STAND),p=PS)],X,Z,q+PI+g.normal(0,.15));n+=1
-            elif u<.72:one(STAND[g.choice(len(STAND),p=PS)],x,z,back+g.normal(0,.5));n+=1
-            elif u<.86:one(['squ1','squ2'][g.integers(2)],x,z,back+g.normal(0,.4));n+=1
-            else:
-                k=['dogs','hen','pig'][g.choice(3,p=[.35,.5,.15])]
-                for i in range(1 if k!='hen' else g.integers(2,6)):
-                    X,Z=x+g.normal(0,.7)*(k=='hen'),z+g.normal(0,.7)*(k=='hen');dy=(plan.DOG if k=='dogs' else plan.HEN if k=='hen' else [(1,1,1)]);sz=float(g.uniform(.9,1.1));put('People','A_'+k,X,float(height(X,Z))-.004,Z,g.uniform(0,6.28),0,0,sz,sz,sz,[*dy[g.integers(len(dy))],1,1,1,1,1,1,*plan.idle(k)]);m+=1
-    print('people in the lanes',n,'animals',m)
 def settle(): # nobody stands inside a floor, a wall or a trunk: feet go on the lowest surface with room for a person above it
     import touch,pickle,multiprocessing as mp;from scipy.spatial import cKDTree
     M={};C=[(k,v[:9]) for (f,k),l in G.items() if f in('Sites','Houses','City wall','Lesser buildings','Compound walls','Bridges') for v in l]+[(k,v[:9]) for (f,k),l in G.items() if k[:4]=='C_p_' for v in l];c=np.array([(v[0],v[2]) for _,v in C]);tr=cKDTree(np.array([(v[0],v[2]) for (f,k),l in G.items() if f=='Trees' for v in l]))
@@ -246,14 +216,13 @@ def settle(): # nobody stands inside a floor, a wall or a trunk: feet go on the 
         return o
     def one(k,v): # new height, or None: no room here
         x,y,z=v[:3]
-        if inside(x,z,4) or (round(x,2),round(z,2)) in FP:return y # these were checked by plan.py and fairs.py
+        if inside(x,z,4) or (round(x,2),round(z,2)) in FP:return y # these were checked by plan.py, fairs.py and streets.py
         if tr.query((x,z))[0]<.55:return None
         lev=y
         for h,top in sorted(q for q in hits(x,z,y) if q[0]>y-.1):
             if h<lev+(2.6 if top else 1.55):lev=max(lev,h) # a top with nothing below it: we were inside something solid
             else:break
         if lev>y+3.5:return None
-        if lev<=y+.02 and (k,round(x,2),round(z,2)) in LANE and any(lev+.3<h<lev+1.5 for a,b in((.2,.1),(-.2,.1),(0,-.2)) for h,_ in hits(x+a,z+b,y)):return None
         return lev-.01 if lev>y+.02 else y
     W=[(f,k,i) for (f,k),l in G.items() if f=='People' for i in range(len(l))];n=3;pipes=[]
     def work(a,p):p.send([one(k,G[f,k][i]) for f,k,i in W[a::n]]);p.close()
@@ -265,9 +234,9 @@ def settle(): # nobody stands inside a floor, a wall or a trunk: feet go on the 
         v=G[f,k][i]
         if h is not None:up+=h>v[1]+.01;res[f,k].append((v[0],h)+v[2:])
     G.update(res);print('raised onto floors',up,'left out',sum(h is None for h in new))
-LANE=set();FP={(round(p[1],2),round(p[3],2)) for p in FA['people']}
+FP={(round(p[1],2),round(p[3],2)) for p in FA['people']}
 if __name__=='__main__':
-    sites();houses();wall();rest();walls();plants();quarter();folk();lanes();settle();K=sorted(G);I=[];O=[];o=0
+    sites();houses();wall();rest();walls();plants();quarter();folk();settle();K=sorted(G);I=[];O=[];o=0
     for f,k in K:
         a=np.array([v[:9] for v in G[f,k]],np.float32);e=np.array([v[9:] for v in G[f,k]],np.float32) if f=='People' else None;a[:,:3]=np.round(a[:,:3]*1000)/1000;b=np.zeros(len(a),int) if f in('Ground','People') else ((a[:,0]+8192)//(512 if f=='Plants' else 2048)*64+(a[:,2]+8192)//(512 if f=='Plants' else 2048)).astype(int);q=np.argsort(b,kind='stable');a,b=a[q],b[q]
         for v in np.unique(b):w=np.where(b==v)[0];I.append([f,k,o+int(w[0]),len(w)])
