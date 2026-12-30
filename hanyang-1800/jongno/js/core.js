@@ -1,6 +1,8 @@
 // Shared state, data loading, materials. Units are metres; x = east, y = up, z = south; origin = the Jongnu bell.
 import * as T from 'three';
 import {unlzma} from './lzma.js';
+import {pic} from './edition.js';
+import {fill} from './fields.js';
 export const U={ // uniforms shared by every material
   uTime:{value:0},uSunDir:{value:new T.Vector3(.4,.7,.5).normalize()},uFogA:{value:new T.Color(.66,.74,.84)},uFogB:{value:new T.Color(1,.86,.66)},uFogD:{value:1/9000},
   uAlb:{value:null},uNrm:{value:null},uArt:{value:null},uGlow:{value:0},uH:{value:null},uHO:{value:null},uS1:{value:null},uS2:{value:null},uSO:{value:null},uCam:{value:new T.Vector3()},uCut:{value:new T.Vector4()}};
@@ -16,7 +18,7 @@ export function lin(hex){let v=cc.get(hex);if(!v){c1.set(hex);v=[c1.r,c1.g,c1.b]
 
 // ---------- loading
 export const D={};
-async function img(url){const r=await fetch(url);if(!r.ok)throw Error(url+' '+r.status);const b=await r.blob();return createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
+async function img(url){const r=await fetch(pic(url));if(!r.ok)throw Error(url+' '+r.status);const b=await r.blob();return createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
 function pixels(bm){const c=new OffscreenCanvas(bm.width,bm.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0);return x.getImageData(0,0,bm.width,bm.height).data}
 function heights(bm){const p=pixels(bm),n=bm.width*bm.height,o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=(p[i*4]*256+p[i*4+1])*.04-20;return o}
 function layers(bm,srgb){const S=bm.width>>3,c=new OffscreenCanvas(S,S),x=c.getContext('2d',{willReadFrequently:true}),o=new Uint8Array(S*S*4*32);
@@ -114,12 +116,12 @@ export class Inst{
 const PNG={};
 const had=new Set(); // read again after unloading: the browser's own copy will do
 const turn=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();r()};c.port2.postMessage(0)});
-async function pngBytes(f){const res=await fetch('data/'+f+'.png',had.has(f)?{cache:'force-cache'}:{});if(!res.ok)throw Error(f+' data did not load');const b=await res.arrayBuffer(),d=new DataView(b),z=[];let n=0,w=0,big=0;
-  for(let p=8;p<b.byteLength;){const l=d.getUint32(p),t=d.getUint32(p+4);if(t===0x49484452)w=d.getUint32(p+8);else if(t===0x6c654e67)n=d.getUint32(p+8);else if(t===0x6c7a4d61)big=d.getUint32(p+8);else if(t===0x49444154)z.push(new Uint8Array(b,p+8,l));p+=l+12}
+async function pngBytes(f){const res=await fetch('data/'+f+'.png',had.has(f)?{cache:'force-cache'}:{});if(!res.ok)throw Error(f+' data did not load');const b=await res.arrayBuffer(),d=new DataView(b),z=[];let n=0,w=0,big=0,own=0,len=0;
+  for(let p=8;p<b.byteLength;){const l=d.getUint32(p),t=d.getUint32(p+4);if(t===0x49484452)w=d.getUint32(p+8);else if(t===0x6c654e67)n=d.getUint32(p+8);else if(t===0x6c7a4d61)big=d.getUint32(p+8);else if(t===0x66694c64){own=d.getUint32(p+8);len=d.getUint32(p+12)}else if(t===0x49444154)z.push(new Uint8Array(b,p+8,l));p+=l+12}
   const o=new Uint8Array(n),r=new Blob(z).stream().pipeThrough(new DecompressionStream('deflate')).getReader();let at=0,c=0,t0=performance.now(); // c = place in the row; every row starts with one filter byte
   for(;;){const{done,value:v}=await r.read();if(done)break;if(performance.now()-t0>6){await turn();t0=performance.now()} // the picture keeps moving while files are read
     for(let i=0;i<v.length;){if(!c){c=1;i++;continue}const k=Math.min(w+1-c,v.length-i),m=Math.min(k,n-at);if(m>0){o.set(v.subarray(i,i+m),at);at+=m}i+=k;c+=k;if(c>w)c=0}}
-  if(at!==n)throw Error(f+' data is incomplete');had.add(f);return big?unlzma(o,big,turn):o}
+  if(at!==n)throw Error(f+' data is incomplete');had.add(f);if(!big)return o;if(!own)return unlzma(o,big,turn);return fill(await unlzma(o.subarray(0,own),big,turn),len,o.subarray(own),turn)}
 export async function unpack(name){
   const q=await Promise.all(Array.from({length:PNG[name]||1},(_,i)=>pngBytes(name+(i?i+1:''))));if(q.length===1)return q[0].buffer;
   const o=new Uint8Array(q.reduce((s,a)=>s+a.length,0));let at=0;for(const a of q){await turn();o.set(a,at);at+=a.length}return o.buffer;

@@ -2,6 +2,8 @@
 """Make the lighter copy of the page, for an online page or a phone: python3 tools/light_copy.py [folder]   (default: work/light)
 The same city and the same places, without the sharp surfaces of the local version (jongno/tex/sharp). Says when the copy grows past the limits of a Claude artifact."""
 import os, shutil, sys
+from PIL import Image
+WEBP = ['tex/art.jpg', 'tex/h_art.jpg', 'tex/h_alb.jpg']  # smaller by a third to a half, with no difference to be seen; js/edition.js asks for them by the other ending
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = ROOT + '/jongno', os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ROOT + '/work/light')
 MARK = OUT + '/.light_copy'
@@ -11,14 +13,18 @@ for d, _, fs in os.walk(SRC):
     for f in fs:
         p = os.path.relpath(os.path.join(d, f), SRC).replace(os.sep, '/')
         if p.startswith('tex/sharp/') or p.startswith('_') or '/_' in p or (p.startswith('data/') and p.endswith(('.txt', '.bin'))): continue
-        want.append(p)
+        want.append(p[:-3] + 'webp' if p in WEBP else p)
 os.makedirs(OUT, exist_ok=True); open(MARK, 'w').close()
 for d, _, fs in os.walk(OUT):  # what an earlier run left behind
     for f in fs:
         p = os.path.relpath(os.path.join(d, f), OUT).replace(os.sep, '/')
         if p != '.light_copy' and p not in want: os.remove(os.path.join(d, f))
 for p in want:
-    a, b = f'{SRC}/{p}', f'{OUT}/{p}'; os.makedirs(os.path.dirname(b), exist_ok=True)
+    a, b = f'{SRC}/{p}', f'{OUT}/{p}'; os.makedirs(os.path.dirname(b), exist_ok=True); j = p[:-4] + 'jpg'
+    if p.endswith('.webp') and j in WEBP:
+        a = f'{SRC}/{j}'
+        if not os.path.exists(b) or os.path.getmtime(b) < os.path.getmtime(a): Image.open(a).convert('RGB').save(b, quality=86, method=6, use_sharp_yuv=True)
+        continue
     if os.path.exists(b): os.remove(b)
     shutil.copy2(a, b)
 s = open(OUT + '/js/edition.js').read(); assert 'LOCAL=true' in s

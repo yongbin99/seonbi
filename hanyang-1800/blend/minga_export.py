@@ -8,8 +8,9 @@ B=WORK+'/b/';OUT=ROOT+'/jongno/data/'
 KIND='h0a h0b h1a h1b h2 h3 h4 h5 h6 h7 h8 h9 h10 h11'.split()
 FILE={f'hm{chr(97+i)}':[k]+{'h7':['g7r','g7c','g7p','g7v'],'h8':['g8g','g8t','g8i','g8m'],'h9':['g9c','g9p','g9f','g9s']}.get(k,[]) for i,k in enumerate(KIND)}
 LQ=[X.STEPS[0],X.STEPS[1],X.STEPS[7]]+[X.steps((6,120),(9,255))]*13
-def light(L):
+def light(L,fine=False): # fine: the plain values, for fields.py
     v=np.sqrt(np.clip(np.c_[L[:,0],L[:,1]/6,L[:,2:]],0,1))*255
+    if fine:return np.round(v).astype(np.uint8)
     return np.stack([np.searchsorted((np.array(q)[1:]+np.array(q)[:-1])/2,v[:,k]) for k,q in enumerate(LQ)],1).astype(np.uint8)
 def far(nm,P,N,C,T): # surface 21: straw from some way off, its courses drawn by the page; 22: yard wall of field stones, likewise
     if nm[-2]!='_':return
@@ -40,14 +41,14 @@ def model(nm): # own surfaces, repeated parts, light of both
     for z,s in(('h',~yd),('y',yd)):
         t=T[s]
         if not len(t):continue
-        f,t=np.unique(t,return_inverse=True);t=t.reshape(-1,3);G,od=X.geo(P[f],N[f],U[f],C[f],t);G['l']=X.comp(light(L[f])[od],'v');out[z]=G
+        f,t=np.unique(t,return_inverse=True);t=t.reshape(-1,3);G,od=X.geo(P[f],N[f],U[f],C[f],t);G['l']=X.comp(light(L[f],True)[od],'v');out[z]=G
     out['i']=[];
     for pn,(ar,M,o,cc,ix) in I.items():
         s=float(np.abs(M).max());th=np.linalg.norm(M.reshape(-1,3,3),axis=1).min();s_=max(s,min(X.STEP*.8,th/40)*32767);lo=o.min(0);sz=X.span(np.maximum(o.max(0)-lo,1e-4))
         G,_=X.geo(*ar,fine=True);out['i'].append(dict(g=G,y=int(pn.endswith('^')),n=len(M),s=s_,lo=lo.round(5).tolist(),sz=sz.round(6).tolist(),m=X.comp(np.round(M.reshape(-1,9)/s_*32767).astype(np.int16),'m'),o=X.comp(X.q16(o,lo,sz),'o'),c=X.comp(np.round(X.col(np.asarray(cc,float))*255).astype(np.uint8),'q'),l=X.comp(light(A[ix]),'w')))
     return m,out
 def main(f):
-    X.BUF.clear();H=dict(lq=LQ,parts={}) # footings of the houses reach far down, for plots on a slope
+    X.BUF.clear();H=dict(lq=LQ,lv=1,parts={}) # footings of the houses reach far down, for plots on a slope
     if f=='hou':
         H['far']={};H['info']={};H['ground']={}
         for k in KIND:

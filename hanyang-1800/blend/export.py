@@ -1,6 +1,6 @@
 import os as _o;ROOT=_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__)));WORK=_o.environ.get('HANYANG_WORK',ROOT+'/work');_o.makedirs(WORK+'/b',exist_ok=True)
 # geometry + light -> jongno/data/jong.txt (gzip, base64). Values are split by component and delta coded so they pack well.
-import pickle,numpy as np,json,gzip,base64,sys,glob,os
+import pickle,numpy as np,json,gzip,base64,sys,glob,os,re
 sys.path.insert(0,ROOT+'/blend');B=WORK+'/b/';OUT=ROOT+'/jongno/data/'
 # Numbers of one kind (positions, light, ...) lie together in the file, because they pack better that way. put() returns a place that is known only once all sizes are.
 BUF={};BASE={}
@@ -40,9 +40,9 @@ def steps(*seg):
         while v[-1]<b:v.append(min(255,v[-1]+a))
     return v
 STEPS=[steps((1,14),(2,40),(3,70),(4,255))]+[steps((6,255))]*6+[steps((12,255))] # sky light finer in the dark: there it is all one sees by
-def light(L):
+def light(L,fine=False): # fine: the plain values, for fields.py; else places in LQ
     v=np.sqrt(np.clip(np.c_[L[:,:6],L[:,6]/6,L[:,7]],0,1))*255
-    if not LQ:return np.round(v).astype(np.uint8)
+    if fine or not LQ:return np.round(v).astype(np.uint8)
     return np.stack([np.searchsorted((np.array(q)[1:]+np.array(q)[:-1])/2,v[:,k]) for k,q in enumerate(LQ)],1).astype(np.uint8)
 def boards(A,g,order): # a floor board whose ends lie under mats measures no light: it takes that of the boards round it
     from scipy.spatial import cKDTree
@@ -55,11 +55,15 @@ def boards(A,g,order): # a floor board whose ends lie under mats measures no lig
 def main():
     global LQ
     BUF.clear();H=dict(protos={},parts={},light={},ground={})
-    AR=(sys.argv[1:]+['jong'])[0];pal=AR!='jong';PF={'pal':'P_','nae':'Q_','won':'R_','cha':'Y_','jmy':'Z_','gbg':'X_','yuk':'U_','sun':'N_','heu':'E_','gae':'G_','sgk':'S_','ghg':'W_','buk':'B_','saj':'J_','wal':'D_'}.get(AR);LQ=H['lq']=STEPS;own=lambda n:n.startswith(PF) if PF else n[:2] not in('P_','Q_','R_','Y_','Z_','X_','U_','N_','E_','G_','S_','W_','B_','J_','D_')
+    AR=(sys.argv[1:]+['jong'])[0];pal=AR!='jong';PF={'pal':'P_','nae':'Q_','won':'R_','cha':'Y_','jmy':'Z_','gbg':'X_','yuk':'U_','sun':'N_','heu':'E_','gae':'G_','sgk':'S_','ghg':'W_','buk':'B_','saj':'J_','wal':'D_'}.get(AR);LQ=H['lq']=STEPS;H['lv']=1;own=lambda n:n.startswith(PF) and not re.match('U_(bed|ditch|fair|far|jong|lit|nam|near|pud|water)',n) if PF else not re.match('[A-Z]_',n) # capital letter and _ : another area, or something only Unreal has
     for f in sorted(glob.glob(B+'*.pkl')):
         nm=os.path.basename(f)[:-4]
         if not own(nm):continue
-        m=pickle.load(open(f,'rb'));P=dict(col=np.round(np.array(m.col).reshape(-1,6),2).tolist(),fl=np.round(np.array(m.fl).reshape(-1,5),3).tolist(),lamps=np.round(np.array(m.lamps).reshape(-1,4)[:,:3],2).tolist() if m.lamps else []);od=None;p,n,u,c,t=m.arrays()
+        m=pickle.load(open(f,'rb'))
+        if isinstance(m,tuple): # people and weeds for Unreal
+            assert not glob.glob(B+nm+'@*.L.npy'),nm+': the weeds of unreal/life.py lie where a wall of Gyeonghuigung was; make that wall again, or repack the finished file with pack.py -r'
+            continue
+        P=dict(col=np.round(np.array(m.col).reshape(-1,6),2).tolist(),fl=np.round(np.array(m.fl).reshape(-1,5),3).tolist(),lamps=np.round(np.array(m.lamps).reshape(-1,4)[:,:3],2).tolist() if m.lamps else []);od=None;p,n,u,c,t=m.arrays()
         if len(p):P['geo'],od=geo(apart(p,n,t),n,u,c,t)
         g={};k0=0
         for q,(pn,ar,M,o,cc) in enumerate(m.inst):
@@ -84,7 +88,7 @@ def main():
                 from scipy.spatial import cKDTree
                 EX=m.expand();br=np.isin(EX[5],np.concatenate([np.concatenate([x[3] for x in g[k_]]) for k_ in g if k_.startswith('adobe')]));j_=np.nonzero((np.floor(c[:,3])==np.floor(EX[3][br][0,3]))&(np.abs(n[:,1])<.3))[0];bi=np.nonzero(br)[0];L=L.copy()
                 if len(j_) and len(bi):L[j_]=np.maximum(L[j_],np.median(L[nv+bi[cKDTree(np.c_[EX[0][br],EX[1][br]*.4]).query(np.c_[p[j_],n[j_]*.4],9)[1]]],1)*.8)
-            if od is not None:e['v']=comp(light(L[:nv])[od],'v')
+            if od is not None:e['v']=comp(light(L[:nv],True)[od],'v')
             if order:
                 I=m.expand()[5];w=L[nv:];nk=I.max()+1
                 lum=w[:,0]+w[:,3]*.5;mean=np.bincount(I,lum,nk)/np.bincount(I);up=(lum>=mean[I]*.98).astype(float)+1e-6

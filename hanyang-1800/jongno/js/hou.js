@@ -21,11 +21,11 @@ export class Hou extends Jongno{
   constructor(...a){super(...a);this.file='hou';this.fine=true;this.bb=null;this.kd={};this.pool={};this.live=[];this.q=[]}
   async load(step=()=>{}){if(this.ready||this.busy)return;this.busy=true;try{
     const[raw]=await Promise.all([unpack('hou').then(v=>{step(.5);return v}),sheetsReady(v=>step(.5+v*.3)),this.all.people(()=>{})]);this.open(raw);if(!this.m)[this.m,this.mi,this.dep]=houMats();
-    this.info=this.h.info;this.gr={};for(const k in this.h.ground){const[o,n]=this.h.ground[k];this.gr[k]={a:T8(this.d,o,n*n,4),n}}
+    this.lv=this.h.lv;this.info=this.h.info;this.gr={};for(const k in this.h.ground){const[o,n]=this.h.ground[k];this.gr[k]={a:T8(this.d,o,n*n,4),n}}
     this.L={};for(const k of KINDS){const e=this.L[k]={};[0,1].forEach(l=>{e[l]={};for(const z of['h','y']){const g=this.h.far[k][l][z];if(g)e[l][z]=this.own(g,k+l+z)}});if(KINDS.indexOf(k)%3===2)await new Promise(r=>setTimeout(r))}
     this.set0();this.d=this.gc=null;this.h={lq:this.h.lq};this.fine=true;this.ready=true;this.busy=false;step(1);this.set(!this.no)}catch(e){this.wipe();this.busy=false;throw e}}
   // ---- numbers of the models
-  lit(o,n,A){const a=T8(this.d,o,n,16),q=this.h.lq,R=[0,1,2,3].map(()=>new Uint8Array(n*4));for(let i=0;i<n;i++)for(let k=0;k<16;k++)R[k>>2][i*4+(k&3)]=q[k][a[i*16+k]];return R.map(r=>new A(r,4,true))}
+  lit(o,n,A){const a=T8(this.d,o,n,16),q=this.h.lq,own=A===T.BufferAttribute&&this.lv,R=[0,1,2,3].map(()=>new Uint8Array(n*4));for(let i=0;i<n;i++)for(let k=0;k<16;k++)R[k>>2][i*4+(k&3)]=own?a[i*16+k]:q[k][a[i*16+k]];return R.map(r=>new A(r,4,true))}
   own(G,k){const a=this.geo(G,k),g=new T.BufferGeometry();for(const q of['position','normal','uv','aCol'])g.setAttribute(q,a[q]);g.setIndex(a.index);this.lit(G.l,G.nv,T.BufferAttribute).forEach((b,i)=>g.setAttribute('aH'+i,b));g.computeBoundingSphere();for(const t of[...Object.values(g.attributes),g.index])t.onUpload(free);return g}
   many(e,k){const a=this.geo(e.g,k),g=new T.InstancedBufferGeometry(),n=e.n,d=this.d;for(const z of['position','normal','uv','aCol'])g.setAttribute(z,a[z]);g.setIndex(a.index);const m=T8(d,e.m,n,9,Int16Array),o=T8(d,e.o,n,3,Uint16Array),c=T8(d,e.c,n,3),A=[0,1,2,3].map(()=>new Float32Array(n*3)),K=new Uint8Array(n*4);let R=0;const lo=e.lo,sz=e.sz,C=lo.map((v,i)=>v+sz[i]/2);
     for(let i=0;i<n;i++){for(let r=0;r<3;r++){for(let w=0;w<3;w++)A[w][i*3+r]=m[i*9+r*3+w]/32767*e.s;A[3][i*3+r]=lo[r]+o[i*3+r]/65535*sz[r];K[i*4+r]=c[i*3+r]}R=Math.max(R,Math.hypot(...C.map((v,r)=>A[3][i*3+r]-v)))}

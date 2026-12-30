@@ -1,13 +1,14 @@
 // The rebuilt Jongno crossroads: closely modelled buildings with light worked out beforehand, shown in place of the older ones.
 import * as T from 'three';
 import {U,D,Q,terrainH,fogPatch,unpack,clamp,lerp} from './core.js';
+import {pic} from './edition.js';
 export const H={uSA:{value:null},uSN:{value:null},uHA:{value:null},uHN:{value:null},uHX:{value:null},uGn:{value:null},uGm:{value:null},uS0:{value:new T.Vector3()},uS1:{value:new T.Vector2()},uSunE:{value:new T.Color()},uLa:{value:new T.Color()},uHs:{value:new T.Vector4(0,1,0,1)}};
 const HOUR=[7,9.5,12,14.5,17];
 // guild shops, the bell house, one home, and things standing in the street
 const SHOPS=[[6.9,-20.5,'silk','N'],[19.9,-20.5,'cotton','N'],[33,-20.5,'paper','N'],[46,-20.5,'tabby','N'],[59.1,-20.6,'ramie','N'],[-23.6,-20.6,'fish','N'],[-36.7,-21,'cotton','N'],[48.6,9.5,'fish','S'],[62,9.3,'paper','S'],[-28.6,9.3,'tabby','S'],[-41.6,8.8,'ramie','S'],[-16.3,20.5,'ramie','W'],[-17.7,33.4,'silk','W'],[9.8,39.2,'cotton','E'],[37.1,9,'brass','SL'],[-16.5,9,'grain','SR'],[20,44.1,'grain','N0']];
 const PROPS=[['p_cart',27.5,-1.6,1.9],['p_jige',12.9,-15.1,2.6],['p_vendor',-1.8,-13.0,.08],['p_vendor',41.2,-13.2,-.05]];
 export const GR={x0:-32,z0:-18,w:100,d:75}; // ground patch
-async function bmp(u){const r=await fetch(u);if(!r.ok)throw Error(u);return createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
+async function bmp(u){const r=await fetch(pic(u));if(!r.ok)throw Error(u);return createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
 function sheets(a,b,srgb){ // 4x4 sheet -> 16 layers; b adds roughness and paint mask to the relief map
   const S=Q.level?1024:512,c=new OffscreenCanvas(S,S),x=c.getContext('2d',{willReadFrequently:true}),o=new Uint8Array(S*S*64),get=(m,i)=>{x.drawImage(m,(i%4)*m.width/4,(i>>2)*m.height/4,m.width/4,m.height/4,0,0,S,S);return x.getImageData(0,0,S,S).data};
   for(let i=0;i<16;i++){const p=get(a,i);if(b){const q=get(b,i);for(let k=0;k<p.length;k+=4){p[k+2]=q[k];p[k+3]=q[k+1]}}o.set(p,i*S*S*4)}
@@ -108,7 +109,7 @@ export class Jongno{
     const a=T8(d,g.n,n,3,Int8Array),N=new Int8Array(n*4);for(let i=0;i<n;i++){N[i*4]=a[i*3];N[i*4+1]=a[i*3+1];N[i*4+2]=a[i*3+2]}const u=T8(d,g.u,n,2,Uint16Array),V=new Float32Array(n*2);for(let i=0;i<n*2;i++)V[i]=u[i]/65535*g.us;
     const I=new (n<65536?Uint16Array:Uint32Array)(g.ni),b=g.i,m=g.ni;let v=0;for(let i=0;i<m;i++){const z=d[b+i]|d[b+m+i]<<8|d[b+2*m+i]<<16;v+=(z>>>1)^-(z&1);I[i]=v}
     const r={position:new T.BufferAttribute(P,3),normal:new T.BufferAttribute(N,4,true),uv:new T.BufferAttribute(V,2),aCol:new T.BufferAttribute(T8(d,g.c,n,4),4,true),index:new T.BufferAttribute(I,1)};C.set(k,r);return r}
-  lit(o,n,A){const a=T8(this.d,o,n,8),Q_=this.lq||(this.lq=Uint8Array.from({length:2048},(_,i)=>{const q=this.h.lq?.[i&7],v=i>>3;return q===undefined?v:q[v]??Math.min(255,v*q)}));for(let i=0;i<a.length;i++)a[i]=Q_[a[i]<<3|i&7];const x=new Uint8Array(n*4),y=new Uint8Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<4;k++){x[i*4+k]=a[i*8+k];y[i*4+k]=a[i*8+4+k]}return[new A(x,4,true),new A(y,4,true)]}
+  lit(o,n,A){const a=T8(this.d,o,n,8);if(!this.h.lv||A!==T.BufferAttribute){const Q_=this.lq||(this.lq=Uint8Array.from({length:2048},(_,i)=>{const q=this.h.lq?.[i&7],v=i>>3;return q===undefined?v:q[v]??Math.min(255,v*q)}));for(let i=0;i<a.length;i++)a[i]=Q_[a[i]<<3|i&7]}const x=new Uint8Array(n*4),y=new Uint8Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<4;k++){x[i*4+k]=a[i*8+k];y[i*4+k]=a[i*8+4+k]}return[new A(x,4,true),new A(y,4,true)]}
   // meshes for one part under one light; the arrays are shared between copies
   part(nm,tag,inst=true){const k=nm+'@'+tag,P=this.h.parts[nm],L=this.h.light[k],C=this.gc;let e=C.get('P'+k+inst);if(!e){e=[];if(P.geo){const a=this.geo(P.geo,nm),g=new T.BufferGeometry();for(const q of['position','normal','uv','aCol'])g.setAttribute(q,a[q]);g.setIndex(a.index);if(L){const[x,y]=this.lit(L.v,P.geo.nv,T.BufferAttribute);g.setAttribute('aL0',x);g.setAttribute('aL1',y)}g.computeBoundingSphere();e.push([g,this.m])}
       if(inst)P.inst.forEach((q,j)=>{const a=this.geo(this.h.protos[q.k],'~'+q.k),g=new T.InstancedBufferGeometry();for(const z of['position','normal','uv','aCol'])g.setAttribute(z,a[z]);g.setIndex(a.index);let t=C.get('I'+nm+j);if(!t){const m=T8(this.d,q.m,q.n,9,Int16Array),o=T8(this.d,q.o,q.n,3,Uint16Array),c=T8(this.d,q.c,q.n,3),A=[0,1,2].map(()=>new Float32Array(q.n*3)),O=new Float32Array(q.n*3),K=new Uint8Array(q.n*4);for(let i=0;i<q.n;i++)for(let r=0;r<3;r++){for(let w=0;w<3;w++)A[w][i*3+r]=m[i*9+r*3+w]/32767*q.s;O[i*3+r]=q.lo[r]+o[i*3+r]/65535*q.sz[r];K[i*4+r]=c[i*3+r]}

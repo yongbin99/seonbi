@@ -24,7 +24,7 @@ git pull
 
 This local version is the main one. On a strong graphics card it starts with full detail: surfaces at four times the pixels, finer shadows and contact shading, a sharper picture, and more things shown up close. The button "Full detail on / off" in the bar at the bottom switches it; the page then loads again at the same spot. It needs a graphics card with about 4 GB of its own memory. If the page runs slowly, switch it off.
 
-The lighter copy is meant for an online page and for phones. It has the same city and the same places, without the sharp surfaces. This makes it in `work/light` and says how large it is:
+The lighter copy is meant for an online page and for phones. It has the same city and the same places, without the sharp surfaces. This makes it in `work/light` and says how large it is (it needs the Python package Pillow):
 
 ```bash
 python3 tools/light_copy.py
