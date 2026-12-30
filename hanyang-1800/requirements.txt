@@ -4,6 +4,7 @@ opencv-python-headless
 pillow
 numba
 embreex
+meshoptimizer
 shapely
 pyarrow
 fonttools

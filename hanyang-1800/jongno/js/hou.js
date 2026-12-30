@@ -70,10 +70,10 @@ export class Hou extends Jongno{
   inside(x,z){return this.on&&this.zone(x,z)}
   light(x,z,L){L.fill(0);L[0]=1;for(const h of this.around(x,z,1)){const st=seat(h),g=this.gr[kindOf(h)],n=g.n,m=n-1,H_=m/4,dx=x-h[0],dz=z-h[1],u=((dx*st.c-dz*st.s)*st.m+H_)*2,v=(dx*st.s+dz*st.c+H_)*2;if(u<0||v<0||u>m||v>m)continue;const o=(Math.round(u)*n+Math.round(v))*4,e=clamp(Math.min(u,v,m-u,m-v)/4,0,1),q=i=>(g.a[o+i]/255)**2*e;L[0]=Math.min(L[0],lerp(1,(g.a[o]/255)**2,e));for(let i=1;i<6;i++)L[i]=Math.max(L[i],q(3)*.6);L[6]=Math.max(L[6],q(1));L[7]=Math.max(L[7],q(2))}return L}
   bare(){return false}
-  set(v){if(!this.ready)return;this.on=v;this.city.nh=v?this:null;if(!v){for(const h of D.houses)if(h.hg&&h.g===h.hg)h.g=null;for(const k in this.S)for(const z in this.S[k].o)this.S[k].o[z].visible=false;for(const e of this.live){e.h.isN=0;e.h.e=null;e.g.forEach(g=>g.visible=false);(this.pool[e.k]||(this.pool[e.k]=[])).push(e)}this.live=[];const F=this.all.folk;if(F)F.A=F.A.filter(a=>a[6]!==this)}this.city.last[0]=1e9}
+  set(v){if(!this.ready)return;this.on=v;this.all.str.set(v);this.city.nh=v?this:null;if(!v){for(const h of D.houses)if(h.hg&&h.g===h.hg)h.g=null;for(const k in this.S)for(const z in this.S[k].o)this.S[k].o[z].visible=false;for(const e of this.live){e.h.isN=0;e.h.e=null;e.g.forEach(g=>g.visible=false);(this.pool[e.k]||(this.pool[e.k]=[])).push(e)}this.live=[];const F=this.all.folk;if(F)F.A=F.A.filter(a=>a[6]!==this)}this.city.last[0]=1e9}
   async detail(){}
   coarse(){}
-  drop(){if(!this.ready||this.busy||this.act)return;this.set(false);this.wipe();this.ready=false}
+  drop(){if(!this.ready||this.busy||this.act)return;this.set(false);this.all.str.drop();this.wipe();this.ready=false}
   free_(k){const e=this.kd[k];if(!e?.near)return;for(const p in this.pool)if(p.replace(/g\d.$/,'')===k){for(const x of this.pool[p])x.g.forEach(g=>this.s.remove(g));delete this.pool[p]}for(const n in e.near)for(const[g]of e.near[n])g.dispose();delete this.kd[k]}
   wipe(){for(const k in this.S||{})for(const z in this.S[k].o){const o=this.S[k].o[z];this.s.remove(o);o.dispose()}for(const k in this.L||{})for(const l of[0,1])for(const z in this.L[k][l])this.L[k][l][z].dispose();for(const k of Object.keys(this.kd))this.free_(k);this.S={};this.L={};this.live=[];this.pool={};this.kd={};this.q=[];this.d=this.gc=this.h=null}
   update(cam){if(!this.ready||!this.on)return;const q=(Q.level?1:.6)*(Q.r||1);this.rg=[17*q,85*q,300*q];

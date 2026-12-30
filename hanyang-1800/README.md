@@ -58,6 +58,7 @@ Sixteen places are rebuilt in close detail:
 - Bukchon, the quarter of the great houses: a princess's mansion with separate courts for men and women, servants' rooms, kitchen and family shrine, a minister's house, Park Ji-won's brick house, cottages and the star-watching platform
 - Sajikdan, the altars of Soil and Grain: two square altars with earth of five colours inside two walls with red-arrow gates, the house of the tablets, the hall of incense, the kitchen of the offerings, the mortar house, the musicians' hall and the old pine
 - The city wall, 16 km round, in the three kinds of masonry of 1396, 1422 and 1704, with the gates Donuimun, Souimun, Changuimun, Sukjeongmun, Hyehwamun and Gwanghuimun, Hongjimun with its five arches over the stream, and the five beacons on Namsan
+- Street life in the whole city: shops with goods heaped before them, booths, food stalls, the markets Chilpae and Ihyeon, household things and litter in the lanes, and some 33,000 people and animals who stand or walk there. The same places as in the Unreal version
 
 "Show before" in the page switches a rebuilt place, or the houses, back to the earlier version.
 

@@ -15,19 +15,21 @@ import {Buk} from './buk.js';
 import {Saj} from './saj.js';
 import {Wal} from './wal.js';
 import {Hou} from './hou.js';
+import {Streets} from './str.js';
 import {Folk} from './folk.js';
 import {unpack} from './core.js';
 // the rebuilt places, the people who belong to them, and what they share
 export class Rebuilt{
-  constructor(scene,city,land,sky){Object.assign(this,{s:scene,city,sky,folk:null,fp:null});this.jong=new Jongno(scene,city,land,sky,this);this.pal=new Palace(scene,city,land,sky,this);this.nae=new Nae(scene,city,land,sky,this);this.won=new Won(scene,city,land,sky,this);this.cha=new Cha(scene,city,land,sky,this);this.jmy=new Jmy(scene,city,land,sky,this);this.gbg=new Gbg(scene,city,land,sky,this);this.yuk=new Yuk(scene,city,land,sky,this);this.sun=new Sun(scene,city,land,sky,this);this.heu=new Heu(scene,city,land,sky,this);this.gae=new Gae(scene,city,land,sky,this);this.sgk=new Sgk(scene,city,land,sky,this);this.ghg=new Ghg(scene,city,land,sky,this);this.buk=new Buk(scene,city,land,sky,this);this.saj=new Saj(scene,city,land,sky,this);this.wal=new Wal(scene,city,land,sky,this);this.hou=new Hou(scene,city,land,sky,this);this.list=[this.jong,this.pal,this.nae,this.won,this.cha,this.jmy,this.gbg,this.yuk,this.sun,this.heu,this.gae,this.sgk,this.ghg,this.buk,this.saj,this.wal,this.hou]}
+  constructor(scene,city,land,sky){Object.assign(this,{s:scene,city,sky,folk:null,fp:null});this.jong=new Jongno(scene,city,land,sky,this);this.pal=new Palace(scene,city,land,sky,this);this.nae=new Nae(scene,city,land,sky,this);this.won=new Won(scene,city,land,sky,this);this.cha=new Cha(scene,city,land,sky,this);this.jmy=new Jmy(scene,city,land,sky,this);this.gbg=new Gbg(scene,city,land,sky,this);this.yuk=new Yuk(scene,city,land,sky,this);this.sun=new Sun(scene,city,land,sky,this);this.heu=new Heu(scene,city,land,sky,this);this.gae=new Gae(scene,city,land,sky,this);this.sgk=new Sgk(scene,city,land,sky,this);this.ghg=new Ghg(scene,city,land,sky,this);this.buk=new Buk(scene,city,land,sky,this);this.saj=new Saj(scene,city,land,sky,this);this.wal=new Wal(scene,city,land,sky,this);this.hou=new Hou(scene,city,land,sky,this);this.str=new Streets(scene,city,this);city.str=this.str;this.list=[this.jong,this.pal,this.nae,this.won,this.cha,this.jmy,this.gbg,this.yuk,this.sun,this.heu,this.gae,this.sgk,this.ghg,this.buk,this.saj,this.wal,this.hou]}
   get on(){return this.list.some(a=>a.on)}
   people(step){return this.fp||(this.fp=(async()=>{const raw=await unpack('folk');step(.7);const f=new Folk(this.s,this);await f.init(raw,()=>{});step(.3);this.folk=f})().catch(e=>{this.fp=null;throw e}))}
   court(){return this.cp||(this.cp=unpack('pfolk').then(r=>this.folk.init(r,()=>{})).catch(e=>{this.cp=null;throw e}))}
+  walkers(){return this.wp||(this.wp=this.people(()=>{}).then(()=>unpack('sfolk')).then(r=>this.folk.init(r,()=>{})).catch(e=>{this.wp=null;throw e}))}
   props(){this.city.props=this.list.flatMap(a=>a.props||[])}
   inside(x,z){return this.list.some(a=>a.inside(x,z))}
   // the older places, without the ordinary streets between them
   among(x,z){return this.list.some(a=>a!==this.hou&&a.inside(x,z))}
   light(x,z,L){const a=this.list.find(a=>a.inside(x,z));if(a)return a.light(x,z,L);L.fill(0);L[0]=1;return L}
   mask(x,z){return this.pal.on&&this.pal.bare(x,z)||this.nae.on&&this.nae.bare(x,z)||this.won.on&&this.won.bare(x,z)||this.cha.on&&this.cha.bare(x,z)||this.jmy.on&&this.jmy.bare(x,z)||this.gbg.on&&this.gbg.bare(x,z)||this.yuk.on&&this.yuk.bare(x,z)||this.sun.on&&this.sun.bare(x,z)||this.heu.on&&this.heu.bare(x,z)||this.gae.on&&this.gae.bare(x,z)||this.sgk.on&&this.sgk.bare(x,z)||this.ghg.on&&this.ghg.bare(x,z)||this.buk.on&&this.buk.bare(x,z)||this.saj.on&&this.saj.bare(x,z)||this.wal.on&&this.wal.bare(x,z)}
-  update(cam){if(this.on)Jongno.sun(this.sky);for(const a of this.list)a.update(cam)}
+  update(cam){if(this.on)Jongno.sun(this.sky);for(const a of this.list)a.update(cam);const q=this.str;if(this.hou.on&&!q.ready&&!q.busy&&performance.now()>(q.bad||0))q.load();q.update(cam)}
 }
