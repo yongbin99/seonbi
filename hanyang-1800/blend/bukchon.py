@@ -247,7 +247,7 @@ def anl(lod): # women's house on a bent plan: kitchen wing to the west
         for i in range(5):m.box(X[i]+.12,b+hc-.40,Z[1]-.08,X[i+1]-.12,b+hc+.38,Z[1]+.08,(LIME,'#e9e0cc'),.004,.9) if i not in(2,3) else m.box(X[i]+.12,b+hc-.10,Z[1]-.12,X[i+1]-.12,b+hc+.28,Z[1]+.12,(BEAM,'#8a6e52'),.01,.8,ax=0)
         for x in X[2:5]:beamz(m,Z[0]+.1,Z[1]-.1,b+hc-.10,x,.38,.26,'beam')
     def kw(m,X,Z,b):stove(m,X[1]-.3,Z[0]+.85,b,m.rg);[Na.jar_(m,X[0]+.5+i*.6,Z[1]-.55,.58,b) for i in range(2)];table(m,X[1]+.7,.6,b,1.3,.6,.72,'#7a5236');rowsoban(m,[(X[1]+.6,.6,0)],b+.72);Hs.quilt(m,X[2]+.8,b+.013,Z[0]+.5,0,['#8a8a80','#c8b890'],w=.8);mats(m,[(X[2]+1.4,.3)],b+.013)
-    wing(m,lod,1414,cx,z0,L,D,3,3.2,tw,bw,2.85,.13,lambda s,i:None if s=='L' else ({2:OP,1:BR_,0:D_}[i] if s=='B' else (BR_ if i==0 else V_)),ov=1.05,boards=[],steps=(),furn=kw,rooms=((L/6,L/2,-D/2,D/2),),inner=(('x',L/6,-D/2,D/2,0),))
+    wing(m,lod,1414,cx,z0,L,D,3,3.2,tw,bw,2.85,.13,lambda s,i:None if s=='L' else ({2:OP,1:BR_,0:D_}[i] if s=='B' else (BR_ if i==0 and s=='F' else V_)),ov=1.05,boards=[],steps=(),furn=kw,rooms=((L/6,L/2,-D/2,D/2),),inner=(('x',L/6,-D/2,D/2,0),))
     return m
 # ---- the scholar's house of brick
 def adobe(m,x0,x1,y0,y1,z,rg,sg,c,holes): # face of large sun-dried bricks in clay joints, cut round the openings (a,b,ya,yb)

@@ -22,5 +22,9 @@ def specs(ROBE,JACK,WJ,WIDE,MID,NAR,DAN,HEMP,F_):
      'clerk2':dict(sim='clerk',skin='om',beard=2,grey=.35,tone=.90,box=2,tcol='#3e4650'),
      'rider2':dict(sim='rider',skin='om',beard=3,grey=.3,tone=.98,tcol='#c08a88'),
      'warder':dict(sim='guard',curl=dict(L=(26,34,24),R=(74,82,54)),skin='om',beard=2,tone=.82,hat='kkal',tcol='#a9c1bb',vest='#1c1c22',grid=1,sash=0,belt='#3a3a44',spear=None,club='R',shoe='straw',pcol='#d2c8ac'),
+     # Jungchon: a man held in the gaol, one under questioning, a woman physician of the clinic
+     'held':dict(sim='squatter',hat=None,tone=.86,tcol='#cfc6b0',pcol='#c6bca4',grey=.05,vest=None),
+     'accused':dict(sim='minister',skin='mm',beard=2,grey=.1,tone=.92,hat='band',hoop=0,badge=0,belt='#d8d0bc',tie='#d8d0bc',tcol='#dcd5c4',pcol='#d6cebb',shoe='straw'),
+     'uinyeo':dict(sim='lady',set='mkt',hat='garima',tcol='#dfe3c8',scol='#35507c',cuffc='#dfe3c8'),
      'scribe':dict(sim='official',skin='ym',beard=1,grey=0.,tone=.96,hat='pyeong',hoop=0,badge=0,belt='#1c1c22',tcol='#5c6a78',shoe='hye',pcol='#e0dac8'),
     }

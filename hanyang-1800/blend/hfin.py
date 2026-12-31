@@ -210,6 +210,7 @@ def build(nm):
                     y=np.linspace(0,1,9);P_=np.stack([sg*(.004+.020*y),ch[1]-.014-.15*y,ch[2]-.012+.035*np.sin(y*1.9)],-1);G=np.stack([P_+[-.009,0,0],P_+[0,0,.004],P_+[.009,0,0]],1);m.grid(G,np.stack([np.tile([0,.02,.04],(9,1)),np.repeat(y[:,None]*.3,3,1)],-1),(CLOTH,[.016,.014,.013]))
             headpart(gat,'gat')
         if ht=='yugeon':headpart(lambda m:(band(m,.080,.128,.0862,.1012,(GLZ,[.013,.011,.010]),lean=.004),yugeon(m,(b[np.argmin(np.where((np.abs(b[:,0])<.004)&(W21[:NB,4]>.5)&(b[:,2]>J[4][2]+.05),b[:,1],9))]-h)/hs)),'yugeon')
+        if ht=='garima':headpart(garima,'garima')
         if ht in('samo','pyeong'):headpart(lambda m:(band(m,.080,.128,.0862,.1012,(GLZ,[.013,.011,.010]),lean=.004),samo(m,ht=='samo')),'samo')
         if ht in('jeonrip','beong','kkal'):
             headpart(lambda m:band(m,.080,.124,.0862,.1012,(GLZ,[.013,.011,.010]),lean=.004),'mang');ch_=(b[np.argmin(np.where((np.abs(b[:,0])<.004)&(W21[:NB,4]>.5)&(b[:,2]>J[4][2]+.05),b[:,1],9))]-h)/hs;headpart(lambda m:kkal(m,ch_) if ht=='kkal' else jeonrip(m,ch_,ht=='jeonrip'),'jeonrip')
@@ -352,6 +353,14 @@ def yugeon(m,ch): # student's cap of black cloth: round at the brow, folded to a
             n=5;q=np.linspace(0,1,n);top_=P[0]+(P[3]-P[0])*q[:,None];bot=P[1]+(P[3]-P[1])*q[:,None];mid=(top_+bot)/2+np.array([0,0,f*.007])*(1-q[:,None]);m.grid(np.stack([top_,mid,bot],1),np.stack([np.repeat(q[:,None]*.2,3,1),np.tile([0,.08,.16],(n,1))],-1),blk,flip=(f*sg>0))
         m.tube([[sg*.0885,.088,-.006],[sg*.0835,.04,.008],[sg*.077,.0,.024],[sg*.058,ch[1]+.022,ch[2]-.030],[sg*.030,ch[1]-.006,ch[2]-.020],[sg*.004,ch[1]-.014,ch[2]-.014]],.0030,blk,6,seg=.02)
         y=np.linspace(0,1,7);P_=np.stack([sg*(.004+.018*y),ch[1]-.014-.12*y,ch[2]-.012+.035*np.sin(y*1.9)],-1);m.grid(np.stack([P_+[-.006,0,0],P_+[0,0,.004],P_+[.006,0,0]],1),np.stack([np.tile([0,.02,.04],(7,1)),np.repeat(y[:,None]*.3,3,1)],-1),blk)
+def garima(m): # folded black silk that women physicians wore over the hair: flat on the crown, hanging to the nape
+    P=np.array([[.128,.088,.050],[.160,.066,.064],[.181,.020,.074],[.184,-.030,.080],[.166,-.080,.084],[.120,-.120,.086],[.055,-.140,.088],[-.010,-.146,.090],[-.055,-.146,.092]]);u=np.linspace(0,1,33);t=np.linspace(0,1,9);c=np.stack([np.interp(u,t,P[:,i]) for i in range(3)],1);n=15;q=np.linspace(-1,1,n);blk=(CLOTH,[.022,.018,.026])
+    for _ in range(4):c[1:-1]=(c[:-2]+2*c[1:-1]+c[2:])/4
+    b=np.clip((u-.45)/.25,0,1)
+    for f in(1,-1):
+        G=np.stack([np.stack([a*c[:,2],c[:,0]-(1-b)*.052*abs(a)**2.4+f*.0022*(1-b),c[:,1]+b*.050*abs(a)**2.2+.004*b*np.sin(a*7+u*3)-f*.0022*b],-1) for a in q],1);m.grid(G,np.stack([np.tile(q*.18,(33,1)),np.repeat(u[:,None]*.75,n,1)],-1),blk,cu=True,flip=f<0)
+    for a in(-1,1):m.tube(np.c_[a*c[:,2],c[:,0]-(1-b)*.052,c[:,1]+b*.050],.0032,blk,5)
+    m.tube(np.c_[q*c[0,2],c[0,0]-.052*np.abs(q)**2.4,np.full(n,c[0,1])],.0036,(CLOTH,lin('#5a2a4a')),6)
 def samo(m,wings=True): # black gauze hat of an official: low front, higher rounded back, two stiff wings
     a=np.linspace(0,2*PI,49);pr=[];blk=(GLZ,[.016,.015,.016])
     def shell(prof,z0,zs,xs,top):

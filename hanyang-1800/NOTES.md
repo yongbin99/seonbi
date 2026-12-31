@@ -143,12 +143,20 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - Tour stops carry `z:1`; `c.gh(a,b,h,ta,tb,ty[,floor])`. Checks: `check/wh.js`.
 - Recorded: bays and form of throne hall and council hall; gate with hipped roof, facing east; bridge of 1619; names and neighbours of the halls; rock and spring; dates. Survey or excavation: throne hall, council hall, portrait hall, rock, bridge, first site of the gate. Guessed: most positions to some tens of metres, levels, galleries, offices, stream above the bridge, furniture. Sources were read as search summaries, not in full.
 
+## Jungchon, the middle quarter
+- Models `blend/jungchon.py` (prefix `K_`): `run/mkk.sh kinds...`, `run/ltk.sh [kinds...]`, then `python3 blend/export.py jun` and `python3 blend/pack.py jun`. Pictures and lettering: `blend/art15.py` (draws into free room of `h_art.jpg`; run it only once).
+- `jongno/js/jungchon.js`: seven plots with their own frames `F` (u State Tribunal, j prison, h People's Clinic, d Bureau of Painting, g Music Institute, w Wongaksa pagoda, i interpreter's house), `plan()` with every position, `oldJw(x,z)` = old compound walls that disappear (they carry `lq` 10 in `city.js`). `gw` closes a range where it meets its gate.
+- `jongno/js/jun.js`: ground pieces, trees, people. Tour stops carry `q:1`; `c.ju(plot,a,b,h,ta,tb,ty[,floor])` in the frame of a plot, `c.js(kind,i,a,b,h,ta,tb,ty)` in the frame of a building.
+- People: warder, runner, councillor, held, accused, uinyeo in `jongno/data/jfolk.png` (`blend/folk.py` mode `jun`), loaded with the district.
+- The tribunal's pond uses the last of the 20 openings in `js/garden.js`. A further pond needs a larger limit there.
+- Checks: `check/wq.js` (gates, halls, yards, cells' yard, shops; walls, pond, pagoda and drum that must stop you).
+- Recorded: the tribunal after the albums of its officers (three gates on one line, Hodugak, cells on three sides, shrine, pond); the prison's round wall, number of bays, plank floors and low locks; the top three storeys of the pagoda on the ground beside it. Guessed: the inner arrangement of the prison, the plans of the clinic, the painters' bureau and the Music Institute (whose plot is far smaller here than the recorded 10,000 pyeong), the interpreter's house, all people. Sources: section "Jungchon" in `js/text.js`.
+
 ## Bukchon, the quarter of the great houses
 - Models `blend/bukchon.py` (prefix `B_`): `run/mkb.sh kinds...`, `run/ltb.sh kinds...`, then `python3 blend/export.py buk` and `python3 blend/pack.py buk` (1 minute). Pictures and lettering: `blend/art12.py` (draws into free room of `h_art.jpg`; run it only once).
 - `jongno/js/bukchon.js`: five plots with their own frames `F` (m princess's mansion, p minister's house, c brick house, o observatory, y cottages; origin, turn), lanes, stream, `plan()` with every position (`pl` = plot), `hP(kind,i)` = place and turn of a building.
 - `jongno/js/buk.js`: ground pieces, trees, people, rounds. Tour stops carry `u:1`; `c.bu(plot,a,b,h,ta,tb,ty[,floor])` in the frame of a plot, `c.bs(kind,i,a,b,h,ta,tb,ty)` in the frame of a building.
 - Joints between the bricks of `brk` borrow 80 % of the light of the bricks beside them (`export.py`), otherwise they show as black or bright lines.
-- Checks: `check/wk.js` (every gate, room, stair and lane; walls that must stop you).
 - Recorded: princess, husband and dates, dig of 2016, house at Namyangju, white pine, platform, brick house of 1796, mass of 1795. Guessed: plan of the mansion, exact spot of the brick house, minister's house, all interiors, all people. Sources were read as search summaries, not in full.
 
 ## Sajikdan, the altars of Soil and Grain

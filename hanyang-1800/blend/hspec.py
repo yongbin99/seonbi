@@ -32,4 +32,4 @@ from hcrowd import specs as _s
 SPEC.update(_s(ROBE,JACK,WJ,WIDE,MID,NAR,RAMIE,HEMP,COT))
 from hmin import specs as _m;from hcrowd import F_ as _f
 SPEC.update(_m(ROBE,JACK,WJ,WIDE,MID,NAR,DAN,HEMP,_f))
-for _k in('student','studentw','reader','potter','baler','brusher','bundler','greener','eater2','leafman','spearman','bearer2','clerk2','rider2','warder','scribe'):SPEC[_k]={**SPEC[SPEC[_k]['sim']],**SPEC[_k]}
+for _k in('student','studentw','reader','potter','baler','brusher','bundler','greener','eater2','leafman','spearman','bearer2','clerk2','rider2','warder','scribe','held','accused','uinyeo'):SPEC[_k]={**SPEC[SPEC[_k]['sim']],**SPEC[_k]}

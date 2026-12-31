@@ -40,7 +40,7 @@ python3 tools/sharp.py
 
 The whole walled city: terrain, streams, roads, walls and gates, monuments and people, and about 30,000 houses. The houses are of fourteen kinds, from a day labourer's hut to a mansion, with taverns and shops among them. Every one stands to the slope of its plot, and you can walk through the gate into the yard, the kitchen and the furnished rooms.
 
-Sixteen places are rebuilt in close detail:
+Seventeen places are rebuilt in close detail:
 
 - Changdeokgung, main courts
 - Changdeokgung, royal living quarters
@@ -56,6 +56,7 @@ Sixteen places are rebuilt in close detail:
 - Seonggyungwan, the national academy, with the shrine of Confucius, the lecture hall and its ginkgos, the dormitories, and the Bansu streams
 - Gyeonghuigung, the western palace: gates, throne hall, halls of residence, lecture halls, the rock Seoam, garden and offices, empty but kept
 - Bukchon, the quarter of the great houses: a princess's mansion with separate courts for men and women, servants' rooms, kitchen and family shrine, a minister's house, Park Ji-won's brick house, cottages and the star-watching platform
+- Jungchon, the middle quarter, seven plots: the State Tribunal, the prison with its round wall, the People's Clinic with the women physicians' school, the Bureau of Painting, the Music Institute, an interpreter's house, the ten-storey pagoda of Wongaksa, and druggists' shops beside them
 - Sajikdan, the altars of Soil and Grain: two square altars with earth of five colours inside two walls with red-arrow gates, the house of the tablets, the hall of incense, the kitchen of the offerings, the mortar house, the musicians' hall and the old pine
 - The city wall, 16 km round, in the three kinds of masonry of 1396, 1422 and 1704, with the gates Donuimun, Souimun, Changuimun, Sukjeongmun, Hyehwamun and Gwanghuimun, Hongjimun with its five arches over the stream, and the five beacons on Namsan
 - Street life in the whole city: shops with goods heaped before them, booths, food stalls, the markets Chilpae and Ihyeon, household things and litter in the lanes, and some 33,000 people and animals who stand or walk there. The same places as in the Unreal version

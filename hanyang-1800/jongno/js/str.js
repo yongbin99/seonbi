@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {T8,free,streetMat} from './jong.js';
 import {Q,terrainH,unpack,clamp} from './core.js';
+import {taken} from './jungchon.js';
 const PI=Math.PI,C=Math.cos,S=Math.sin,CE=32,key=(i,j)=>(i+4096)*8192+j+4096;
 // who plays whom among the closely modelled people, and among the earlier figures further off
 const PLAY={ser0:['servant','servant'],ser1:['hand','commoner2'],ser2:['hand','commoner'],squ1:['squatter','merchants'],squ2:['squatwife','womans'],eld0:['elder','elder'],buy0:['buyer','yangban2'],buy1:['buyer','commoner'],buy2:['farmer','farmer'],ven0:['vendor','womanJ'],ven1:['vendor','womanJ'],ven2:['granny','womanP'],sit0:['merchant','merchants'],sit1:['merchant','merchants'],mom1:['mother','womanB'],stu0:['student','student'],lad0:['lady','lady'],lad1:['lady','ladyN'],eat1:['squatter','merchants'],eat2:['squatter','commoners'],gua0:['guard','soldier'],off0:['official','officialR'],
@@ -31,7 +32,7 @@ export class Streets{
   mesh(e){const o=new T.InstancedMesh(e.g,this.mats[0],e.cap);o.instanceMatrix.setUsage(T.DynamicDrawUsage);if(e.o){o.instanceMatrix.array.set(e.o.instanceMatrix.array);this.s.remove(e.o);e.o.dispose()}o.count=0;o.visible=false;o.frustumCulled=false;o.boundingSphere=new T.Sphere(new T.Vector3(),1e5);o.matrixAutoUpdate=false;o.castShadow=e.cast;o.receiveShadow=true;o.customDepthMaterial=this.mats[1];this.s.add(o);e.o=o}
   put(e,A,i){if(e.n>=e.cap){e.cap*=2;this.mesh(e)}const a=e.o.instanceMatrix.array,n=e.n++*16;for(let k=0;k<16;k++)a[n+k]=A[i+k]}
   // where a thing stands: its place, its direction, and the slope of the ground under it
-  mat(c){if(c.M)return c.M;const t=this.th,M=c.M=new Float32Array(c.n*16);for(let q=0;q<c.n;q++){const i=c.a+q,r=t.r[i]/128*PI,ge=t.a[i]/127*.6,gs=t.b[i]/127*.6,l=1/Math.hypot(ge,1,gs),u=[-ge*l,l,-gs*l],a=[C(r),0,-S(r)],d=a[0]*u[0]+a[2]*u[2];let x=a[0]-u[0]*d,y=-u[1]*d,z=a[2]-u[2]*d;const m=1/Math.hypot(x,y,z);x*=m;y*=m;z*=m;M.set([x,y,z,0,...u,0,y*u[2]-z*u[1],z*u[0]-x*u[2],x*u[1]-y*u[0],0,(c.i+t.x[i]/65536)*CE,t.y[i]*.004,(c.j+t.z[i]/65536)*CE,1],q*16)}return M}
+  mat(c){if(c.M)return c.M;const t=this.th,M=c.M=new Float32Array(c.n*16);for(let q=0;q<c.n;q++){const i=c.a+q,r=t.r[i]/128*PI,ge=t.a[i]/127*.6,gs=t.b[i]/127*.6,l=1/Math.hypot(ge,1,gs),u=[-ge*l,l,-gs*l],a=[C(r),0,-S(r)],d=a[0]*u[0]+a[2]*u[2];let x=a[0]-u[0]*d,y=-u[1]*d,z=a[2]-u[2]*d;const m=1/Math.hypot(x,y,z);x*=m;y*=m;z*=m;M.set([x,y,z,0,...u,0,y*u[2]-z*u[1],z*u[0]-x*u[2],x*u[1]-y*u[0],0,(c.i+t.x[i]/65536)*CE,t.y[i]*.004,(c.j+t.z[i]/65536)*CE,1],q*16);if(taken(M[q*16+12],M[q*16+14]))M[q*16+13]-=900}return M}
   // ---- what makes room for it
   fill(){this.fc=new Set();const add=(x,z)=>{const i=Math.floor(x/12),j=Math.floor(z/12);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)this.fc.add(key(i+a,j+b))};for(const w of this.wa)for(let i=0;i<w.n;i+=6)add(w.P[i*3],w.P[i*3+2]);
     this.gone=new Set(this.h.gone.map(([x,z])=>x.toFixed(1)+','+z.toFixed(1)));this.olds=this.city.objs.filter(o=>o.mk&&this.close(o.x,o.z,9))}
@@ -63,7 +64,7 @@ export class Streets{
   show(e){const o=e.o;o.count=e.n;o.visible=e.n>0;if(e.n){const a=o.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,e.n*16);a.needsUpdate=true}}
   // hens, pigs and dogs: eight moments of their movement follow each other
   beasts(){for(const k in this.S)if(k[0]==='A')this.S[k].n=0;for(const[k,x,y,z,r,sd,ph,sc]of this.bl||NONE){const g=this.G[k],l=ph[1]<11?0:1,e=this.S[k+((Math.floor(ph[0]*POSES)%POSES+POSES)%POSES*g.f+l)],c=C(r)*sc,s=S(r)*sc,m=this.bm||(this.bm=new Float32Array(16));m.set([c,0,-s,0,0,sc,0,0,s,0,c,0,x,y,z,1]);this.put(e,m,0)}for(const k in this.S)if(k[0]==='A')this.show(this.S[k])}
-  folk(c){if(c.P)return c.P;const t=this.pe,P=c.P=[];for(let i=c.b;i<c.b+c.m;i++)P.push([this.h.people[t.k[i]],(c.i+t.x[i]/65536)*CE,t.y[i]*.004,(c.j+t.z[i]/65536)*CE,t.r[i]/128*PI,(i*.6180339+.37)%1,{st:1}]);return P}
+  folk(c){if(c.P)return c.P;const t=this.pe,P=c.P=[];for(let i=c.b;i<c.b+c.m;i++)P.push([this.h.people[t.k[i]],(c.i+t.x[i]/65536)*CE,t.y[i]*.004,(c.j+t.z[i]/65536)*CE,t.r[i]/128*PI,(i*.6180339+.37)%1,{st:1}]);c.P=P.filter(p=>!taken(p[1],p[3]));return c.P}
   at(w,s){const n=w.n,u=s/w.l*n,i=Math.floor(u)%n,f=u-Math.floor(u),P=w.P,a=i*3,b=(i+1)%n*3,c=(i+2)%n*3,d=(i+n-1)%n*3,x=P[c]-P[d],z=P[c+2]-P[d+2],l=Math.hypot(x,z)||1;return[P[a]+(P[b]-P[a])*f,P[a+1]+(P[b+1]-P[a+1])*f,P[a+2]+(P[b+2]-P[a+2])*f,x/l,z/l]}
   // people: the nearest are the closely modelled ones, those behind them the earlier, lighter figures. put: how people.js draws those
   crowd(p,f,put,ni,dt,alt){this.t+=dt;this.bl=[];this.n=0;if(!this.on||ni>1||alt>150)return;const F=this.all.folk,q=(Q.level?1:.5)*(Q.r||1),R=135*q,L=[],t=this.t,few=ni?.35:1,see=(x,z,d)=>d<5||x*f.x+z*f.z>-d*.25;

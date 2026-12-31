@@ -16,10 +16,11 @@ const P4=[[...fr(-530,-948,-.047).to(-131.2,-127),-.047-A,62.9,55.9,99,99]].map(
 const P5=[[-450.7,-277.5],[-645.2,-227.5]].map(p=>[...LOC(...p),-A,6.02,6.52,99,99]);// Ministries of Taxation and Justice (offices.js)
 const P6=[[...LOC(SP.x,SP.z),SP.r-A,SP.w/2+.02,SP.d/2+.02,99,99]];// South Pond before the great south gate (nammun.js)
 const P7=[[158,14,4.45,4.75],[96,-3,2.65,2.45]].map(([a,b,w,d])=>[...LOC(...fr(-1318.12,-158.72,.5585).to(a,b)),.5585-A,w,d,99,99]);// Gyeonghuigung (westpal.js)
+const P8=[[...LOC(-26.3,-131.7),-A,5.02,4.27,99,99]];// behind the State Tribunal (jungchon.js)
 export const PONDS={};
-{const a=[],b=[],bx=Q=>{const X=[],Z=[];for(const[x,z,r,w,d,R,f]of Q){const[u,v]=W(x,z);a.push(u,v,Math.cos(A+r),Math.sin(A+r));b.push(w,d,R,f);const e=Math.max(24,w+d);X.push(u-e,u+e);Z.push(v-e,v+e)}return[Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)]};PONDS.won=bx(P);PONDS.cha=bx(P2);PONDS.jmy=bx(P3);PONDS.gbg=bx(P4);PONDS.yuk=bx(P5);PONDS.sun=bx(P6);PONDS.ghg=bx(P7);while(a.length<80){a.push(1e6,1e6,1,0);b.push(0,0,0,0)}U.uPa={value:a};U.uPc={value:b};U.uPb={value:U.uCut.value.clone().set(0,0,0,0)}}
+{const a=[],b=[],bx=Q=>{const X=[],Z=[];for(const[x,z,r,w,d,R,f]of Q){const[u,v]=W(x,z);a.push(u,v,Math.cos(A+r),Math.sin(A+r));b.push(w,d,R,f);const e=Math.max(24,w+d);X.push(u-e,u+e);Z.push(v-e,v+e)}return[Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)]};PONDS.won=bx(P);PONDS.cha=bx(P2);PONDS.jmy=bx(P3);PONDS.gbg=bx(P4);PONDS.yuk=bx(P5);PONDS.sun=bx(P6);PONDS.ghg=bx(P7);PONDS.jun=bx(P8);while(a.length<80){a.push(1e6,1e6,1,0);b.push(0,0,0,0)}U.uPa={value:a};U.uPc={value:b};U.uPb={value:U.uCut.value.clone().set(0,0,0,0)}}
 // water shows through the ground only where its rebuilt place is shown
-export function openings(k,v){PONDS.on=PONDS.on||{};PONDS.on[k]=v;const b=['won','cha','jmy','gbg','yuk','sun','ghg'].filter(k=>PONDS.on[k]).map(k=>PONDS[k]);U.uPb.value.set(...(b.length?[0,1,2,3].map(i=>Math[i<2?'min':'max'](...b.map(q=>q[i]))):[0,0,0,0]))}
+export function openings(k,v){PONDS.on=PONDS.on||{};PONDS.on[k]=v;const b=['won','cha','jmy','gbg','yuk','sun','ghg','jun'].filter(k=>PONDS.on[k]).map(k=>PONDS[k]);U.uPb.value.set(...(b.length?[0,1,2,3].map(i=>Math[i<2?'min':'max'](...b.map(q=>q[i]))):[0,0,0,0]))}
 const cl=(v,a,b)=>v<a?a:v>b?b:v;
 export function ground(){const p=(x,z,w,d,r,y,m)=>pad(...W(x,z),w,d,A+r,y,m);
   p(...B.to(-3,-44),64,46,B.r,(a,b)=>LV.b+cl((-24.9-(b-44))/10.1,0,1)*3.95,20);p(...B.to(-3,30.5),50,24,B.r,(a,b)=>LV.b+cl((30.5+b-23)/5,0,1)*1.55,14);p(...B.to(1,-.5),52,42,B.r,LV.b,4);p(...B.to(-26.5,-4),7,7,B.r,46.5,4);p(210.1,-251.5,14,12,1.9548,LV.y,4);
