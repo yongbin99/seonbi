@@ -176,6 +176,16 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - Check: `check/wna.js`. For the lighter copy start the page server with `HANYANG_PAGE=<folder of the copy> node check/keep.cjs`.
 - Not from 1800, so left out: the pavilion Noinjeong. The shrine on Namsan stands inside the wall near the beacons, on the nearest level ground.
 
+## The western quarter
+- Models `blend/seobu.py` (prefix `Se_`): `run/mkz.sh kinds...`, `run/ltz.sh [kinds...]`, then `python3 blend/export.py seo` and `python3 blend/pack.py seo`. Name boards and pictures: `blend/art20.py` (run once only).
+- `jongno/js/seobu.js`: plots with their own frames `F`: `m` Myeongnyegung, `n` Nambyeolgung, `g` Gungisi, `t` Taepyeonggwan, `s` Seonhyecheong, `i` Sayeogwon, `h` new camp of the Training Command, `w` West School, `u` Right Police Bureau, `o` Bongsangsi. Old walls that go are group `lq` 15. For Nambyeolgung the zones, the gates and the numbers of bays are recorded (1819); all other ground plans are guessed.
+- `jongno/js/seo.js`: the class, ground patches, trees, people. Tour stops carry `t:1`; `c.we(plot,a,b,h,ta,tb,ty)`.
+- Check: `check/wwe.js`.
+
+## Models shared between districts
+- Walls, ranges, gates and stores that several districts have in the same form are kept once, in `jongno/data/com.png` and `cob.png`. `blend/common.py` finds them and writes `blend/common.json`; `open()` in js/jong.js joins them again. After a change to such a model run `common.py`, then `export.py` and `pack.py` for com, cob and every district that uses it.
+- The walk tests in `check/` need their area loaded first: `await hy.fetchArea(hy.<area>)`. Without that some of them stop with an error and others report false blocks. (wa sgk, wb gae, we heu, wg gbg, wh ghg, wj jmy, wn sun, wy yuk; the others load it themselves.)
+
 ## The offices between the palaces
 - Models `blend/gwana.py` (prefix `O_`): `run/mkv.sh kinds...`, `run/ltv.sh [kinds...]`, then `python3 blend/export.py gwa` and `python3 blend/pack.py gwa`. Pictures and name boards: `blend/art16.py` (draws into free room of `h_art.jpg`; run it once only).
 - `jongno/js/gwana.js`: eight plots with their own frames `F` (s Royal Stables, b Defence Council, g Royal Guards, m Palace Medical Office, c merit subjects, k Central School, n censors, j Royal Clan), `plan()` with every position, `oldGw(x,z)` = old compound walls that go (group `lq` 11; city.js drops the whole wall when its middle lies in a plot), `gwana()` levels the ground and removes the old offices.

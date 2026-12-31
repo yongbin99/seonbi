@@ -79,7 +79,13 @@ function heroMat(o={}){
 // once the graphics card has the numbers the page need not keep them
 export const free=function(){this.array=new this.array.constructor(0)};
 // ---- unpacking
-export const T8=(d,o,n,k,C=Uint8Array)=>{const a=new C(n*k),B=C.BYTES_PER_ELEMENT;const s=new C(d.buffer,d.byteOffset+o,n*k);for(let c=0;c<k;c++){let v=0;for(let i=0,q=c*n;i<n;i++,q++){v+=s[q];a[i*k+c]=v}}return a};
+// models that several districts have in common lie in files of their own (blend/common.py). A place in such a file is told by a number above FAR_; the bytes are kept a while, for the next district
+const FAR_=2**36,HEAD={},KEPT={},away=(d,o)=>{const i=Math.floor(o/FAR_);return[d.com[i-1],o-i*FAR_]};
+function common(f){const K=KEPT[f]||(KEPT[f]={p:unpack(f).then(r=>[r]).catch(e=>{delete KEPT[f];throw e})});clearTimeout(K.t);K.t=setTimeout(()=>{delete KEPT[f]},9e4);
+  return K.p.then(([raw])=>{const hl=new Uint32Array(raw,0,1)[0];if(!HEAD[f]){const h=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,4,hl))),b=(f==='com'?1:2)*FAR_,mv=(o,k)=>{for(const q of k)if(q in o)o[q]+=b},g=o=>mv(o,'pnuci');
+      const P={};for(const k in h.protos){g(h.protos[k]);P['+'+f+k]=h.protos[k]}h.protos=P;for(const k in h.parts){const p=h.parts[k];if(p.geo)g(p.geo);for(const q of p.inst){mv(q,'moc');q.k='+'+f+q.k}}for(const k in h.light){const e=h.light[k];mv(e,'v');if(e.i)e.i=e.i.map(o=>o+b)}for(const k in h.ground)h.ground[k][0]+=b;HEAD[f]=h}
+    return[HEAD[f],new Uint8Array(raw,4+hl)]})}
+export const T8=(d,o,n,k,C=Uint8Array)=>{if(d.com&&o>=FAR_)[d,o]=away(d,o);const a=new C(n*k),B=C.BYTES_PER_ELEMENT;const s=new C(d.buffer,d.byteOffset+o,n*k);for(let c=0;c<k;c++){let v=0;for(let i=0,q=c*n;i<n;i++,q++){v+=s[q];a[i*k+c]=v}}return a};
 // surface scans and painted ornament, shared by both rebuilt areas
 let texP=null;const nap=()=>new Promise(r=>setTimeout(r));
 export function sheetsReady(step=()=>{}){return texP||(texP=(async()=>{const tx=['h_alb.jpg','h_nrm.jpg','h_mis.jpg','h_art.jpg','h_gn.jpg','h_gm.jpg'];const[al,nr,mi,ar,gn,gm]=await Promise.all(tx.map((t,i)=>(Q.fine&&i<2?Promise.resolve(null):bmp('tex/'+t)).then(v=>{step(1/6);return v})));await nap();
@@ -89,11 +95,13 @@ export class Jongno{
   // lo: only the light version for the distance; detail() adds the close models later
   async load(step=()=>{},lo=false){if(this.ready||this.busy)return;this.busy=true;this.lo=lo;try{
     let n=0;const add=v=>step(Math.min(.9,n+=v));const[raw]=await Promise.all([unpack(this.file).then(v=>{add(.4);return v}),sheetsReady(v=>add(v*.2)),this.all.people(v=>add(v*.3))]);await nap();
-    this.open(raw);if(!this.m){this.m=heroMat();this.mi=heroMat({inst:1});this.mg=heroMat({ground:1});this.dep=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})}
+    await this.open(raw);if(!this.m){this.m=heroMat();this.mi=heroMat({inst:1});this.mg=heroMat({ground:1});this.dep=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})}
     this.grids();await this.place();this.ground();await nap();if(this.pal)await this.all.court();step(.97);this.d=null;this.gc=null;this.all.folk.stand(this);step(1);this.bb=this.sites.filter(S=>S.far).map(S=>[S.x,S.z,S.rad]);this.ready=true;this.fine=!lo;this.busy=false;this.set(!this.no)}catch(e){this.wipe();this.busy=false;throw e}}
-  open(raw){const hl=new Uint32Array(raw,0,1)[0];if(!this.h)this.h=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,4,hl)));this.d=new Uint8Array(raw,4+hl);this.gc=new Map()}
+  async open(raw){const hl=new Uint32Array(raw,0,1)[0],new_=!this.h;if(new_)this.h=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,4,hl)));this.d=new Uint8Array(raw,4+hl);this.gc=new Map();const h=this.h;if(!h.com)return;
+    const L=await Promise.all(h.com.map(common)),D_=this.d.com=[];h.com.forEach((f,i)=>D_[f==='com'?0:1]=L[i][1]);if(!new_)return;const by={};for(const n in h.as)(by[h.as[n]]||(by[h.as[n]]=[])).push(n);
+    for(const[c]of L){Object.assign(h.protos,c.protos);for(const k in c.parts)for(const n of by[k]||[])h.parts[n]=h.parts[k]=c.parts[k];for(const z of['light','ground'])for(const k in c[z]){const[m,t]=k.split('@');for(const n of by[m]||[])h[z][n+'@'+t]=h[z][k]=c[z][k]}}}
   // ---- what is held in memory: everything, the light version only, or nothing
-  async detail(){if(!this.ready||this.fine||this.busy)return;this.busy=true;try{this.open(await unpack(this.file));const L=[];let t=performance.now();for(const S of this.sites){if(!S.far)continue;const l=[];L.push([S,l]);for(const n of S.nn){l.push(this.part(n,S.tag));if(performance.now()-t>8){await nap();t=performance.now()}}}
+  async detail(){if(!this.ready||this.fine||this.busy)return;this.busy=true;try{await this.open(await unpack(this.file));const L=[];let t=performance.now();for(const S of this.sites){if(!S.far)continue;const l=[];L.push([S,l]);for(const n of S.nn){l.push(this.part(n,S.tag));if(performance.now()-t>8){await nap();t=performance.now()}}}
     for(const[S,L_]of L)S.near=L_.map(g=>this.put(S,g));this.fine=true}finally{this.d=this.gc=null;this.busy=false}}
   coarse(){if(!this.fine||this.busy)return;const keep=new Set();for(const g of[...this.sites.flatMap(S=>S.far?[S.far]:S.near),this.street])g?.traverse(m=>{if(m.geometry){for(const k in m.geometry.attributes)keep.add(m.geometry.attributes[k]);keep.add(m.geometry.index)}});
     for(const S of this.sites)if(S.far){S.near.forEach(g=>this.toss(g,keep));S.near=[];S.isN=false}this.fine=false}
@@ -107,11 +115,11 @@ export class Jongno{
   near(p){return Math.hypot(p.x-18,p.z-12)}
   geo(g,k){const C=this.gc;if(C.has(k))return C.get(k);const d=this.d,n=g.nv,p=T8(d,g.p,n,3,Uint16Array),P=new Float32Array(n*3);for(let i=0;i<n*3;i++)P[i]=g.lo[i%3]+p[i]/65535*g.sz[i%3];
     const a=T8(d,g.n,n,3,Int8Array),N=new Int8Array(n*4);for(let i=0;i<n;i++){N[i*4]=a[i*3];N[i*4+1]=a[i*3+1];N[i*4+2]=a[i*3+2]}const u=T8(d,g.u,n,2,Uint16Array),V=new Float32Array(n*2);for(let i=0;i<n*2;i++)V[i]=u[i]/65535*g.us;
-    const I=new (n<65536?Uint16Array:Uint32Array)(g.ni),b=g.i,m=g.ni;let v=0;for(let i=0;i<m;i++){const z=d[b+i]|d[b+m+i]<<8|d[b+2*m+i]<<16;v+=(z>>>1)^-(z&1);I[i]=v}
+    const I=new (n<65536?Uint16Array:Uint32Array)(g.ni),m=g.ni,[e,b]=g.i>=FAR_?away(d,g.i):[d,g.i];let v=0;for(let i=0;i<m;i++){const z=e[b+i]|e[b+m+i]<<8|e[b+2*m+i]<<16;v+=(z>>>1)^-(z&1);I[i]=v}
     const r={position:new T.BufferAttribute(P,3),normal:new T.BufferAttribute(N,4,true),uv:new T.BufferAttribute(V,2),aCol:new T.BufferAttribute(T8(d,g.c,n,4),4,true),index:new T.BufferAttribute(I,1)};C.set(k,r);return r}
   lit(o,n,A){const a=T8(this.d,o,n,8);if(!this.h.lv||A!==T.BufferAttribute){const Q_=this.lq||(this.lq=Uint8Array.from({length:2048},(_,i)=>{const q=this.h.lq?.[i&7],v=i>>3;return q===undefined?v:q[v]??Math.min(255,v*q)}));for(let i=0;i<a.length;i++)a[i]=Q_[a[i]<<3|i&7]}const x=new Uint8Array(n*4),y=new Uint8Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<4;k++){x[i*4+k]=a[i*8+k];y[i*4+k]=a[i*8+4+k]}return[new A(x,4,true),new A(y,4,true)]}
   // meshes for one part under one light; the arrays are shared between copies
-  part(nm,tag,inst=true){const k=nm+'@'+tag,P=this.h.parts[nm],L=this.h.light[k],C=this.gc;let e=C.get('P'+k+inst);if(!e){e=[];if(P.geo){const a=this.geo(P.geo,nm),g=new T.BufferGeometry();for(const q of['position','normal','uv','aCol'])g.setAttribute(q,a[q]);g.setIndex(a.index);if(L){const[x,y]=this.lit(L.v,P.geo.nv,T.BufferAttribute);g.setAttribute('aL0',x);g.setAttribute('aL1',y)}g.computeBoundingSphere();e.push([g,this.m])}
+  part(nm,tag,inst=true){nm=this.h.as?.[nm]||nm;const k=nm+'@'+tag,P=this.h.parts[nm],L=this.h.light[k],C=this.gc;let e=C.get('P'+k+inst);if(!e){e=[];if(P.geo){const a=this.geo(P.geo,nm),g=new T.BufferGeometry();for(const q of['position','normal','uv','aCol'])g.setAttribute(q,a[q]);g.setIndex(a.index);if(L){const[x,y]=this.lit(L.v,P.geo.nv,T.BufferAttribute);g.setAttribute('aL0',x);g.setAttribute('aL1',y)}g.computeBoundingSphere();e.push([g,this.m])}
       if(inst)P.inst.forEach((q,j)=>{const a=this.geo(this.h.protos[q.k],'~'+q.k),g=new T.InstancedBufferGeometry();for(const z of['position','normal','uv','aCol'])g.setAttribute(z,a[z]);g.setIndex(a.index);let t=C.get('I'+nm+j);if(!t){const m=T8(this.d,q.m,q.n,9,Int16Array),o=T8(this.d,q.o,q.n,3,Uint16Array),c=T8(this.d,q.c,q.n,3),A=[0,1,2].map(()=>new Float32Array(q.n*3)),O=new Float32Array(q.n*3),K=new Uint8Array(q.n*4);for(let i=0;i<q.n;i++)for(let r=0;r<3;r++){for(let w=0;w<3;w++)A[w][i*3+r]=m[i*9+r*3+w]/32767*q.s;O[i*3+r]=q.lo[r]+o[i*3+r]/65535*q.sz[r];K[i*4+r]=c[i*3+r]}
           t=[...A,O].map(z=>new T.InstancedBufferAttribute(z,3));t.push(new T.InstancedBufferAttribute(K,4,true));C.set('I'+nm+j,t)}
         ['iA','iB','iC','iO','iK'].forEach((z,w)=>g.setAttribute(z,t[w]));let l=L?this.lit(L.i[j],q.n,T.InstancedBufferAttribute):null;if(!l){const w=new Uint8Array(q.n*4),y=new Uint8Array(q.n*4);for(let i=0;i<q.n;i++){w.set([238,60,75,80],i*4);y.set([75,60,0,40],i*4)}l=[new T.InstancedBufferAttribute(w,4,true),new T.InstancedBufferAttribute(y,4,true)]}g.setAttribute('aL0',l[0]);g.setAttribute('aL1',l[1]);g.instanceCount=q.n;

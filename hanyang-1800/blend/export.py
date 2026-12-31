@@ -35,8 +35,17 @@ for k_ in 'mig:bd wep:bd can:bd opn:bcd lou:bc lob:ab loc:abc dsc:a sta:cd gto:a
     a_,b_=k_.split(':');USE['L_'+a_]=USE['L_'+a_+'1']=' '.join(b_)
 for k_ in 'gta:ad gw:bc sta:bc w2:ab w10:ab w5:ab dsc:a smh:a nca:a wel:a prv:abc sac:a awn:a tg2:c bst:a hay:d rel:a cab:a bar:abc can:cd cmd:a arm:ab flg:a tgt:cd ogg:ab frg:ab brl:a stk:a lof:bd lou:d lob:d slg:a vat:a wod:a pow:a dry:a coo:d mig:d mag:ac gto:ad eth:bc lye:a bol:a hit:a mrh:a slp:bd'.split(): # the south-east: only the directions in which js/dongnam.js places them
     a_,b_=k_.split(':');USE['I_'+a_]=USE['I_'+a_+'1']=' '.join(b_)
-BOR={'nac':'L_eg:a L_ig:a L_ia:b L_jsc:b L_hdc:d L_ajs:a L_og:ab L_hma:b L_v10:bc L_v5:bc L_v2:bc L_lou:abcd L_lob:abcd L_lof:abcd B_anl:a B_srs:a B_fnc:ab I_mrh:a I_slp:bd I_cmd:a I_gto:ac I_ogg:ab I_sta:bc I_bar:ac I_smh:a I_nca:a I_awn:a I_flg:a I_arm:a I_tgt:d I_mag:ac I_wel:a I_ra:abc I_rb:abc I_rc:abc I_rh:abc I_rf:abcd I_gw:bc I_prv:bc I_w10:ab I_w5:ab I_w2:ab'} # models of older areas that stand in Namchon too, and the directions in which js/namchon.js places them
+BOR={'nac':'L_eg:a L_ig:a L_ia:b L_jsc:b L_hdc:d L_ajs:a L_og:ab L_hma:b L_v10:bc L_v5:bc L_v2:bc L_lou:abcd L_lob:abcd L_lof:abcd B_anl:a B_srs:a B_fnc:ab I_mrh:a I_slp:bd I_cmd:a I_gto:ac I_ogg:ab I_sta:bc I_bar:ac I_smh:a I_nca:a I_awn:a I_flg:a I_arm:a I_tgt:d I_mag:ac I_wel:a I_ra:abc I_rb:abc I_rc:abc I_rh:abc I_rf:abcd I_gw:bc I_prv:bc I_w10:ab I_w5:ab I_w2:ab',
+ 'seo':'I_arm:a I_awn:a I_brl:a I_can:bd I_cmd:a I_dry:a I_flg:a I_gta:abc I_gto:abd I_hit:a I_mag:a I_mrh:b I_nca:a I_ogg:ab I_pow:a I_prv:b I_ra:abcd I_rb:abcd I_rc:acd I_rf:abcd I_rh:abcd I_slg:a I_slp:abcd I_stk:a I_tgt:d I_w10:ab I_w2:ab I_w5:ab I_wel:a I_wep:abd I_wod:a L_ajs:a L_bar:bd L_cl3:d L_dsc:ac L_frg:b L_gw:acd L_hdc:d L_hwa:d L_ig:a L_jal:a L_jsc:b L_lob:abcd L_loc:bcd L_lof:abcd L_lot:b L_lou:abcd L_oeh:a L_og:ab L_pat:c L_pdh:a L_smh:a L_sta:ac L_v10:bc L_v2:bc L_v5:bc'} # models of older areas that stand in Namchon and in the west too, and the directions in which js/namchon.js and js/seobu.js place them
 BOR={a_:{q+e:' '.join(d) for q,d in(k_.split(':') for k_ in v_.split()) for e in('','1')} for a_,v_ in BOR.items()}
+PFX={'pal':'P_','nae':'Q_','won':'R_','cha':'Y_','jmy':'Z_','gbg':'X_','yuk':'U_','sun':'N_','heu':'E_','gae':'G_','sgk':'S_','ghg':'W_','buk':'B_','saj':'J_','wal':'D_','jun':'K_','gwa':'O_','don':'L_','dna':'I_','nac':'Na_','seo':'Se_'}
+AREAS={k_:PFX[k_] for k_ in('jun','gwa','don','dna','nac','seo')} # districts that take their common models from com.png (blend/common.py)
+COM=json.load(open(ROOT+'/blend/common.json')) if os.path.exists(ROOT+'/blend/common.json') else {}
+WHO={}
+for a_,q_ in AREAS.items():
+    for n_,c_ in COM.items():
+        if n_ in BOR.get(a_,{}) or n_.startswith(q_):WHO.setdefault(c_.rstrip('1'),set()).add(a_)
+def shelf(c):k=len(WHO.get(c.rstrip('1'),()));return 'com' if k>2 else 'cob' if k==2 else None # which file keeps a common model: com.png for three districts and more, cob.png for two
 LQ=None # light steps per channel (sky, five hours of sun, lamps, warm tint), coarser where the noise of the calculation is larger than the step anyway
 def used(n,t):return n not in USE or t in USE[n].split()
 def steps(*seg):
@@ -61,7 +70,26 @@ def boards(A,g,order): # a floor board whose ends lie under mats measures no lig
 def main():
     global LQ
     BUF.clear();H=dict(protos={},parts={},light={},ground={})
-    AR=(sys.argv[1:]+['jong'])[0];pal=AR!='jong';PF={'pal':'P_','nae':'Q_','won':'R_','cha':'Y_','jmy':'Z_','gbg':'X_','yuk':'U_','sun':'N_','heu':'E_','gae':'G_','sgk':'S_','ghg':'W_','buk':'B_','saj':'J_','wal':'D_','jun':'K_','gwa':'O_','don':'L_','dna':'I_','nac':'Na_'}.get(AR);bor=BOR.get(AR,{});USE.update(bor);LQ=H['lq']=STEPS;H['lv']=1;own=lambda n:n in bor or n.startswith(PF) and not re.match('U_(bed|ditch|fair|far|jong|lit|nam|near|pud|water)|L_(stp|l10)1?$',n) if PF else not re.match('[A-Z][a-z]?_',n) # capital letter and _ : another area, or something only Unreal has
+    AR=(sys.argv[1:]+['jong'])[0];pal=AR!='jong';PF=PFX.get(AR);bor=BOR.get(AR,{});USE.update(bor);LQ=H['lq']=STEPS;H['lv']=1;own=lambda n:n in bor or n.startswith(PF) and not re.match('U_(bed|ditch|fair|far|jong|lit|nam|near|pud|water)|L_(stp|l10)1?$',n) if PF else not re.match('[A-Z][a-z]?_',n) # capital letter and _ : another area, or something only Unreal has
+    lit=lambda nm:{os.path.basename(f).split('@')[1][:-6]:f for f in glob.glob(B+nm+'@*.L.npy') if used(nm,os.path.basename(f).split('@')[1][:-6])};flo=lambda nm:B+nm+'@%s.G.npy'
+    if AR in('com','cob'): # each common model once, with every light any of its districts needs
+        want={}
+        for a_,q_ in list(AREAS.items()):
+            b_=BOR.get(a_,{})
+            for n,c in COM.items():
+                if shelf(c)==AR and (n in b_ or n.startswith(q_)):want.setdefault(c,set()).update(b_[n].split() if n in b_ else [t for t in 'abcdefgh' if used(n,t) and os.path.exists(B+n+'@'+t+'.L.npy')])
+        kin={}
+        for n,c in COM.items():kin.setdefault(c,[c]).append(n)
+        own=lambda n:n in want
+        def lit(nm):
+            o={}
+            for t in sorted(want[nm]):
+                f=[B+n+'@'+t+'.L.npy' for n in kin[nm] if os.path.exists(B+n+'@'+t+'.L.npy')]
+                if f:o[t]=f[0]
+                else:print('no light',nm,t)
+            return o
+    elif AR in AREAS:H['as']={n:c for n,c in COM.items() if own(n) and shelf(c) and os.path.exists(B+n+'.pkl')};H['com']=sorted({shelf(c) for c in H['as'].values()});own_=own;own=lambda n:own_(n) and n not in H['as']
+    floor_=[]
     for f in sorted(glob.glob(B+'*.pkl')):
         nm=os.path.basename(f)[:-4]
         if not own(nm):continue
@@ -79,9 +107,9 @@ def main():
         for pn,L in g.items():
             M=np.concatenate([x[0] for x in L]);o=np.concatenate([x[1] for x in L]);cc=np.concatenate([x[2] for x in L]);ix=np.concatenate([x[3] for x in L]);s=float(np.abs(M).max());th=np.linalg.norm(M.reshape(-1,3,3),axis=1).min();s_=max(s,min(STEP*.8,th/40)*32767);lo=o.min(0);sz=span(np.maximum(o.max(0)-lo,1e-4));P['inst'].append(dict(k=pn,n=len(M),s=s_,lo=lo.round(5).tolist(),sz=sz.round(6).tolist(),m=comp(np.round(M.reshape(-1,9)/s_*32767).astype(np.int16),'m'),o=comp(q16(o,lo,sz),'o'),c=comp(np.round(np.sqrt(np.clip(cc,0,8)/8)*255).astype(np.uint8),'k')));order.append(ix)
         H['parts'][nm]=P
-        for lf in sorted(glob.glob(B+nm+'@*.L.npy')):
-            if not used(nm,os.path.basename(lf).split('@')[1][:-6]):continue
-            tag=lf.split('@')[1][:-6];L=np.load(lf);nv=len(p);e=dict()
+        for tag,lf in sorted(lit(nm).items()):
+            L=np.load(lf);nv=len(p);e=dict()
+            if AR in('com','cob') and os.path.exists(lf[:-6]+'.G.npy') and not nm.endswith('1'):floor_.append((nm+'@'+tag,lf[:-6]+'.G.npy'))
             if nm.rstrip('1') in('P_inj','P_seon','Q_hui','Q_dae','Q_jing','Q_seong','Q_jung','R_juh','R_buy','Y_mye','Y_mun','Y_hwan','Y_gyc','Y_yang','Y_jag','Y_sung','Y_ham','Z_ha','Z_hm','Z_vm','W_sjj','W_jjj','W_hsj','W_ybj','W_gmj','W_trj'):L=L.copy();L[:,6]*=9 # stands for more candles than the two modelled pairs
             if nm.startswith(('K_gw','O_gw')):L=L.copy();L[:,:7]*=.3 # calculated in the open, but it stands under a roof
             if pal: # courses that reach below the level used for the light borrow it from the stones just above
@@ -107,9 +135,8 @@ def main():
                         k0+=len(M)
                 A=np.stack([np.bincount(I,w[:,k]*up,nk)/np.bincount(I,up,nk) for k in range(8)],1);A=boards(A,g,order);e['i']=[comp(light(A[ix]),'w') for ix in order]
             H['light'][nm+'@'+tag]=e
-    for f in sorted(glob.glob(B+'*.G.npy')):
-        nm=os.path.basename(f)[:-6]
-        if not own(nm) or not used(*nm.split('@')) or nm.split('@')[0].endswith('1'):continue
+    if AR not in('com','cob'):floor_=[(n,f) for f in sorted(glob.glob(B+'*.G.npy')) for n in[os.path.basename(f)[:-6]] if own(n.split('@')[0]) and used(*n.split('@')) and not n.split('@')[0].endswith('1')]
+    for nm,f in sorted(floor_):
         LQ=None;g=np.load(f);H['ground'][nm]=[comp(light(g.reshape(-1,8)),'g'),len(g)]
     body=layout();h=json.dumps(H,separators=(',',':'),default=Place.__json__).encode();h+=b' '*((-len(h))%4);raw=np.uint32(len(h)).tobytes()+h+body;z=base64.b64encode(gzip.compress(raw,1,mtime=0));cut=20*2**20;[os.remove(f) for f in glob.glob(OUT+AR+'[2-9].txt')];[open(OUT+AR+('' if i==0 else str(i+1))+'.txt','wb').write(z[i*cut:(i+1)*cut]) for i in range(max(1,-(-len(z)//cut)))] if AR in('nae','won','cha','jmy','gbg','yuk','sun','heu','gae','sgk','ghg','buk','saj','wal') else open(OUT+AR+'.txt','wb').write(z);print('raw %.1f MB, sent %.1f MB'%(len(raw)/1e6,len(z)/1e6),len(H['parts']),'parts',len(H['protos']),'protos',len(H['light']),'lights')
 if __name__=="__main__":main()
