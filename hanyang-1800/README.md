@@ -40,7 +40,7 @@ python3 tools/sharp.py
 
 The whole walled city: terrain, streams, roads, walls and gates, monuments and people, and about 30,000 houses. The houses are of fourteen kinds, from a day labourer's hut to a mansion, with taverns and shops among them. Every one stands to the slope of its plot, and you can walk through the gate into the yard, the kitchen and the furnished rooms.
 
-Nineteen places are rebuilt in close detail:
+Twenty places are rebuilt in close detail:
 
 - Changdeokgung, main courts
 - Changdeokgung, royal living quarters
@@ -59,6 +59,7 @@ Nineteen places are rebuilt in close detail:
 - Jungchon, the middle quarter, seven plots: the State Tribunal, the prison with its round wall, the People's Clinic with the women physicians' school, the Bureau of Painting, the Music Institute, an interpreter's house, the ten-storey pagoda of Wongaksa, and druggists' shops beside them
 - The offices between the palaces, eight plots: the Royal Stables (Saboksi) with the led horses, stalls, horse doctor and lotus pond, the Office of the Royal Clan (Jongchinbu), the merit subjects (Chunghunbu) with their portraits, the Border Defence Council (Bibyeonsa), the Royal Guards (Geumwiyeong) at drill, the Palace Medical Office (Jeonuigam), the Central School (Junghak) and the Office of the Censors (Saganwon)
 - The eastern quarter: Gyeongmogung, the shrine of Crown Prince Sado, with its halls, fasting house and pavilion Mangmyoru, the walled garden Hamchunwon, the camp of the King's Own Guard (Jangyongyeong) with its ponds, stores on two floors and fire carts, the Eoyeongcheong army at drill, the Left Police Bureau, and Eouigung with the pavilion Joyangnu, made ready for a royal wedding
+- The camps and works of the south-east: Hullyeonwon with its shooting hall, targets at 120 paces, riders' track and cabbage fields; the camp Hadogam with its drill yard, musket workshops and powder mills; the saltpetre works Yeomchocheong; the South Camp Namsoyeong with its powder magazine; and the East School
 - Sajikdan, the altars of Soil and Grain: two square altars with earth of five colours inside two walls with red-arrow gates, the house of the tablets, the hall of incense, the kitchen of the offerings, the mortar house, the musicians' hall and the old pine
 - The city wall, 16 km round, in the three kinds of masonry of 1396, 1422 and 1704, with the gates Donuimun, Souimun, Changuimun, Sukjeongmun, Hyehwamun and Gwanghuimun, Hongjimun with its five arches over the stream, and the five beacons on Namsan
 - Street life in the whole city: shops with goods heaped before them, booths, food stalls, the markets Chilpae and Ihyeon, household things and litter in the lanes, and some 33,000 people and animals who stand or walk there. The same places as in the Unreal version

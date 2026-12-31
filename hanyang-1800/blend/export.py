@@ -33,6 +33,8 @@ for k_ in 'ga:ac gb:ac go:ac ge:a gf:c hg:bcd hge:bcd hgf:cd hgk:cd hgo:c hg3e:b
     a_,b_=k_.split(':');USE['Y_'+a_]=USE['Y_'+a_+'1']=' '.join(b_)
 for k_ in 'mig:bd wep:bd can:bd opn:bcd lou:bc lob:ab loc:abc dsc:a sta:cd gto:ab gw:bcd tgt:d hit:a jal:a wed:b'.split(): # eastern quarter: only the directions in which js/dongbu.js places them
     a_,b_=k_.split(':');USE['L_'+a_]=USE['L_'+a_+'1']=' '.join(b_)
+for k_ in 'gta:ad gw:bc sta:bc w2:ab w10:ab w5:ab dsc:a smh:a nca:a wel:a prv:abc sac:a awn:a tg2:c bst:a hay:d rel:a cab:a bar:abc can:cd cmd:a arm:ab flg:a tgt:cd ogg:ab frg:ab brl:a stk:a lof:bd lou:d lob:d slg:a vat:a wod:a pow:a dry:a coo:d mig:d mag:ac gto:ad eth:bc lye:a bol:a hit:a mrh:a slp:bd'.split(): # the south-east: only the directions in which js/dongnam.js places them
+    a_,b_=k_.split(':');USE['I_'+a_]=USE['I_'+a_+'1']=' '.join(b_)
 LQ=None # light steps per channel (sky, five hours of sun, lamps, warm tint), coarser where the noise of the calculation is larger than the step anyway
 def used(n,t):return n not in USE or t in USE[n].split()
 def steps(*seg):
@@ -57,7 +59,7 @@ def boards(A,g,order): # a floor board whose ends lie under mats measures no lig
 def main():
     global LQ
     BUF.clear();H=dict(protos={},parts={},light={},ground={})
-    AR=(sys.argv[1:]+['jong'])[0];pal=AR!='jong';PF={'pal':'P_','nae':'Q_','won':'R_','cha':'Y_','jmy':'Z_','gbg':'X_','yuk':'U_','sun':'N_','heu':'E_','gae':'G_','sgk':'S_','ghg':'W_','buk':'B_','saj':'J_','wal':'D_','jun':'K_','gwa':'O_','don':'L_'}.get(AR);LQ=H['lq']=STEPS;H['lv']=1;own=lambda n:n.startswith(PF) and not re.match('U_(bed|ditch|fair|far|jong|lit|nam|near|pud|water)|L_(stp|l10)1?$',n) if PF else not re.match('[A-Z]_',n) # capital letter and _ : another area, or something only Unreal has
+    AR=(sys.argv[1:]+['jong'])[0];pal=AR!='jong';PF={'pal':'P_','nae':'Q_','won':'R_','cha':'Y_','jmy':'Z_','gbg':'X_','yuk':'U_','sun':'N_','heu':'E_','gae':'G_','sgk':'S_','ghg':'W_','buk':'B_','saj':'J_','wal':'D_','jun':'K_','gwa':'O_','don':'L_','dna':'I_'}.get(AR);LQ=H['lq']=STEPS;H['lv']=1;own=lambda n:n.startswith(PF) and not re.match('U_(bed|ditch|fair|far|jong|lit|nam|near|pud|water)|L_(stp|l10)1?$',n) if PF else not re.match('[A-Z]_',n) # capital letter and _ : another area, or something only Unreal has
     for f in sorted(glob.glob(B+'*.pkl')):
         nm=os.path.basename(f)[:-4]
         if not own(nm):continue

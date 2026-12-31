@@ -161,6 +161,13 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - `jongno/js/don.js`: the class, ground patches, trees, people. Ponds are `P10` in js/garden.js. Tour stops carry `r:1`; `c.ea(plot,a,b,h,ta,tb,ty)`.
 - Check: `check/wx.js`.
 
+## The south-east
+- Models `blend/dongnam.py` (prefix `I_`, builds on dongbu.py): `run/mkr.sh kinds...`, `run/ltr.sh [kinds...]`, then `python3 blend/export.py dna` and `python3 blend/pack.py dna`. Name boards: `blend/art18.py` (run once only).
+- `jongno/js/dongnam.js`: plots `h` office of Hullyeonwon, `q` its open ground (no wall, houses cleared), `d` Hadogam, `n` Yeomchocheong, `s` Namsoyeong, `m` its powder magazine, `k` the East School. All ground plans are guessed. Old walls that go are group `lq` 13. `lift(x,z)`: goods, people and walkers of the streets near a plot stand on the levelled ground, not at their stored height.
+- `D.turf` covers the training ground with short grass, except the shooting line, the riders' track and the fields.
+- `jongno/js/dna.js`: the class, trees, people; `herd` = horses on the riders' track (drawn by js/str.js, as for the royal stables). Tour stops carry `i:1`; `c.se(plot,a,b,h,ta,tb,ty)`.
+- Check: `check/wse.js`.
+
 ## The offices between the palaces
 - Models `blend/gwana.py` (prefix `O_`): `run/mkv.sh kinds...`, `run/ltv.sh [kinds...]`, then `python3 blend/export.py gwa` and `python3 blend/pack.py gwa`. Pictures and name boards: `blend/art16.py` (draws into free room of `h_art.jpg`; run it once only).
 - `jongno/js/gwana.js`: eight plots with their own frames `F` (s Royal Stables, b Defence Council, g Royal Guards, m Palace Medical Office, c merit subjects, k Central School, n censors, j Royal Clan), `plan()` with every position, `oldGw(x,z)` = old compound walls that go (group `lq` 11; city.js drops the whole wall when its middle lies in a plot), `gwana()` levels the ground and removes the old offices.
