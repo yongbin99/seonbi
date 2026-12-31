@@ -19,10 +19,10 @@ def main():
     G=collections.defaultdict(list)
     for n,h,k in R:
         if not re.match('[KO]_gw',n):G[h].append((n,k)) # these two take their light in another way (export.py)
-    C={}
+    C={};J=ROOT+'/blend/common.json';OLD=json.load(open(J)) if _o.path.exists(J) else {}
     for v in G.values():
         if len({n.split('_')[0] for n,_ in v})<2 and not any(n in lent for n,_ in v):continue
-        c=min(v,key=lambda q:(-q[1],q[0].startswith('B_'),q[0]))[0]
+        c=min(v,key=lambda q:(OLD.get(q[0])!=q[0],-q[1],q[0].startswith('B_'),q[0]))[0] # the name it had before is kept where that will do, so that finished districts stay as they are
         for n,_ in v:C[n]=c
     json.dump(dict(sorted(C.items())),open(ROOT+'/blend/common.json','w'),indent=0,separators=(',',':'));print(len(C),'names,',len(set(C.values())),'models')
 if __name__=='__main__':main()

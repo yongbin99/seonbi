@@ -207,8 +207,16 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - Check: `check/wha.js`. One can go aboard the ferries and, over the gangway, the grain ship.
 - Recorded: length and width of the grain ship, the trades of each harbour, the number of ice stores (eight), where the stores stood in outline. Guessed: every plan on the banks, the place of the granary at Yongsan, the villages, the sizes of all other boats and of the rafts, masts and sails, the ice stores as buildings, the number of boats. Dongbinggo is left out, because the sources disagree about its place.
 
+## The road to the west
+- Models `blend/seogyo.py` (prefix `Wr_`): `run/mkdd.sh kinds...`, `run/ltdd.sh kinds...`, then `python3 blend/export.py wro` and `python3 blend/pack.py wro`. Name boards and shop writing: `blend/art23.py` (run once only).
+- `jongno/js/seogyo.js`: the plan, with frames `F`: `g` the governor's office, `b` its guest hall, `k` its horse office, `j` the clerks across the road, `p` West Pond and camp (long axis first), `y` Yeongeunmun, `h` Mohwagwan and its ground; `road(s,d)` counts along the great road from the city gate. `fore()` keeps the ground before the main gate free. `jongno/js/wro.js`: the class, trees, people and the governor's procession (`lane()`, walkers with the fixed speed `o.v`). Tour stops carry `R:1`; `c.wr(frame,a,b,h,ta,tb,ty)`.
+- The walls and bridges of the first version there are in group `lq` 18 and `br.wro`. The goods of the street version that stood in the way are moved with the road (`shift()` in js/str.js).
+- `ALT` in js/folk.js names who stands in for a kind of person without a figure of its own, `STEP` who walks in place of a figure that can only stand. Before that such people were left out or slid along the ground.
+- Check: `check/wwr.js`.
+- Recorded or drawn: the parts of the office and how they lie to each other (twelve-fold screen of the office), the two shops with writing on their walls, the date and the board of Yeongeunmun, the pond with Cheonyeonjeong. Guessed: all measures of the houses, the order of the shops, the plan of the camp, the archery ground. Simplified: the governor walks, because there is no figure of a rider, and the archers rest beside their bows. Donuimun stands perhaps 50 to 80 m too far to the north-west.
+
 ## Models shared between districts
-- Walls, ranges, gates and stores that several districts have in the same form are kept once, in `jongno/data/com.png` and `cob.png`. `blend/common.py` finds them and writes `blend/common.json`; `open()` in js/jong.js joins them again. After a change to such a model run `common.py`, then `export.py` and `pack.py` for com, cob and every district that uses it.
+- Walls, ranges, gates and stores that several districts have in the same form are kept once, in `jongno/data/com.png` and `cob.png`. `blend/common.py` finds them and writes `blend/common.json`; `open()` in js/jong.js joins them again. Bukchon, the market at Sungnyemun, Heunginjimun and the ministries take part too. `common.py` keeps the names it gave before, so that finished districts stay as they are. After a change to such a model run `common.py`, then `export.py` and `pack.py` for com, cob and every district that uses it.
 - The walk tests in `check/` need their area loaded first: `await hy.fetchArea(hy.<area>)`. Without that some of them stop with an error and others report false blocks. (wa sgk, wb gae, we heu, wg gbg, wh ghg, wj jmy, wn sun, wy yuk; the others load it themselves.)
 
 ## The offices between the palaces
