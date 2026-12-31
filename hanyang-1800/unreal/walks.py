@@ -70,6 +70,7 @@ def together(*names): # what several plans hold, as one: the ways are numbered o
     import json,os;H=os.path.dirname(os.path.abspath(__file__));o={};Y=json.load(open(H+'/yards.json')) if os.path.exists(H+'/yards.json') else {};B=Y.get('plots',())
     for f in names:
         q=Y if f=='yards' else json.load(open(os.path.join(H,f+'.json')));n=len(o.get('ways',()));at={}
+        if f!='yards':import moved;moved.apply(q)
         if f!='yards' and B:
             for k in('things','people'):q[k]=[e for e in q.get(k,()) if not inside(B,e[1],e[3])]
             for i,w in enumerate(q.get('ways',())):q['ways'][i],at[i]=short(w,B)

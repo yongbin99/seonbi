@@ -74,7 +74,8 @@ export class Flora{
     this.nr=K.map((k,i)=>new Inst(scene,F.geo[i][0],near[i],i<12||i===15?A:B));this.md=K.map((k,i)=>new Inst(scene,F.geo[i][1],mid[i]||1,i<9?A:B));
     const q=new T.PlaneGeometry(1,1);this.far=new Inst(scene,q,Q.level?52000:20000,{mat:cardMat(),recv:false});
     this.cells=new Map();this.fc=new Map();this.last=[1e9,0,0];this.pc=new Map();
-    const a=new DataView(F.plants),n=a.byteLength/8;for(let i=0;i<n;i++){const o=i*8,x=a.getInt16(o,true)/5,z=a.getInt16(o+2,true)/5;this.key(x,z).push(x,null,z,a.getUint8(o+6)/255*2*PI,a.getUint8(o+4),a.getUint8(o+7)/255,a.getUint8(o+5)/127)}}
+    const a=new DataView(F.plants),n=a.byteLength/8;if(D.open)for(let i=0;i<D.np.length;i++){const x=D.W.x0+(i%D.npN+.5)*8192/D.npN;if(x<1160||x>1740){continue}if(D.open(x,D.W.z0+((i/D.npN|0)+.5)*8192/D.npN))D.np[i]=2}
+    for(let i=0;i<n;i++){const o=i*8,x=a.getInt16(o,true)/5,z=a.getInt16(o+2,true)/5;if(D.open?.(x,z))continue;this.key(x,z).push(x,null,z,a.getUint8(o+6)/255*2*PI,a.getUint8(o+4),a.getUint8(o+7)/255,a.getUint8(o+5)/127)}}
   key(x,z){const k=(Math.floor(x/64)+512)*4096+Math.floor(z/64)+512;let c=this.pc.get(k);if(!c)this.pc.set(k,c=[]);return c}
   // hedges, lotus ponds and gourds on thatched roofs, which depend on finished buildings
   dress(city){const R=rng(1801);for(const[x0,z0,x1,z1,h]of city.hedges){const l=Math.hypot(x1-x0,z1-z0),m=Math.max(1,Math.round(l));for(let i=0;i<m;i++){const t=(i+.5)/m,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;this.key(x,z).push(x,null,z,Math.atan2(-(z1-z0),x1-x0)+(R()>.5?PI:0),KI.hedge,R(),h||1.2)}}

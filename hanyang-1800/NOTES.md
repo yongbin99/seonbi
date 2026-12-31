@@ -152,6 +152,15 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - Checks: `check/wq.js` (gates, halls, yards, cells' yard, shops; walls, pond, pagoda and drum that must stop you).
 - Recorded: the tribunal after the albums of its officers (three gates on one line, Hodugak, cells on three sides, shrine, pond); the prison's round wall, number of bays, plank floors and low locks; the top three storeys of the pagoda on the ground beside it. Guessed: the inner arrangement of the prison, the plans of the clinic, the painters' bureau and the Music Institute (whose plot is far smaller here than the recorded 10,000 pyeong), the interpreter's house, all people. Sources: section "Jungchon" in `js/text.js`.
 
+## The eastern quarter
+- Models `blend/dongbu.py` (prefix `L_`): `run/mkq.sh kinds...`, `run/ltq.sh [kinds...]` (list `L` = light directions: a south, b east, c north, d west), then `python3 blend/export.py don` and `python3 blend/pack.py don`. Pictures and name boards: `blend/art17.py` (draws into free room of `h_art.jpg`; run it once only).
+- `jongno/js/dongbu.js`: plots with their own frames `F` (g Gyeongmogung, h Hamchunwon, y Jangyongyeong, e Eoyeongcheong, p Left Police Bureau, u Eouigung), their outlines `PLOT` (polygons, the camp is not a rectangle), `plan()` with every position. `run()` lays a wall between any two points, `line()` a row of ranges at any angle. Old walls that go are group `lq` 12.
+- The main road to Hyehwamun was moved (`OLD`, `NEW`): it ran through the shrine. Houses within 20 m of either line change places in `dongbu()`; goods, people and walkers of the streets do the same in `unreal/moved.py`, which reads the lines from dongbu.js. After a change of the lines: `python3 blend/street_web.py pack && python3 blend/pack.py str`. The old line is kept as a lane, so that the lanes beside it still lead somewhere.
+- The palace stream leaves its old bed at (1313,-325) and joins it again at (1382,20) (`BED`); the bridge of Jongno went with it. The height of its stones is also in `DECK` in unreal/moved.py.
+- `D.open(x,z)`: no planted tree of the first version stands on the new road, a lane or the stream.
+- `jongno/js/don.js`: the class, ground patches, trees, people. Ponds are `P10` in js/garden.js. Tour stops carry `r:1`; `c.ea(plot,a,b,h,ta,tb,ty)`.
+- Check: `check/wx.js`.
+
 ## The offices between the palaces
 - Models `blend/gwana.py` (prefix `O_`): `run/mkv.sh kinds...`, `run/ltv.sh [kinds...]`, then `python3 blend/export.py gwa` and `python3 blend/pack.py gwa`. Pictures and name boards: `blend/art16.py` (draws into free room of `h_art.jpg`; run it once only).
 - `jongno/js/gwana.js`: eight plots with their own frames `F` (s Royal Stables, b Defence Council, g Royal Guards, m Palace Medical Office, c merit subjects, k Central School, n censors, j Royal Clan), `plan()` with every position, `oldGw(x,z)` = old compound walls that go (group `lq` 11; city.js drops the whole wall when its middle lies in a plot), `gwana()` levels the ground and removes the old offices.

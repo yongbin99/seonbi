@@ -5,7 +5,8 @@ import {T8,free,streetMat} from './jong.js';
 import {Q,terrainH,unpack,clamp} from './core.js';
 import {taken as tk1} from './jungchon.js';
 import {taken as tk2} from './gwana.js';
-const taken=(x,z)=>tk1(x,z)||tk2(x,z);
+import {taken as tk3} from './dongbu.js';
+const taken=(x,z)=>tk1(x,z)||tk2(x,z)||tk3(x,z);
 const PI=Math.PI,C=Math.cos,S=Math.sin,CE=32,key=(i,j)=>(i+4096)*8192+j+4096;
 // who plays whom among the closely modelled people, and among the earlier figures further off
 const PLAY={ser0:['servant','servant'],ser1:['hand','commoner2'],ser2:['hand','commoner'],squ1:['squatter','merchants'],squ2:['squatwife','womans'],eld0:['elder','elder'],buy0:['buyer','yangban2'],buy1:['buyer','commoner'],buy2:['farmer','farmer'],ven0:['vendor','womanJ'],ven1:['vendor','womanJ'],ven2:['granny','womanP'],sit0:['merchant','merchants'],sit1:['merchant','merchants'],mom1:['mother','womanB'],stu0:['student','student'],lad0:['lady','lady'],lad1:['lady','ladyN'],eat1:['squatter','merchants'],eat2:['squatter','commoners'],gua0:['guard','soldier'],off0:['official','officialR'],

@@ -69,10 +69,10 @@ def sjj(lod): # Sungjeongjeon: five bays by four, one storey, bracket sets on th
         kept(m,[(k,s*6.9,z,b,s*-PI/2) for s in(1,-1) for k,z in(('che',-1.6),('scr',-2.8))]+[('rol',s*6.9,.1+.19*i,b,0) for s in(1,-1) for i in range(5)])
     m.push(0,0,0);board_(m,'s:崇政殿',.92,yc+.85,d/2+.6+.62,.26);m.pop();return m
 # ---- halls
-def tow(lod,seed,X,Z,sign=None,sh=.46,low=None,hc=2.55,b=3.05,stair=True): # two storeys: a closed room below, an open floor for the view above. low: function(side,bay)
+def tow(lod,seed,X,Z,sign=None,sh=.46,low=None,hc=2.55,b=3.05,stair=True,figs=3): # two storeys: a closed room below, an open floor for the view above. low: function(side,bay)
     t=.45;r=.16;X=np.array(X,float);Z=np.array(Z,float);w,d=X[-1]-X[0],Z[-1]-Z[0]
     def furn(m,X,Z,b):y=b+.006;kept(m,[('rol',X[0]+.7,Z[0]+.3+.19*i,y,0) for i in range(3)]+[('scr',X[-1]-.5,Z[0]+.35,y,0)])
-    m=pav(lod,seed,X,Z,t=t,b=b,hc=hc,r=r,st=lambda s,i:'lift' if s=='F' else (None if s=='R' and i==1 else 'rail'),figs=3,ov=1.4,hr=min(2.2,d/2+.6),sign=sign,sh=sh,signoff=.72,steps=(),furn=furn);rg=m.rg;yl=b-.30
+    m=pav(lod,seed,X,Z,t=t,b=b,hc=hc,r=r,st=lambda s,i:'lift' if s=='F' else (None if s=='R' and i==1 else 'rail'),figs=figs,ov=1.4,hr=min(2.2,d/2+.6),sign=sign,sh=sh,signoff=.72,steps=(),furn=furn);rg=m.rg;yl=b-.30
     low=low or (lambda s,i:dict(style='plank',open_=int(i==1)) if s=='F' else dict(style='plank') if s=='B' else V_)
     for sd,(a,E,off) in zip('FBRL',sides(X,Z,w,d)):
         m.push(0,0,0,a)

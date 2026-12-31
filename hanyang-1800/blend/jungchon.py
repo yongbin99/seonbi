@@ -53,10 +53,11 @@ def straw(m,x0,x1,z0,z1,y): # thin litter of straw
     m.box(x0,y,z0,x1,y+.03,z1,(MAT,'#b39a58'),.012 if not m.lod else 0,.4)
     if not m.lod:rg=m.rg;Wa.strew(m,proto(Wa.strawp,'strawp'),[(rg.uniform(x0+.1,x1-.1),y+.035,rg.uniform(z0+.1,z1-.1)) for _ in range(int((x1-x0)*(z1-z0)*16))],lambda i:rotm(rg.uniform(0,6.28)),(.9,1.6),['#c8b070','#a89050'])
 # ---- gates and boards of the offices
-def gto(lod): # gate of an office of middle rank, its roof a little above the ranges on both sides
+def gto(lod,open_=1): # gate of an office of middle rank, its roof a little above the ranges on both sides
     w=3.5;Z=[-2.1,.3,2.1];b=.30;hc=3.55
     def g(m,X,Z,b):
-        fill(m,(X[0]+.16,X[1]-.16),(b,b+2.95),'plank',m.rg,z=Z[1],open_=1);beamx(m,X[0]+.14,X[1]-.14,b+3.28,Z[1],.36,.24,'beam')
+        fill(m,(X[0]+.16,X[1]-.16),(b,b+2.95),'plank',m.rg,z=Z[1],open_=open_);beamx(m,X[0]+.14,X[1]-.14,b+3.28,Z[1],.36,.24,'beam')
+        if not open_:m.solid(X[0],Z[1]-.1,X[1],Z[1]+.1,b-1,b+3.3)
         for x in X:column(m,x,Z[1],b,b+hc+.4,.18)
         if not lod:
             for i in range(20):x=-1.52+i*.16;m.box(x-.018,b+3.28,Z[1]-.018,x+.018,b+3.62,Z[1]+.018,(PAINT,REDD),.004,.8)
