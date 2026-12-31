@@ -191,6 +191,15 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - The gate `ig` of Gyeongmogung is built for ground that is 1.2 m higher behind it. On level ground place it with `y:-1.2`.
 - Recorded: the measures of Daebodan. Guessed: the ground plans of the offices, the courts of both shrines, all houses in Banchon, the rock and the pavilion of Samcheong-dong. The list is in the About panel.
 
+## The outer shrines
+- Models `blend/oegwak.py` (prefix `Oe_`): `run/mkbb.sh kinds...`, `run/ltbb.sh [kinds...]`, then `python3 blend/export.py oes` and `python3 blend/pack.py oes`. Name boards and paintings: `blend/art22.py` (run once only; it made the sheet h_art.jpg 3456 rows high, so the factor for the upper part in js/jong.js and blend/bake.py is 0.299769).
+- Statues: `blend/stat.py` dresses bodies in cloth and armour and writes `blend/stat.npz`; `guan`, `zhou`, `wang`, `ping`, `zhao` and `maid` in oegwak.py give them colours, hats and arms.
+- The two joined roofs (`tworoofs`) are made of two ordinary roofs cut off at the gutter; `linkr` adds the short roof between the ridges of Dongmyo.
+- `jongno/js/oegwak.js`: plots with their own frames `F`: `m` Dongmyo, `s` Nammyo, `n` Seonnongdan with the royal field, `j` Seonjamdan; levels `LV`. Old houses there are in group `lq` 17. `jongno/js/oeg.js`: the class, ground patches, trees, people. Tour stops carry `O:1`; `c.oe(plot,a,b,h,ta,tb,ty)`.
+- Check: `check/woe.js`.
+- `room()` in js/people.js limits the walkers to what the roads near by can hold; before that all 250 crowded on one path in the fields.
+- Simplified or guessed: the right hand of Guan Yu (recorded at his beard) lies on his knee; the house south of the inner gate of Nammyo; the size of the courts, the platforms at the field, all keepers' houses. The altars are laid out as on the day of the rite and the field as at a royal ploughing, although the day of the page is in early summer.
+
 ## Models shared between districts
 - Walls, ranges, gates and stores that several districts have in the same form are kept once, in `jongno/data/com.png` and `cob.png`. `blend/common.py` finds them and writes `blend/common.json`; `open()` in js/jong.js joins them again. After a change to such a model run `common.py`, then `export.py` and `pack.py` for com, cob and every district that uses it.
 - The walk tests in `check/` need their area loaded first: `await hy.fetchArea(hy.<area>)`. Without that some of them stop with an error and others report false blocks. (wa sgk, wb gae, we heu, wg gbg, wh ghg, wj jmy, wn sun, wy yuk; the others load it themselves.)

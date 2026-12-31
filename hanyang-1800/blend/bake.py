@@ -75,7 +75,7 @@ def IM(k,col=True):
     if not col:i.colorspace_settings.name='Non-Color'
     return i
 def texmesh(d,name='m'):
-    c=d['c'];o=mesh(name,d['p'],d['n'],d['t'],c[:,:3]);me=o.data;me.materials.clear();u=me.uv_layers.new(name='uv');vi=d['t'].ravel();q=d['u'][vi].copy();ar=c[vi,3]>=40;hq=c[vi,3]>41.5;q[:,1]=np.where(hq,1-q[:,1]*0.32375,np.where(ar,1-q[:,1],q[:,1]));u.data.foreach_set('uv',q.astype(np.float32).ravel());a=me.color_attributes.new('tint','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[c[:,:3],np.ones(len(c))].astype(np.float32).ravel())
+    c=d['c'];o=mesh(name,d['p'],d['n'],d['t'],c[:,:3]);me=o.data;me.materials.clear();u=me.uv_layers.new(name='uv');vi=d['t'].ravel();q=d['u'][vi].copy();ar=c[vi,3]>=40;hq=c[vi,3]>41.5;q[:,1]=np.where(hq,1-q[:,1]*0.299769,np.where(ar,1-q[:,1],q[:,1]));u.data.foreach_set('uv',q.astype(np.float32).ravel());a=me.color_attributes.new('tint','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[c[:,:3],np.ones(len(c))].astype(np.float32).ravel())
     L=c[d['t'][:,0],3].astype(int);ix=np.zeros(len(L),np.int32)
     for i,l in enumerate(np.unique(L)):
         n='L%d'%l;me.materials.append(bpy.data.materials.get(n) or texmat(n,int(l) if l<16 else 99,{40:'art',41:'art',42:'hart'}.get(int(l))));ix[L==l]=i
