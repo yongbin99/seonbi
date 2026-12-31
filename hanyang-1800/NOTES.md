@@ -76,7 +76,7 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - `export.py` now writes light in plain 0-255 (`lv:1` in the header) and leaves the rounding to fields.py; the light of repeated pieces (`i`) still uses the steps in `lq`.
 - `W_w2`, `W_w5` in the work folder are weeds for Unreal and replaced two walls of Gyeonghuigung of the same name; ghg.png was therefore packed again from the finished file (`pack.py -r`). To export it anew, make these walls again first.
 - What the shapes still take can hardly shrink further: byte planes, other LZMA settings and zigzag change it by less than 1%.
-- `tools/light_copy.py` turns three pictures (`WEBP`) into WebP, asked for through `pic()` in js/edition.js.
+- `tools/light_copy.py` turns nine pictures (`WEBP`) into WebP, asked for through `pic()` in js/edition.js (keep the two lists alike). The heights of the ground are kept without loss. Do not add `normal*.jpg` or `splat1.jpg`: they hold separate values in the three colours, and WebP halves the sharpness of colour.
 - Lattice bars of these windows stand 1.5 mm clear of the paper (`Hs.BZ`); in the other areas they nearly touch it and can flicker from inside.
 
 ## Gyeongbokgung ruins
@@ -168,6 +168,13 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - `jongno/js/dna.js`: the class, trees, people; `herd` = horses on the riders' track (drawn by js/str.js, as for the royal stables). Tour stops carry `i:1`; `c.se(plot,a,b,h,ta,tb,ty)`.
 - Check: `check/wse.js`.
 - Unreal: `unreal/city.js now` hands over streams, roads and plots as they are after all areas have changed them, `splat1` and `splat2` the painted ground; `unreal/land.py` uses these, not the first map in `world.json`. In `gard.npy` 4 means trodden grass (`onGrass`). New ground levels need a new `unreal/lift.npz`, see `unreal/README.md`.
+
+## Namchon and Namsan
+- Models `blend/namchon.py` (prefix `Na_`, two letters: `blend/export.py` and later the Unreal scripts must allow for that): `run/mky.sh kinds...`, `run/lty.sh [kinds...]`, then `python3 blend/export.py nac` and `python3 blend/pack.py nac`. Walls, ranges, gates and halls are borrowed from the east and south-east (`BOR` in export.py: model and the directions in which it is lit). Name boards and pictures: `blend/art19.py` (run once only). It made `h_art.jpg` 200 rows higher, so the factor for art coordinates is now .32375 in `js/jong.js` and `blend/bake.py`; `unreal/export.py` still cuts the picture at row 3010. For an Unreal package the new rows (v above 2.905) need a layer of their own.
+- `jongno/js/namchon.js`: plots `y` Yeonghuijeon, `j` Jeogyeonggung, `c` Nambyeolyeong with its stream (`brook(b)`), `n` and `s` the stores, `w` the magazine, `a` South School, `d` garden of Jeong Yak-yong, `o` Heosaeng, `g` mountain shrine, `k` wrestling ground. All ground plans are guessed. Old walls that go are group `lq` 14. Houses of the first map above 104 m on Namsan are taken away and pine wood is painted there (`wood`); one hut stays near the beacons.
+- `jongno/js/nac.js`: the class, ground patches, trees, people. Tour stops carry `f:1`; `c.na(plot,a,b,h,ta,tb,ty)`.
+- Check: `check/wna.js`. For the lighter copy start the page server with `HANYANG_PAGE=<folder of the copy> node check/keep.cjs`.
+- Not from 1800, so left out: the pavilion Noinjeong. The shrine on Namsan stands inside the wall near the beacons, on the nearest level ground.
 
 ## The offices between the palaces
 - Models `blend/gwana.py` (prefix `O_`): `run/mkv.sh kinds...`, `run/ltv.sh [kinds...]`, then `python3 blend/export.py gwa` and `python3 blend/pack.py gwa`. Pictures and name boards: `blend/art16.py` (draws into free room of `h_art.jpg`; run it once only).

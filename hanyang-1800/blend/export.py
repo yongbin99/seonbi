@@ -35,6 +35,8 @@ for k_ in 'mig:bd wep:bd can:bd opn:bcd lou:bc lob:ab loc:abc dsc:a sta:cd gto:a
     a_,b_=k_.split(':');USE['L_'+a_]=USE['L_'+a_+'1']=' '.join(b_)
 for k_ in 'gta:ad gw:bc sta:bc w2:ab w10:ab w5:ab dsc:a smh:a nca:a wel:a prv:abc sac:a awn:a tg2:c bst:a hay:d rel:a cab:a bar:abc can:cd cmd:a arm:ab flg:a tgt:cd ogg:ab frg:ab brl:a stk:a lof:bd lou:d lob:d slg:a vat:a wod:a pow:a dry:a coo:d mig:d mag:ac gto:ad eth:bc lye:a bol:a hit:a mrh:a slp:bd'.split(): # the south-east: only the directions in which js/dongnam.js places them
     a_,b_=k_.split(':');USE['I_'+a_]=USE['I_'+a_+'1']=' '.join(b_)
+BOR={'nac':'L_eg:a L_ig:a L_ia:b L_jsc:b L_hdc:d L_ajs:a L_og:ab L_hma:b L_v10:bc L_v5:bc L_v2:bc L_lou:abcd L_lob:abcd L_lof:abcd B_anl:a B_srs:a B_fnc:ab I_mrh:a I_slp:bd I_cmd:a I_gto:ac I_ogg:ab I_sta:bc I_bar:ac I_smh:a I_nca:a I_awn:a I_flg:a I_arm:a I_tgt:d I_mag:ac I_wel:a I_ra:abc I_rb:abc I_rc:abc I_rh:abc I_rf:abcd I_gw:bc I_prv:bc I_w10:ab I_w5:ab I_w2:ab'} # models of older areas that stand in Namchon too, and the directions in which js/namchon.js places them
+BOR={a_:{q+e:' '.join(d) for q,d in(k_.split(':') for k_ in v_.split()) for e in('','1')} for a_,v_ in BOR.items()}
 LQ=None # light steps per channel (sky, five hours of sun, lamps, warm tint), coarser where the noise of the calculation is larger than the step anyway
 def used(n,t):return n not in USE or t in USE[n].split()
 def steps(*seg):
@@ -59,7 +61,7 @@ def boards(A,g,order): # a floor board whose ends lie under mats measures no lig
 def main():
     global LQ
     BUF.clear();H=dict(protos={},parts={},light={},ground={})
-    AR=(sys.argv[1:]+['jong'])[0];pal=AR!='jong';PF={'pal':'P_','nae':'Q_','won':'R_','cha':'Y_','jmy':'Z_','gbg':'X_','yuk':'U_','sun':'N_','heu':'E_','gae':'G_','sgk':'S_','ghg':'W_','buk':'B_','saj':'J_','wal':'D_','jun':'K_','gwa':'O_','don':'L_','dna':'I_'}.get(AR);LQ=H['lq']=STEPS;H['lv']=1;own=lambda n:n.startswith(PF) and not re.match('U_(bed|ditch|fair|far|jong|lit|nam|near|pud|water)|L_(stp|l10)1?$',n) if PF else not re.match('[A-Z]_',n) # capital letter and _ : another area, or something only Unreal has
+    AR=(sys.argv[1:]+['jong'])[0];pal=AR!='jong';PF={'pal':'P_','nae':'Q_','won':'R_','cha':'Y_','jmy':'Z_','gbg':'X_','yuk':'U_','sun':'N_','heu':'E_','gae':'G_','sgk':'S_','ghg':'W_','buk':'B_','saj':'J_','wal':'D_','jun':'K_','gwa':'O_','don':'L_','dna':'I_','nac':'Na_'}.get(AR);bor=BOR.get(AR,{});USE.update(bor);LQ=H['lq']=STEPS;H['lv']=1;own=lambda n:n in bor or n.startswith(PF) and not re.match('U_(bed|ditch|fair|far|jong|lit|nam|near|pud|water)|L_(stp|l10)1?$',n) if PF else not re.match('[A-Z][a-z]?_',n) # capital letter and _ : another area, or something only Unreal has
     for f in sorted(glob.glob(B+'*.pkl')):
         nm=os.path.basename(f)[:-4]
         if not own(nm):continue

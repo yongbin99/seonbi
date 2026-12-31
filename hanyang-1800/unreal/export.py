@@ -72,7 +72,7 @@ if __name__=='__main__':
         for k in 'an':
             s=Image.open(TEX+f'sharp/{k}{f}.jpg').convert('RGB');h=s.width//2;s.crop(((j%2)*h,(j>>1)*h,(j%2+1)*h,((j>>1)+1)*h)).save(OUT+f'tex/{k}{i:02d}.jpg',quality=95,subsampling=0)
         mis.crop(((i%4)*w,(i//4)*w,(i%4+1)*w,(i//4+1)*w)).save(OUT+f'tex/m{i:02d}.png')
-    Image.open(TEX+'art.jpg').save(OUT+'tex/a40.png');Image.open(TEX+'h_art.jpg').save(OUT+'tex/a42.png')
+    Image.open(TEX+'art.jpg').save(OUT+'tex/a40.png');Image.open(TEX+'h_art.jpg').crop((0,0,2048,3010)).save(OUT+'tex/a42.png') # the sheet grew to 3200 rows for Namchon; meshes already sent read the first 3010
     have=sorted(f[:-4] for f in os.listdir(OUT+'mesh'));want=[name(k) for k in use]+['marker'];miss=[k for k in want if k not in have]
     if miss:sys.exit('run the parts first, missing: '+' '.join(miss))
     h=lambda f:hashlib.sha1(open(OUT+f,'rb').read()).hexdigest()[:12]
