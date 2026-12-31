@@ -37,7 +37,7 @@ def slots(k): # surfaces of a finished model
 def pictures(h):return {f:h('tex/'+f) for f in sorted(f for f in os.listdir(OUT+'tex') if re.fullmatch(r'[anmv]\d{2,3}\.(png|jpg)',f))}
 def city(part):
     import hashlib
-    Z=np.load(HERE+'/city.npz');I=json.loads(str(Z['index']));use=sorted({k for _,k,_,_ in I}|{o[0] for o in walks.together('plan','fairs','streets')['movers']});age=os.path.getmtime
+    Z=np.load(HERE+'/city.npz');I=json.loads(str(Z['index']));use=sorted({k for _,k,_,_ in I}|{o[0] for o in walks.together('plan','fairs','streets','yards')['movers']});age=os.path.getmtime
     if part:
         a,b=map(int,part.split('/'));T=max(age(HERE+'/touch.py'),0);d=0
         for k in use[a::b]:
@@ -47,7 +47,7 @@ def city(part):
         print('written',d);return
     h=lambda f:hashlib.sha1(open(OUT+f,'rb').read()).hexdigest()[:12];miss=[k for k in use if not os.path.exists(OUT+f'mesh/{name(k)}.glb')]
     if miss:sys.exit('run the parts first, missing: '+' '.join(miss[:20]))
-    P=walks.together('plan','fairs','streets');mv=sorted({name(k) for k in use if os.path.exists(B+k+'.mov.npz')}|{o[0] for o in P['movers']});dye=json.loads(str(Z['dye']));names=sorted({name(k) for k in use}|set(mv)|{'marker'});import land
+    P=walks.together('plan','fairs','streets','yards');mv=sorted({name(k) for k in use if os.path.exists(B+k+'.mov.npz')}|{o[0] for o in P['movers']});dye=json.loads(str(Z['dye']));names=sorted({name(k) for k in use}|set(mv)|{'marker'});import land
     V=[[n,x,float(land.height(x,z))+a,z,tx,float(land.height(tx,tz))+b,tz] for n,x,a,z,tx,b,tz in json.load(open(HERE+'/views_city.json'))]+[v for v in json.load(open(HERE+'/views.json')) if v[0]=='Start']
     Z['a'].astype('<f4').tofile(OUT+'city.bin')
     json.dump(dict(mesh={k:h(f'mesh/{k}.glb') for k in names},tex=pictures(h),ground=sorted(name(k) for k in use if k[:2]=='C_' and k[2] in 'gpbwfr' and k[:4] not in('C_br',) or re.fullmatch(GR[:-5],k)),index=[[g,name(k),o,n] for g,k,o,n in I],dye={name(k):v for k,v in dye.items()},moving=mv,shells=sorted({l for k in mv for l in slots(k)}),ways=P['ways'],movers=P['movers'],views=V),open(OUT+'city.json','w'),separators=(',',':'));print('city: models',len(names),'copies',len(Z['a']),'%.1f GB'%(sum(os.path.getsize(OUT+f'mesh/{k}.glb') for k in names)/2**30))

@@ -1,6 +1,8 @@
 """Models as Unreal gets them. load(name) reads $HANYANG_WORK/b/<name>.pkl and puts right what only this version has: straw sacks instead of round bales, quieter clay walls, plainer bundles in the back rooms. The web version keeps its own baked models."""
 import os,sys,pickle,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE);sys.path.insert(0,ROOT+'/blend');B=os.environ.get('HANYANG_WORK',ROOT+'/work')+'/b/'
+from lib import GLAZE as GLZ,lin
+POND=np.array(lin('#1a2a24'))[:3]
 def layers(c):l=np.floor(c[:,3]).astype(int);return np.where(l>=200,l-200,np.where(l>=64,l-64,l))
 def whole(m):
     if isinstance(m,tuple):return tuple(np.asarray(a) for a in m[:5])
@@ -22,9 +24,11 @@ def resack(k,m): # the old round bales become stacks of tied straw sacks
 def load(k):
     m=pickle.load(open(B+k+'.pkl','rb'))
     if k in('g_grain','p_cart'):m=resack(k,m)
-    p,n,u,c,t=whole(m)
+    p,n,u,c,t=whole(m);c=np.array(c,float);w=(layers(c)==GLZ)&(np.abs(c[:,:3]-POND).max(1)<.006)&(n[:,1]>.9)&(p[:,1]<-.25) if len(c) else []
+    if np.any(w): # ponds get the water of the streams
+        f=t[w[t].all(1)];f=f[np.linalg.norm(np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]),axis=1)>.2];c[f.ravel()]=[.10,.11,.075,353.]
     if k[:2] in('M_','U_','P_','A_','T_','W_','F_','C_'):return p,n,u,c,t
-    c=np.array(c,float);l=layers(c);w=l==7;c[w,:3]*=[.76,1.,1.42] # clay walls: greyer, as Seoul's weathered granite soil
+    l=layers(c);w=l==7;c[w,:3]*=[.76,1.,1.42] # clay walls: greyer, as Seoul's weathered granite soil
     if k[:2]=='g_':
         w=(l==12)&(p[:,2]<-1.7)&(p[:,1]>.6);g=(c[w,:3]@[.3,.6,.1])[:,None];c[w,:3]=(g*np.array([1.05,.95,.76])*.72+c[w,:3]*.14)*(.85+.15*np.sin(p[w,1:2]*31+p[w,:1]*23)) # bundles tied up in plain wrapping cloth
     return p,n,u,c,t

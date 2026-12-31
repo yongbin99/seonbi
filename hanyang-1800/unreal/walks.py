@@ -54,9 +54,24 @@ def rats(Gd,rg,n): # short dashes along the kerb of the ditch and back
     return O
 def place_at(W,s,o=0.): # where a way is after s metres, o metres to its left, and the way it points
     n=len(W['p']);u=(s%W['l'])/W['l']*n;i=int(u)%n;f=u-int(u);p=W['p'][i]*(1-f)+W['p'][(i+1)%n]*f;b=W['p'][(i+2)%n]-W['p'][i-1];l=math.hypot(b[0],b[2]);return np.array([p[0]+b[2]/l*o,p[1],p[2]-b[0]/l*o]),math.atan2(b[0],b[2])
-def together(*names): # what several plans hold, as one: the ways are numbered on
-    import json,os;o={}
+def inside(P,x,z,e=.4): # is this inside one of the plots of yards.json?
+    for X,Z,r,a0,b0,a1,b1 in P:
+        c,s=math.cos(r),math.sin(r);a=(x-X)*c-(z-Z)*s;b=(x-X)*s+(z-Z)*c
+        if a0-e<a<a1+e and b0-e<b<b1+e:return True
+    return False
+def short(w,P,e=1.): # a way without the stretch that cuts into a plot, and where what walks on it is now
+    p=np.array(w['p']);n=len(p);k=[i for i in range(n) if inside(P,p[i][0],p[i][2],e)]
+    if not k:return w,lambda s:s
+    a,b=k[0]-3,k[-1]+4;assert 0<a and b<n and b-a<n/3 and np.hypot(*(p[a]-p[b])[[0,2]])<4,(a,b,n);u=w['l']/n;q=p[a]+(p[b]-p[a])*np.linspace(0,1,2+int(np.hypot(*(p[a]-p[b])[[0,2]])/u))[1:-1,None];r=np.r_[p[:a+1],q,p[b:]]
+    for _ in range(8):q=r.copy();q[a-3:a+7]=(r[a-4:a+6]+2*r[a-3:a+7]+r[a-2:a+8])/4;r=q # a round turn
+    l=np.r_[0,np.cumsum(np.hypot(*np.diff(np.r_[r,r[:1]][:,[0,2]],axis=0).T))];m=len(r);t=np.arange(m)*l[-1]/m;c=np.r_[r,r[:1]];r=np.stack([np.interp(t,l,c[:,i]) for i in range(3)],1).round(3)
+    return dict(w,l=round(float(l[-1]),3),p=r.tolist()),lambda s:s if s<a*u else (s-(b-a)*u if s>b*u else a*u*(s-a*u)/((b-a)*u)*.2+a*u*.8)
+def together(*names): # what several plans hold, as one: the ways are numbered on, and nothing of the streets stands inside a yard
+    import json,os;H=os.path.dirname(os.path.abspath(__file__));o={};Y=json.load(open(H+'/yards.json')) if os.path.exists(H+'/yards.json') else {};B=Y.get('plots',())
     for f in names:
-        q=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f+'.json')));n=len(o.get('ways',()))
-        for k in('things','people','ways','movers','gone','zones'):o.setdefault(k,[]).extend([[e[0],e[1]+n]+e[2:] for e in q['movers']] if k=='movers' else q.get(k,()))
+        q=Y if f=='yards' else json.load(open(os.path.join(H,f+'.json')));n=len(o.get('ways',()));at={}
+        if f!='yards' and B:
+            for k in('things','people'):q[k]=[e for e in q.get(k,()) if not inside(B,e[1],e[3])]
+            for i,w in enumerate(q.get('ways',())):q['ways'][i],at[i]=short(w,B)
+        for k in('things','people','ways','movers','gone','zones'):o.setdefault(k,[]).extend([[e[0],e[1]+n,at[e[1]](e[2]) if e[1] in at else e[2]]+e[3:] for e in q['movers']] if k=='movers' else q.get(k,()))
     return o

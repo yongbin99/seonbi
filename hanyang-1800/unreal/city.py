@@ -177,7 +177,8 @@ def quarter(): # the market quarter, the markets by the gates and all other stre
         k=f[:-4]
         if k[:3] in('C_g','C_p') and k[3:4] in tuple('0123456789_') or k[:5] in('C_bed','C_wat','C_ban'):put('Ground',k,0,0,0)
         if k[:2]=='U_' and (k[2:6]=='jong' and k[6:].isdigit() or k in('U_nam','U_pud','U_ditch') or k[2:5]=='lit' and k[5:].isdigit() or k[2:6]=='fair' and k[6:].isdigit()):put('Ground',k,0,0,0)
-WHO=dict(yangban=['yang0','yang1','yang2'],yangban_=['yang0'],official=['off0'],off=['off0'],guard=['gua0'],soldier=['gua0'],lady=['lad0','lad1'],servant=['ser0','ser1','ser2'],elder=['eld0'],merchant=['sit0','sit1'],vendor=['ven0','ven1','ven2'],buyer=['buy0','buy1','buy2'],woman=['wom0','wom1','wom2'],student=['stu0'],reader=['sit0','sit1'],boy=['boy0','boy1'],porter=['por0'],eunuch=['off0'],washer=['squ2'],girl=['boy1'],clerk=['buy0'])
+WHO=dict(yangban=['yang0','yang1','yang2'],yangban_=['yang0'],official=['off0'],off=['off0'],guard=['gua0'],soldier=['gua0'],lady=['lad0','lad1'],servant=['ser0','ser1','ser2'],elder=['eld0'],merchant=['sit0','sit1'],vendor=['ven0','ven1','ven2'],buyer=['buy0','buy1','buy2'],woman=['wom0','wom1','wom2'],student=['stu0'],reader=['sit0','sit1'],boy=['boy0','boy1'],porter=['por0'],eunuch=['off0'],washer=['squ2'],girl=['boy1'],clerk=['buy0'],warder=['war0'],accused=['ple0'],held=['squ1','ple0','squ1'],councillor=['cou0'],uinyeo=['wom0'],mother=['mom1'],squatter=['squ1'],squatwife=['squ2'],granny=['ven2'])
+SEAT=.74 # the councillor was made for a sedan chair: on a floor the figure comes down by this
 _z=None
 def market(x,z,p=0): # is this in one of the streets that fairs.py filled?
     global _z
@@ -187,10 +188,11 @@ def folk(): # the people who stand in the rebuilt areas
     import plan;miss=collections.Counter();n=0
     for a in J('people')['A']:
         k,x,y,z,r,ph,ar,dy,dye=a;w=WHO.get(k)
+        if k=='accused':x+=1.15*math.sin(r);z+=1.15*math.cos(r) # kneels before the chair, not on it
         if not w:miss[k]+=1;continue
         if ar=='jong' and inside(x,z) or k not in('guard','soldier','official','off','eunuch') and market(x,z):continue
         g=np.random.default_rng(abs(hash((round(x,1),round(z,1))))%2**32);f=w[g.integers(len(w))];q='yang' if f[:4]=='yang' else f[:3];c=plan.DA.get(q,[(1,1,1)]);b=plan.DB.get(q,[(1,1,1)]);sk=plan.SKN.get(q);t=sk[g.integers(3)] if sk is not None else np.array([1,.97,.93])*g.uniform(.88,1.05)
-        s=float(np.clip(g.normal(1,.03),.93,1.07));cl=(.075,.29,.19) if k=='eunuch' else c[g.integers(len(c))];put('People','P_'+f,x,(float(height(x,z)) if y is None else y)-.01,z,r,0,0,s,s,s,[*cl,*b[g.integers(len(b))],*[float(v) for v in t],round(1/(plan.PER.get(q,7)*g.uniform(.85,1.2)),4),float(g.random())]);n+=1
+        s=float(np.clip(g.normal(1,.03),.93,1.07));own=dye.get('a') if f=='off0' and isinstance(dye,dict) else None;cl=own if own and max(own)<.7 else (.075,.29,.19) if k=='eunuch' else c[g.integers(len(c))];put('People','P_'+f,x,(float(height(x,z)) if y is None else y)-.01,z,r,0,0,s,s,s,[*cl,*b[g.integers(len(b))],*[float(v) for v in t],round(1/(plan.PER.get(q,7)*g.uniform(.85,1.2)),4),float(g.random())]);n+=1
     print('people in the areas',n,'not known',dict(miss))
 def settle(): # nobody stands inside a floor, a wall or a trunk: feet go on the lowest surface with room for a person above it
     import touch,pickle,multiprocessing as mp;from scipy.spatial import cKDTree
@@ -233,6 +235,7 @@ def settle(): # nobody stands inside a floor, a wall or a trunk: feet go on the 
     for (f,k,i),h in zip(W,new):
         v=G[f,k][i]
         if h is not None:up+=h>v[1]+.01;res[f,k].append((v[0],h)+v[2:])
+    for v in res['People','P_cou0']:v_=res['People','P_cou0'];v_[v_.index(v)]=(v[0],v[1]-SEAT*v[7])+v[2:]
     G.update(res);print('raised onto floors',up,'left out',sum(h is None for h in new))
 FP={(round(p[1],2),round(p[3],2)) for p in FA['people']}
 if __name__=='__main__':

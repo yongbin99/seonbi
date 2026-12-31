@@ -75,16 +75,37 @@ def tiles():
             if i>0 and not fine[j,i-1]:seam(0,(slice(a,a+K+1),c))
             if i<nb-1 and not fine[j,i+1]:seam(0,(slice(a,a+K+1),c+K))
     H=H-dip;tot=0;hid=binary_erosion(deep|(dj<8)&jx,iterations=2)
+    PN=[];cut=np.zeros((N,N),bool);e8=np.linspace(0,1,9);q8,p8=np.meshgrid(e8[:8]+1/16,e8[:8]+1/16,indexing='ij') # a pond: the ground is cut open under its coping, a quarter of a metre at a time
+    def wetp(x,z,m):
+        o=np.zeros(np.shape(x),bool)
+        for px,pz,c,s,w,d,R,f in json.load(open(CY+'ponds.json')):dx,dz=x-px,z-pz;a=dx*c-dz*s;b=dx*s+dz*c;o|=(np.abs(a)<w+m)&(np.abs(b)<d+m)&(b<f+m)&(a*a+b*b<(R+m)**2)
+        return o
+    for px,pz,*_ in json.load(open(CY+'ponds.json')):
+        i0=max(0,int((px-90-X0)/D));j0=max(0,int((pz-90-Z0)/D));J_,I_=np.meshgrid(np.arange(j0,j0+90),np.arange(i0,i0+90),indexing='ij')
+        w=wetp(X0+D*(I_[...,None]+e8[None,None,::1].repeat(9).reshape(9,9).ravel()),Z0+D*(J_[...,None]+np.tile(e8,9)),.15).any(-1);cut[J_[w],I_[w]]=True
+    print('cells cut open for ponds',int(cut.sum()),'in coarse blocks',int((cut[:-1,:-1]&~np.kron(fine,np.ones((K,K),bool))).sum()),flush=True)
+    def openc(A,C): # the pieces of a cut cell that stay dry
+        O=[]
+        for a,c in zip(A,C):
+            k=~wetp(X0+D*(c+p8),Z0+D*(a+q8),.15);j,i=np.where(k)
+            if len(j):O.append((a+np.stack([j,j+1,j,j,j+1,j+1],1).reshape(-1)/8,c+np.stack([i,i,i+1,i+1,i,i+1],1).reshape(-1)/8)) # (row, column) of three corners each
+        return [np.concatenate(v) for v in zip(*O)] if O else None
+    def mix(M,a,c):b=np.minimum(a.astype(int),N-2);d=np.minimum(c.astype(int),N-2);u=a-b;w=c-d;return M[b,d]*(1-u)*(1-w)+M[b+1,d]*u*(1-w)+M[b,d+1]*(1-u)*w+M[b+1,d+1]*u*w
     for tj in range(0,nb,8):
         for ti in range(0,nb,8):
             idx=[]
             for j in range(tj,tj+8):
                 for i in range(ti,ti+8):
                     s=1 if fine[j,i] else 4;a=np.arange(j*K,j*K+K,s);c=np.arange(i*K,i*K+K,s);A,C=np.meshgrid(a,c,indexing='ij');A=A.ravel();C=C.ravel()
-                    if s==1:k=~(hid[A,C]&hid[A+1,C]&hid[A,C+1]&hid[A+1,C+1]);A,C=A[k],C[k]
+                    if s==1:k=~cut[A,C]&~(hid[A,C]&hid[A+1,C]&hid[A,C+1]&hid[A+1,C+1]);A,C=A[k],C[k]
                     q=lambda a,c:a*N+c;idx.append(np.r_[np.c_[q(A,C),q(A+s,C),q(A,C+s)],np.c_[q(A,C+s),q(A+s,C),q(A+s,C+s)]])
             t=np.concatenate(idx);i,inv=np.unique(t,return_inverse=True);a,c=i//N,i%N;p=np.c_[X[a,c],H[a,c],Z[a,c]].astype(float);n=np.c_[-dx[a,c],np.ones(len(a)),-dz[a,c]];n/=np.linalg.norm(n,axis=1,keepdims=True)
-            save(f'C_g{ti//8:02d}{tj//8:02d}',(p,n,p[:,[0,2]]/2,np.c_[mud[a,c],loose[a,c],wet[a,c],np.full(len(a),350.)],inv.reshape(-1,3),v[a,c].astype(np.float32)));tot+=len(t)
+            m=[p,n,p[:,[0,2]]/2,np.c_[mud[a,c],loose[a,c],wet[a,c],np.full(len(a),350.)],inv.reshape(-1,3),v[a,c].astype(np.float32)]
+            qa,qc=np.where(cut[tj*K:(tj+8)*K,ti*K:(ti+8)*K]);w=openc(qa+tj*K,qc+ti*K) if len(qa) else None
+            if w:
+                a,c=w;M=lambda G:mix(G,a,c);g=np.stack([-M(dx),np.ones(len(a)),-M(dz)],1);g/=np.linalg.norm(g,axis=1,keepdims=True);r=np.stack([X0+D*c,M(H),Z0+D*a],1);z=np.arange(len(a)).reshape(-1,3)+len(p)
+                m=[np.concatenate(q) for q in zip(m,(r,g,r[:,[0,2]]/2,np.stack([M(mud),M(loose),M(wet),np.full(len(a),350.)],1),z,M(v).astype(np.float32)))]
+            save(f'C_g{ti//8:02d}{tj//8:02d}',tuple(m));tot+=len(m[4])
     print('ground',tot,'triangles',flush=True)
     # courts, joined into one model for each area
     by={}

@@ -32,6 +32,8 @@ Walkers farther off than 450 m are hidden, and those beyond 45 m are moved less 
 
 Not tested on a computer with a graphics card before it was sent: speed and memory use of the whole city are unknown. Leave at least 60 GB free (a guess). If it runs too slowly, lower `r.ScreenPercentage` in the console, for example `r.ScreenPercentage 60`, or stay with the level `Jongno`.
 
+Fifteen offices are furnished and peopled like the palaces: the State Tribunal, the prison, the Bureau of Painting, the clinic, the Music Institute, an interpreter's house and the pagoda in Jungchon; the Royal Stables with thirteen horses led round the yard, the Border Defence Council, the Royal Guards and five more between the palaces. The cameras 33 to 43 show them. Twenty ponds in palaces, shrines and offices hold water; until this update the ground lay over them.
+
 Goods, booths, litter and walking crowds are laid out in detail round the Jongno crossing, in the fish market Chilpae outside Sungnyemun, on the Street of the Six Ministries, in the greens market Ihyeon, along all other main streets and, more thinly, on both sides of the east gate. The smaller streets and lanes hold fewer people and the things of the households beside them. How many, and who, is a guess, as are dogs, hens and pigs. Name boards of the lesser offices are blank where the right one has not been made.
 
 ### Making it
@@ -40,6 +42,7 @@ Goods, booths, litter and walking crowds are laid out in detail round the Jongno
 - `python3 unreal/land.py tiles channels bank far` (one after the other) makes the ground in tiles of 512 m, stream beds, water, paving and the country round about. A fourth number in the ground says what grows: undergrowth, bare granite, field rows.
 - `python3 unreal/fairs.py` fills the markets outside the licensed streets (`fairs.json`): goods from `blend/fairware.py` and the Jongno displays, sellers, peddlers, walkers, heaps, litter. `python3 unreal/check_walks.py fairs` measures the gaps. Run it before `city.py`, which leaves out the simple stalls that stood there. `python3 unreal/fairs.py avenue` lays out only the street of the ministries anew.
 - `python3 blend/homeware.py` makes the things that stand before the houses. `python3 unreal/streets.py` then fills the other main streets and all lanes (`streets.json`); it needs `fairs.json` and takes about four minutes. `python3 unreal/streets.py lanes` lays out only the smaller streets anew. `python3 unreal/check_walks.py streets` measures the gaps.
+- `python3 unreal/yards.py` takes over who walks inside the offices, and the horses, and notes the plots (`yards.json`), so that no goods or walkers of the streets stand in a yard.
 - `python3 unreal/city.py` puts everything in its place, bakes sloping yards and city wall lengths, and sets every figure on the floor beneath its feet.
 - `python3 unreal/export.py city 0/8` to `7/8`, then `python3 unreal/export.py city`, writes the models, `city.json` and `city.bin`.
 - `python3 unreal/look.py` with `wide:R` shows a view of the city within R metres.
