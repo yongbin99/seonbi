@@ -21,6 +21,7 @@ import {namchon,oldNw} from './namchon.js';
 import {seobu,oldSw} from './seobu.js';
 import {bukbu,oldNb} from './bukbu.js';
 import {oegwak,oldNb as oldOe} from './oegwak.js';
+import {hangang} from './hangang.js';
 import {altar,oldSj} from './altar.js';
 import {dongmun,openRows,bastion,OG,IG} from './dongmun.js';
 import {seong,WG} from './seong.js';
@@ -40,7 +41,7 @@ export function grade(){const W=D.W,B=n=>W.buildings.find(b=>b.s===n||b.n===n),P
     // level courts of the living quarters: outer court, crown prince's side, and the queen's residence with its wings
     for(const[x,z,w,d,r,y,m]of LQ){pad(...loc(b,x,z),w,d,b.r+r,y,m)}for(const[n,y]of[['熙政堂',46.2],['大造殿',46.5],['澄光樓',46.5],['誠正閣',45.6],['觀物軒',45.6],['重熙堂',44.5]])B(n).y=y;for(const o of W.buildings)if(o.n==='대조전 행각')o.y=46.5}b=B('崇政殿');pad(...loc(b,0,31),38,36,b.r,b.y-.2,4);
   ruins();
-  for(const[id,w,d]of[['wongak',30,24],['seonnong',30,30],['seonjam',26,26],['daebodan',30,30],['bongsu',46,14],['yeongeun',14,10]]){const p=P(id);pad(p.x,p.z,w,d,0,terrainH(p.x,p.z),12)}pad(1818,289,70,70,0,terrainH(1818,289),10);ground();courts();level();nammun();dongmun();gaecheon();academy();westpal();bukchon();jungchon();gwana();dongbu();dongnam();namchon();seobu();bukbu();oegwak();altar();seong()}
+  for(const[id,w,d]of[['wongak',30,24],['seonnong',30,30],['seonjam',26,26],['daebodan',30,30],['bongsu',46,14],['yeongeun',14,10]]){const p=P(id);pad(p.x,p.z,w,d,0,terrainH(p.x,p.z),12)}pad(1818,289,70,70,0,terrainH(1818,289),10);ground();courts();level();nammun();dongmun();gaecheon();academy();westpal();bukchon();jungchon();gwana();dongbu();dongnam();namchon();seobu();bukbu();oegwak();hangang();altar();seong()}
 export class City{
   constructor(scene,land){this.s=scene;this.land=land;this.mI=worldMat({inst:true});this.dI=depthMat({inst:true});this.m=worldMat({});this.d=depthMat({});this.last=[1e9,0,0,0,0];this.objs=[];this.og=new Map();this.queue=[];this.extraTrees=[];this.hedges=[]}
   *build(){ // generator so the loading bar can advance

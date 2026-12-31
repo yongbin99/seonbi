@@ -27,7 +27,7 @@ export class Palace extends Jongno{
   nr(S,N){return S.k==='inj'||S.k==='don'?N*1.5:N}
   async build(EXT,X){const fn=typeof X==='function'?X:k=>X+k;for(const q of this.plan()){const[x,z]=W(q.x,q.z),c=Math.cos(q.r),s=Math.sin(q.r),e=EXT[q.k]||[6.6,3.6],at=(a,b)=>terrainH(x+a*c+b*s,z-a*s+b*c);
       let y=q.y;if(y==null)y=q.k==='geum'?Math.max(at(0,8.5),at(0,-8.5))-.02:q.k==='jin'||q.k==='suk'?(at(0,5)+at(0,-5))/2-.14:(at(-e[0]*.8,3.6)+at(0,3.6)+at(e[0]*.8,3.6))/3+.04;
-      let o=q.o&&this.city.objs.find(o=>o.name===q.o),was=null;if(o&&Math.hypot(o.x-x,o.z-z)>.4){was=o;o=null}const S=this.site(x,y,z,q.r,[fn(q.k),...(q.f||[]).map(f=>typeof X==='function'?f:X+f)],fn(q.k)+'1',Math.hypot(e[0],e[1]),q.t,{o});S.k=q.k;S.e=e;S.was=was;S.g.plat=true;S.cr=(Math.hypot(e[0],e[1])+Math.abs(e[2]||0))*1.45;S.P=q;await nap()}}
+      let o=q.o&&this.city.objs.find(o=>o.name===q.o),was=null;if(o&&Math.hypot(o.x-x,o.z-z)>.4){was=o;o=null}const S=this.site(x,y,z,q.r,[fn(q.k),...(q.f||[]).map(f=>typeof X==='function'?f:X+f)],fn(q.k)+'1',Math.hypot(e[0],e[1]),q.t,{o,tl:q.tl});S.k=q.k;S.e=e;S.was=was;S.g.plat=true;S.cr=(Math.hypot(e[0],e[1])+Math.abs(e[2]||0))*1.45;S.P=q;await nap()}}
   async place(){this.pal=1;await this.build(EXT,'P_');
     {const S=this.site(HX,Y0,HZ,A,['P_pave'],null,40,'a',{});S.k='pave';S.e=null;S.cr=130;S.near[0].children.forEach(m=>m.castShadow=false);this.pv=[S]}
     this.clear(/^(인정전 행각|인정문 앞마당|선정전 행각|인정전 조정)$/,[690,-980],190)}

@@ -1,0 +1,32 @@
+# Finer ground for the harbours on the Han River -> jongno/data/bank.png (heights, 8 m cells, one square of 1024 m under the other)
+# The river's outline is that of today (Overture); the beaches in front of it and the slope down to the water are guessed, since the old shore lies under embankments.
+import sys;sys.path.insert(0,'tools')
+import json,numpy as np,pyarrow.parquet as pq,shapely
+from scipy import ndimage as ndi
+from PIL import Image,ImageDraw
+from geo1 import P,G,sample
+W=json.load(open('jongno/data/world.json'));N=128;C=8.;WL=1.9
+SQ={'m':(-4040,3010),'y':(-3400,4060),'s':(-4960,2230),'b':(420,4980),'d':(2560,2900)} # Mapo, Yongsan, Seogang, Seobinggo, Dumopo: north-west corners
+def rd(f): a=np.asarray(Image.open(f).convert('RGB')).astype('f4');return (a[...,0]*256+a[...,1])*.04-20
+HI,HO=rd('jongno/data/height.png'),rd('jongno/data/outer_h.png')
+def base(x,z): # the same as terrainH in js/core.js
+    u,v=(x-W['x0'])/4,(z-W['z0'])/4;e=np.clip(np.minimum(np.minimum(u,v),np.minimum(2047-u,2047-v))/45,0,1)
+    return ndi.map_coordinates(HI,[v,u],order=1,mode='nearest')*e+ndi.map_coordinates(HO,[(z-W['oz'])/32,(x-W['ox'])/32],order=1,mode='nearest')*(1-e)
+riv=[shapely.from_wkb(r['geometry']) for r in pq.read_table('raw/water_han.parquet').to_pylist() if ((r.get('names') or {}).get('primary'))=='한강']
+riv=[p for g in riv for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon']
+rows=[]
+for k,(x0,z0) in SQ.items():
+    q=2.;M=120;n=int((N*C+2*M)/q);im=Image.new('L',(n,n));d=ImageDraw.Draw(im);f=lambda c:[((P(a,b)[0]-x0+M)/q,(P(a,b)[1]-z0+M)/q) for a,b in c]
+    for p in riv:
+        d.polygon(f(p.exterior.coords),fill=1)
+        for h in p.interiors:d.polygon(f(h.coords),fill=0)
+    w=np.asarray(im)>0;D=(ndi.distance_transform_edt(~w)-ndi.distance_transform_edt(w))*q # metres from the water's edge, positive on land
+    rng=np.random.default_rng(7);wob=ndi.gaussian_filter(rng.standard_normal((n,n)),14);D=ndi.gaussian_filter(D,5)+wob/np.abs(wob).max()*7
+    j,i=np.mgrid[0:N,0:N];x,z=x0+i*C,z0+j*C;D=ndi.map_coordinates(D,[(z-z0+M)/q,(x-x0+M)/q],order=1)
+    g=np.maximum(sample(x,z,G),2.2);g=ndi.gaussian_filter(g,1.2)
+    beach=WL+np.where(D<0,np.maximum(.075*D,-4.6),.05*np.minimum(D,45)+.17*np.clip(D-45,0,40)+.42*np.clip(D-85,0,None)) # sand, then a low bank, then the natural ground
+    h=np.where(D<0,beach,np.minimum(np.maximum(g,WL+.05*np.minimum(D,60)),beach));h=np.where(D>-8,ndi.gaussian_filter(h,.8),h)
+    e=np.minimum(np.minimum(i,j),np.minimum(N-1-i,N-1-j))*C;t=np.clip((e-8)/96,0,1);t=t*t*(3-2*t);h=base(x,z)*(1-t)+h*t
+    rows.append(h);print(k,'land',round((D>0).mean(),2),'heights',np.round([h.min(),np.median(h),h.max()],1))
+    print('\n'.join(''.join('~' if v<0 else '-' if v<1.9 else '.' if v<4 else ':' if v<8 else '+' if v<20 else '#' if v<40 else '^' for v in r[::3]) for r in h[::6]))
+q=np.round((np.concatenate(rows)+20)/.04).astype('u2');Image.fromarray(np.dstack([(q>>8).astype('u1'),(q&255).astype('u1'),np.zeros_like(q,'u1')])).save('jongno/data/bank.png',optimize=True)

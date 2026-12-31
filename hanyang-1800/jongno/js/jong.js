@@ -109,7 +109,7 @@ export class Jongno{
   wipe(){for(const S of this.sites)[...S.near,S.far,S.cast].forEach(g=>this.toss(g));for(const k of['street','gm']){this.toss(this[k]);this[k]=null}const F=this.all.folk;if(F){F.A=F.A.filter(a=>a[6]!==this);F.P=F.P.filter(o=>o.area!==this);if(!this.all.on)F.hide()}this.sites=[];this.pv=[];this.GL={};this.d=this.gc=null}
   // take meshes off the scene and their numbers off the graphics card, except those in `keep`, which other meshes still draw with
   toss(o,keep){if(!o)return;this.s.remove(o);o.traverse(m=>{const g=m.geometry;if(!g)return;if(keep){for(const k of Object.keys(g.attributes))if(keep.has(g.attributes[k]))g.deleteAttribute(k);if(keep.has(g.index))g.index=null}g.dispose();if(m.material.isMeshBasicMaterial)m.material.dispose()})}
-  put(S,g){g.position.set(S.x,S.y,S.z);g.rotation.y=S.r;g.visible=false;this.s.add(g);g.updateMatrixWorld(true);return g}
+  put(S,g){g.position.set(S.x,S.y,S.z);g.rotation.y=S.r;if(S.tl){g.rotation.order='YXZ';g.rotation.x=S.tl[0];g.rotation.z=S.tl[1]}g.visible=false;this.s.add(g);g.updateMatrixWorld(true);return g}
   // metres from a point to the nearest building, height above the roofs included
   gap(x,z,h=0){let m=1e9;for(const b of this.bb||[]){const d=Math.hypot(b[0]-x,b[1]-z)-b[2];if(d<m)m=d}return Math.hypot(Math.max(0,m),Math.max(0,h-12))}
   near(p){return Math.hypot(p.x-18,p.z-12)}

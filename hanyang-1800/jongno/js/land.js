@@ -1,13 +1,14 @@
 // Land, water, plants and sky.
 import * as T from 'three';
 import {back,bar,edge,mid,bank,MOUTH} from './gaechon.js';
-import {U,L,D,Q,isMobile,clamp,lerp,sst,rng,terrainH,splat,fogPatch,worldMat,depthMat,Inst} from './core.js';
+import {BANK,BN,U,L,D,Q,isMobile,clamp,lerp,sst,rng,terrainH,bankAt,splat,fogPatch,worldMat,depthMat,Inst} from './core.js';
 import {G,F} from './kit.js';
 const PI=Math.PI;
-const HGLSL=`uniform sampler2D uH,uHO;uniform vec4 uOrg;
+const HGLSL=`uniform sampler2D uH,uHO;uniform vec4 uOrg;uniform sampler2D uHB;uniform vec2 uBO[${BANK.length}];
 float tf(sampler2D s,vec2 q,float n){q=clamp(q,vec2(0.),vec2(n-1.001));ivec2 i=ivec2(q);vec2 f=q-vec2(i);return mix(mix(texelFetch(s,i,0).r,texelFetch(s,i+ivec2(1,0),0).r,f.x),mix(texelFetch(s,i+ivec2(0,1),0).r,texelFetch(s,i+ivec2(1,1),0).r,f.x),f.y);}
 float inner(vec2 p){vec2 q=(p-uOrg.xy)/4.;return clamp(min(min(q.x,q.y),min(2047.-q.x,2047.-q.y))/45.,0.,1.);}
-float hgt(vec2 p){float e=inner(p);float o=e<1.?tf(uHO,(p-uOrg.zw)/32.,1024.):0.;float i=e>0.?tf(uH,(p-uOrg.xy)/4.,2048.):0.;return mix(o,i,e);}`;
+float bk(vec2 q,int k){q=min(q,vec2(${BN-1}.-.001));ivec2 i=ivec2(q);vec2 f=q-vec2(i);i.y+=k*${BN};return mix(mix(texelFetch(uHB,i,0).r,texelFetch(uHB,i+ivec2(1,0),0).r,f.x),mix(texelFetch(uHB,i+ivec2(0,1),0).r,texelFetch(uHB,i+ivec2(1,1),0).r,f.x),f.y);}
+float hgt(vec2 p){float e=inner(p);float o=e<1.?tf(uHO,(p-uOrg.zw)/32.,1024.):0.;float i=e>0.?tf(uH,(p-uOrg.xy)/4.,2048.):0.;float h=mix(o,i,e);for(int k=0;k<${BANK.length};k++){vec2 q=(p-uBO[k])/4.;float m=min(min(q.x,q.y),min(${BN-1}.-q.x,${BN-1}.-q.y));if(m>2.)h=mix(h,bk(q,k),clamp((m-2.)/8.,0.,1.));}return h;}`;
 // the bed of the main stream: shallow water in the middle, sand along the walls (metres below the bank, u from the middle to the wall; wider sand at the shelters)
 const BED=[[0,-3.22],[.4,-3.14],[.6,-3.04],[.72,-2.96],[.84,-2.88],[.93,-2.80],[1,-2.74]],bedY=(u,b=0)=>{for(let i=1;i<7;i++)if(u<=BED[i][0]||i===6){const[a,p]=BED[i-1],[c,d]=BED[i];return lerp(p,d,clamp((u-a)/(c-a),0,1))+b*.2*sst(.42,.62,u)}},shoal=(i,k)=>.05*Math.sin(i*.61+k*3.1)+.035*Math.sin(i*1.37+k*4.7);
 // dry sand, wet sand at the edge of the water, dark silt below it
@@ -17,19 +18,20 @@ export class Land{
     let k=(n+1)*(n+1);const sk=(f,flip)=>{const s=k;for(let i=0;i<=n;i++){const[x,z]=f(i/n);p.push(x,1,z);k++}for(let i=0;i<n;i++){const[x,z]=f(i/n),[x2,z2]=f((i+1)/n);const a=id(Math.round(x*n),Math.round(z*n)),b=id(Math.round(x2*n),Math.round(z2*n));ix.push(a,b,s+i+1,a,s+i+1,s+i)}};sk(t=>[t,0]);sk(t=>[t,1]);sk(t=>[0,t]);sk(t=>[1,t]);
     const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(new Float32Array(p.length),3));g.setIndex(ix);this.cap=420;this.ta=new Float32Array(this.cap*3);this.A=new T.InstancedBufferAttribute(this.ta,3).setUsage(T.DynamicDrawUsage);g.setAttribute('iT',this.A);this.g=g;
     const W=D.W;this.org={value:new T.Vector4(W.x0,W.z0,W.ox,W.oz)};
-    const m=new T.MeshStandardMaterial({roughness:.96,metalness:0,side:T.DoubleSide});m.onBeforeCompile=sh=>{fogPatch(sh);Object.assign(sh.uniforms,{uH:U.uH,uHO:U.uHO,uOrg:this.org,uAlb:U.uAlb,uNrm:U.uNrm,uS1:U.uS1,uS2:U.uS2,uSO:U.uSO,uNI:U.uNI,uNO:U.uNO,uCut:U.uCut,uPa:U.uPa,uPc:U.uPc,uPb:U.uPb});
+    const m=new T.MeshStandardMaterial({roughness:.96,metalness:0,side:T.DoubleSide});m.onBeforeCompile=sh=>{fogPatch(sh);Object.assign(sh.uniforms,{uH:U.uH,uHO:U.uHO,uHB:U.uHB,uNB:U.uNB,uSB:U.uSB,uBO:U.uBO,uOrg:this.org,uAlb:U.uAlb,uNrm:U.uNrm,uS1:U.uS1,uS2:U.uS2,uSO:U.uSO,uNI:U.uNI,uNO:U.uNO,uCut:U.uCut,uPa:U.uPa,uPc:U.uPc,uPb:U.uPb});
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 iT;varying vec3 vWP;'+HGLSL).replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>','vec2 gp=iT.xy+position.xz*iT.z;vec3 transformed=vec3(gp.x,hgt(gp)-position.y*iT.z*.06,gp.y);').replace('#include <project_vertex>','#include <project_vertex>\nvWP=transformed;');
       let f=sh.fragmentShader;f=f.replace('#include <common>',`#include <common>
-precision highp sampler2DArray;uniform sampler2DArray uAlb,uNrm;uniform sampler2D uS1,uS2,uSO,uNI,uNO;uniform vec4 uOrg,uCut,uPb,uPa[24],uPc[24];vec3 gN;float gD;
+precision highp sampler2DArray;uniform sampler2DArray uAlb,uNrm;uniform sampler2D uS1,uS2,uSO,uNI,uNO;uniform sampler2D uNB,uSB;uniform vec2 uBO[${BANK.length}];uniform vec4 uOrg,uCut,uPb,uPa[24],uPc[24];vec3 gN;float gD;
 vec3 tx(float l,vec2 p,float s){vec3 a=texture(uAlb,vec3(p/s,l)).rgb;vec3 b=texture(uAlb,vec3(mat2(.8,.6,-.6,.8)*p/(s*5.3)+.37,l)).rgb;return mix(a,b,mix(.12,.72,smoothstep(8.,150.,gD)));}
 vec2 tnn(float l,vec2 p,float s){return texture(uNrm,vec3(p/s,l)).rg*2.-1.;}`);
       f=f.replace('#include <map_fragment>',`{vec4 k=uCut;if(k.z>k.x&&vWP.x>k.x&&vWP.z>k.y&&vWP.x<k.z&&vWP.z<k.w)discard;k=uPb;if(k.z>k.x&&vWP.x>k.x&&vWP.z>k.y&&vWP.x<k.z&&vWP.z<k.w)for(int i=0;i<24;i++){vec4 a=uPa[i],b=uPc[i];vec2 d=vWP.xz-a.xy;vec2 q=vec2(d.x*a.z-d.y*a.w,d.x*a.w+d.y*a.z);if(abs(q.x)<b.x&&abs(q.y)<b.y&&q.y<b.w&&dot(q,q)<b.z*b.z)discard;}}vec2 P=vWP.xz;vec2 q1=(P-uOrg.xy)/8192.,q0=(P-uOrg.zw)/32768.;vec2 qe=min(q1,1.-q1);float inr=smoothstep(.002,.02,min(qe.x,qe.y));gD=length(vWP-uCam);
 vec3 s1=texture2D(uS1,q1).rgb,s2=texture2D(uS2,q1).rgb,so=texture2D(uSO,q0).rgb;if(inr>.5&&s2.g>.5&&gD<1800.)discard;
 vec3 mA=texture(uAlb,vec3(P/67.,29.)).rgb,mB=texture(uAlb,vec3(P/239.+.3,29.)).rgb;float n1=mA.r,n2=mB.r;float nz=clamp((n1*.55+n2*.45-.5)*1.25+.42,0.,1.);
 float urban=smoothstep(.05,.24,textureLod(uS1,q1,5.).g+textureLod(uS1,q1,6.5).g*.5)*inr*(1.-smoothstep(.2,.5,s1.b));float road=s1.r*inr,built=s1.g*inr,forest=mix(so.r*.9,s1.b,inr),field=s2.r*inr,rock=mix(so.b,s2.b,inr),sand=so.g*(1.-inr);
+float bw=0.,bank=0.;vec2 bn=vec2(.5);for(int k=0;k<${BANK.length};k++){vec2 q=(P-uBO[k])/${BN*4}.;vec2 e=min(q,1.-q);float m=min(e.x,e.y);if(m>.01){bw=smoothstep(.01,.05,m);vec2 uv=vec2(q.x,(q.y+float(k))/${BANK.length}.);vec3 sb=texture2D(uSB,uv).rgb;bn=texture2D(uNB,vec2(q.x+.5/${BN}.,(q.y+.5/${BN}.+float(k))/${BANK.length}.)).rg;bank=bw*(1.-smoothstep(3.3,4.7,vWP.y+(n1-.5)*1.4));road=mix(road,max(road,sb.r),bw);built=mix(built,max(built,sb.g),bw);urban=max(urban,bw*sb.g*.9);sand=mix(sand,0.,bw);sand=max(sand,bank*(1.-sb.g*.6));forest=mix(forest,sb.b,bw*step(.02,sb.b));forest*=1.-max(bank,sb.g*bw);field*=1.-bank;rock*=1.-bank;}}
 {vec2 a=vWP.xz-vec2(-705.,1172.),k=vec2(-261.,-63.);float t=clamp(dot(a,k)/dot(k,k),0.,1.);float m=max(1.-smoothstep(33.,44.,length(a-k*t-vec2(0.,10.*sin(3.1416*t)))+4.*sin(P.x*.21)*sin(P.y*.17)),1.-smoothstep(16.,27.,length(vWP.xz-vec2(-697.,1138.))));built=max(built,m*.8);field*=1.-m;forest*=1.-m;}
-field=max(field,(1.-inr)*(1.-so.r)*(1.-so.g)*(1.-so.b)*step(vWP.y,34.)*smoothstep(.55,.75,n2+n1*.5));
-vec3 nI=texture2D(uNI,(P-uOrg.xy)/8192.+.5/2048.).rgb,nO=texture2D(uNO,(P-uOrg.zw)/32768.+.5/1024.).rgb;vec2 ng=mix(nO.rg,nI.rg,inr)*2.-1.;gN=normalize(vec3(ng.x,sqrt(max(.05,1.-dot(ng,ng))),ng.y));
+field=max(field,(1.-inr)*(1.-so.r)*(1.-so.g)*(1.-so.b)*(1.-min(1.,bank+(built+road)*bw))*step(vWP.y,34.)*smoothstep(.55,.75,n2+n1*.5));
+vec3 nI=texture2D(uNI,(P-uOrg.xy)/8192.+.5/2048.).rgb,nO=texture2D(uNO,(P-uOrg.zw)/32768.+.5/1024.).rgb;vec2 ng=mix(mix(nO.rg,nI.rg,inr),bn,bw)*2.-1.;gN=normalize(vec3(ng.x,sqrt(max(.05,1.-dot(ng,ng))),ng.y));
 vec3 cE=mix(tx(0.,P,3.),tx(4.,P,3.4)*vec3(.80,.78,.76),smoothstep(.50,.66,mA.b*.6+mB.b*.4)*.85)*vec3(.86,.88,.92),cG=tx(1.,P,3.),cF=tx(2.,P,4.),cR=tx(3.,P,9.);
 vec3 col=mix(cG,cE*vec3(.92,.9,.84),smoothstep(.55,.95,nz)*.65);vec2 det=tnn(1.,P,3.);
 col*=vec3(.98,.92,.86);col=mix(col,cE*mix(.80,1.0,nz),max(built*.92,urban*smoothstep(.72,.38,nz+built*-.3+(1.-urban)*.4)*.93));
@@ -38,7 +40,7 @@ vec3 cFar=mix(vec3(.085,.115,.045),vec3(.15,.155,.07),nz);col=mix(col,mix(cF,cFa
 if(urban>.3&&road<.1&&built<.3&&!(abs(vWP.x+538.)<40.&&abs(vWP.z+345.)<325.)){vec2 gp=P/vec2(11.,8.);vec2 gi=floor(gp+.18*sin(gp.yx*2.));vec2 gf=abs(fract(gp+.18*sin(gp.yx*2.))-.5);float gr=fract(sin(dot(gi,vec2(41.3,289.1)))*45758.5);if(gr>.66){float rows=.5+.5*sin(P.x*7.+gr*20.);rows=mix(rows,.5,clamp(gD/70.,0.,1.));vec3 gv=mix(cE*.62,mix(vec3(.10,.17,.045),vec3(.19,.23,.07),fract(gr*37.)),.35+.6*rows*smoothstep(.2,.5,n1));col=mix(col,gv,smoothstep(.47,.42,max(gf.x,gf.y))*urban*(1.-built*3.)*.9);}}
 if(field>.02){vec2 fp=mat2(.94,.34,-.34,.94)*P/vec2(27.,16.);fp+=.25*sin(fp.yx*1.7);vec2 fc=abs(fract(fp)-.5);float bund=smoothstep(.455,.475,max(fc.x*1.02,fc.y));float cid=fract(sin(dot(floor(fp),vec2(12.9,78.2)))*43758.5);vec3 pad=mix(tx(5.,P,5.),vec3(.16,.2,.07)*(1.+cid*.9),.45);if(cid>.72)pad=mix(pad,cE*.7,.6);col=mix(col,mix(pad,cG*.9,bund),field);}
 col=mix(col,cE*vec3(1.12,1.08,1.)*mix(.92,1.06,nz),smoothstep(.15,.6,road));if(road+built>.4)det=tnn(0.,P,3.);
-col=mix(col,tx(4.,P,3.),sand);
+vec3 sc=tx(4.,P,3.);sc*=mix(vec3(1.),mix(vec3(.88,.82,.73),vec3(.70,.64,.55),smoothstep(.35,.8,n1))*(1.-.48*(1.-smoothstep(2.0,2.55,vWP.y+(n1-.5)*.5))),bw);col=mix(col,sc,sand);
 float slope=1.-gN.y;rock=max(rock,smoothstep(.22,.42,slope)*.8);rock=smoothstep(.38,.85,rock+(nz-.5)*.7);col=mix(col,cR*vec3(.70,.67,.61),rock*(1.-built)*(1.-road));if(rock>.5)det=tnn(3.,P,9.);
 if(s2.g*inr>.4)col*=.6;
 det*=1.-smoothstep(30.,160.,gD);gN=normalize(gN+vec3(det.x,0.,det.y)*.85);
@@ -48,7 +50,7 @@ diffuseColor.rgb=col;`);
     this.mat=m;this.mesh=new T.Mesh(g,m);this.mesh.frustumCulled=false;this.mesh.receiveShadow=true;scene.add(this.mesh);this.fr=new T.Frustum();this.pm=new T.Matrix4();this.bx=new T.Box3();
     this.river(scene);this.streams(scene)}
   update(cam){let n=0;const c=cam.position,W=D.W,a=this.ta;this.pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fr.setFromProjectionMatrix(this.pm);const K=Q.level?2.3:1.7,x1=W.x0+8192,z1=W.z0+8192;
-    const rec=(x,z,s)=>{this.bx.min.set(x,-25,z);this.bx.max.set(x+s,s>2000?800:350,z+s);if(!this.fr.intersectsBox(this.bx))return;const dx=Math.max(x-c.x,0,c.x-x-s),dz=Math.max(z-c.z,0,c.z-z-s),dy=Math.max(0,c.y-120),d=Math.hypot(dx,dz,dy);const ov=x<x1&&z<z1&&x+s>W.x0&&z+s>W.z0;
+    const rec=(x,z,s)=>{this.bx.min.set(x,-25,z);this.bx.max.set(x+s,s>2000?800:350,z+s);if(!this.fr.intersectsBox(this.bx))return;const dx=Math.max(x-c.x,0,c.x-x-s),dz=Math.max(z-c.z,0,c.z-z-s),dy=Math.max(0,c.y-120),d=Math.hypot(dx,dz,dy);const ov=x<x1&&z<z1&&x+s>W.x0&&z+s>W.z0||BANK.some(b=>x<b[1]+1024&&z<b[2]+1024&&x+s>b[1]&&z+s>b[2]);
       if(s>(ov?128:1024)&&d<s*K){const h=s/2;rec(x,z,h);rec(x+h,z,h);rec(x,z+h,h);rec(x+h,z+h,h);return}if(n<this.cap){a[n*3]=x;a[n*3+1]=z;a[n*3+2]=s;n++}};
     rec(W.ox,W.oz,32768);this.g.instanceCount=n;this.A.needsUpdate=true;this.tiles=n}
   waterMat(o={}){const m=new T.MeshStandardMaterial({color:o.c||0x24373a,roughness:.09,metalness:0,envMapIntensity:1.25,transparent:!!o.a,opacity:o.a||1,depthWrite:!o.a});m.onBeforeCompile=sh=>{fogPatch(sh);sh.uniforms.uAlb=U.uAlb;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
@@ -56,7 +58,7 @@ diffuseColor.rgb=col;`);
 vec3 haze(`)
       .replace('#include <normal_fragment_maps>',`vec2 wp=vWP.xz/${((o.s||14)/3).toFixed(2)};float wd=length(vWP-uCam),we=.05+wd*.0035;float h0=wh(wp);vec2 wn=vec2(wh(wp+vec2(we,0.))-h0,wh(wp+vec2(0.,we))-h0)/we*${(o.a?.075:.10)};wn*=1.-smoothstep(120.,1500.,wd)*.8;vec3 wN=normalize(vec3(-wn.x,1.,-wn.y));normal=normalize((viewMatrix*vec4(wN,0.)).xyz);`)
       .replace('#include <opaque_fragment>',`float fr=pow(1.-clamp(dot(normalize(uCam-vWP),wN),0.,1.),5.);diffuseColor.a=mix(diffuseColor.a,1.,clamp(fr*1.3+.05,0.,1.));\n#include <opaque_fragment>`)};m.customProgramCacheKey=()=>'wat'+JSON.stringify(o);return m}
-  river(scene){const m=new T.Mesh(new T.PlaneGeometry(32700,32700).rotateX(-PI/2),this.waterMat({s:22}));m.position.set(D.W.ox+16384,1.9,D.W.oz+16384);m.receiveShadow=false;scene.add(m);this.riv=m}
+  river(scene){const m=new T.Mesh(new T.PlaneGeometry(32700,32700,110,110).rotateX(-PI/2),this.waterMat({s:22}));m.position.set(D.W.ox+16384,1.9,D.W.oz+16384);m.receiveShadow=false;scene.add(m);this.riv=m}
   streams(scene){
     // vertical index for collisions/feet: list of segments
     this.seg=[];D.W.streams.forEach((s,si)=>{for(let i=0;i<s.p.length/2-1;i++)this.seg.push([s.p[i*2],s.p[i*2+1],s.p[i*2+2],s.p[i*2+3],s.w[i]/2,s.w[i+1]/2,s.g[i],s.g[i+1],s.dd?Math.min(s.dd[i],s.dd[i+1]):s.d,si])});this.sg=new Map();this.seg.forEach((s,i)=>{const r=Math.max(s[4],s[5])+6;for(let x=Math.floor((Math.min(s[0],s[2])-r)/32);x<=Math.floor((Math.max(s[0],s[2])+r)/32);x++)for(let z=Math.floor((Math.min(s[1],s[3])-r)/32);z<=Math.floor((Math.max(s[1],s[3])+r)/32);z++){const k=x*8192+z;(this.sg.get(k)||this.sg.set(k,[]).get(k)).push(s)}})
@@ -79,7 +81,7 @@ vec3 haze(`)
   joins(x,z,si,m){const L_=this.sg.get(Math.floor(x/32)*8192+Math.floor(z/32));if(!L_)return null;let r=null;for(const s of L_){if(s[9]===si)continue;const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-lerp(s[4],s[5],t);if(d<m&&(!r||s[8]>r.d))r={g:lerp(s[6],s[7],t),d:s[8],e:d}}return r}
   // ground level including stream channels
   ground(x,z){const L_=this.sg.get(Math.floor(x/32)*8192+Math.floor(z/32));let h=terrainH(x,z);if(L_){let bd=1e9,bs=null,bt=0;for(const s of L_){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-lerp(s[4],s[5],t);if(d<bd){bd=d;bs=s;bt=t}}if(bs&&bd<5){const g=lerp(bs[6],bs[7],bt);if(bd<-.12){if(bs[9]===0){const w=lerp(bs[4],bs[5],bt);return g+bedY((bd+w)/w,bar(x,z>mid(x).z?1:-1))}return g-bs[8]-.15}if(bd<2.4)return Math.max(g,lerp(g,h,clamp(bd/2.4,0,1)*.6));}}return h}
-  wet(x,z){return(this.sg.get(Math.floor(x/32)*8192+Math.floor(z/32))||[]).some(s=>{if(!D.W.streams[s[9]].dd)return false;const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<lerp(s[4],s[5],t)+.5})} // in a rebuilt stream: nothing grows there
+  wet(x,z){if(z>1900&&terrainH(x,z)<(bankAt(x,z)?4.1:2.6))return true;return(this.sg.get(Math.floor(x/32)*8192+Math.floor(z/32))||[]).some(s=>{if(!D.W.streams[s[9]].dd)return false;const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<lerp(s[4],s[5],t)+.5})} // in a rebuilt stream: nothing grows there
   water(x,z){const L_=this.sg.get(Math.floor(x/32)*8192+Math.floor(z/32));if(!L_)return null;for(const s of L_){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t);if(d<lerp(s[4],s[5],t)+25)return d}return null}
 }
 // ================= sky, sun and hours

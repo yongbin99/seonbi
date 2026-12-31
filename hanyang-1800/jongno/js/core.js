@@ -5,7 +5,7 @@ import {pic} from './edition.js';
 import {fill} from './fields.js';
 export const U={ // uniforms shared by every material
   uTime:{value:0},uSunDir:{value:new T.Vector3(.4,.7,.5).normalize()},uFogA:{value:new T.Color(.66,.74,.84)},uFogB:{value:new T.Color(1,.86,.66)},uFogD:{value:1/9000},
-  uAlb:{value:null},uNrm:{value:null},uArt:{value:null},uGlow:{value:0},uH:{value:null},uHO:{value:null},uS1:{value:null},uS2:{value:null},uSO:{value:null},uCam:{value:new T.Vector3()},uCut:{value:new T.Vector4()}};
+  uAlb:{value:null},uNrm:{value:null},uArt:{value:null},uGlow:{value:0},uH:{value:null},uHO:{value:null},uHB:{value:null},uNB:{value:null},uSB:{value:null},uBO:{value:null},uS1:{value:null},uS2:{value:null},uSO:{value:null},uCam:{value:new T.Vector3()},uCut:{value:new T.Vector4()}};
 export const L={earth:0,grass:1,forest:2,rock:3,sand:4,field:5,tile:6,thatch:7,wood:8,plank:9,plaster:10,mud:11,granite:12,rubble:13,bigstone:14,oldstone:15,door:16,door2:17,doorP:18,dan:19,dan2:20,ondol:21,hanji:22,brick:23,redbrick:24,cloth:25,mat:26,smooth:27,bark:28,pine:29,leaf:30,paint:31,art:40,glow:41};
 // metres covered by one repeat (0 = unit uv)
 export const SC=[3,3,4,9,3,5,2.4,2,1.4,1.8,3,3,2.6,2.4,4,4,0,0,0,0,1.2,2,2,2.2,2,1,1,1,1.4,0,0,1.4];
@@ -25,25 +25,35 @@ function layers(bm,srgb){const S=bm.width>>3,c=new OffscreenCanvas(S,S),x=c.getC
   for(let i=0;i<32;i++){x.drawImage(bm,(i%8)*S,(i>>3)*S,S,S,0,0,S,S);o.set(x.getImageData(0,0,S,S).data,i*S*S*4)}
   const t=new T.DataArrayTexture(o,S,S,32);t.format=T.RGBAFormat;t.type=T.UnsignedByteType;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t}
 function tex(bm,srgb,mip=true,dig){const c=new OffscreenCanvas(bm.width,bm.height),x=c.getContext('2d');x.drawImage(bm,0,0);dig?.(x);const t=new T.Texture(c);t.flipY=false;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.minFilter=mip?T.LinearMipmapLinearFilter:T.LinearFilter;t.generateMipmaps=mip;t.anisotropy=8;t.needsUpdate=true;return t}
-function ftex(a,n){const t=new T.DataTexture(a,n,n,T.RedFormat,T.FloatType);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t}
+function ftex(a,n,m=n){const t=new T.DataTexture(a,n,m,T.RedFormat,T.FloatType);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t}
 export async function load(step,pre){
-  const hi_=Q.level?'_1k':'';let n=0;const N=11,s=p=>p.then(v=>{step(++n/N);return v});
+  const hi_=Q.level?'_1k':'';let n=0;const N=12,s=p=>p.then(v=>{step(++n/N);return v});
   const J=u=>fetch(u).then(r=>r.json());
-  const [w,h,a,hi,oh,os,s1,s2,al,nr,ar]=await Promise.all([s(J('data/world.json')),s(J('data/houses.json')),s(J('data/art.json')),s(img('data/height.png')),s(img('data/outer_h.png')),s(img('data/outer_s.png')),s(img('data/splat1.jpg')),s(img('data/splat2.jpg')),s(img(`tex/albedo${hi_}.jpg`)),s(img(`tex/normal${hi_}.jpg`)),s(img('tex/art.jpg'))]);
-  Object.assign(D,{W:w,houses:h,art:a,H:heights(hi),O:heights(oh)});
+  const [w,h,a,hi,oh,os,s1,s2,al,nr,ar,bk]=await Promise.all([s(J('data/world.json')),s(J('data/houses.json')),s(J('data/art.json')),s(img('data/height.png')),s(img('data/outer_h.png')),s(img('data/outer_s.png')),s(img('data/splat1.jpg')),s(img('data/splat2.jpg')),s(img(`tex/albedo${hi_}.jpg`)),s(img(`tex/normal${hi_}.jpg`)),s(img('tex/art.jpg')),s(img('data/bank.png'))]);
+  Object.assign(D,{W:w,houses:h,art:a,H:heights(hi),O:heights(oh),B:fine(heights(bk))});
   const p1=pixels(s1),n1=s1.width;D.sN=n1;D.forest=new Uint8Array(n1*n1);D.road=new Uint8Array(n1*n1);D.built=new Uint8Array(n1*n1);D.chan=new Uint8Array(n1*n1);D.field=new Uint8Array(n1*n1);const p2=pixels(s2);for(let i=0;i<n1*n1;i++){D.forest[i]=p1[i*4+2];D.road[i]=p1[i*4];D.built[i]=p1[i*4+1];D.field[i]=p2[i*4];D.chan[i]=p2[i*4+1]}
   pre?.();if(D.dig){const m=new OffscreenCanvas(n1/4,n1/4),x=m.getContext('2d',{willReadFrequently:true}),[a,b]=[-900,-1560].map((v,i)=>Math.floor((v-(i?w.z0:w.x0))/2));x.translate(-a,-b);D.dig(x);const q=x.getImageData(0,0,512,512).data;for(let j=0;j<512;j++)for(let i=0;i<512;i++)if(q[(j*512+i)*4+1])D.chan[(j+b)*n1+i+a]=Math.max(D.chan[(j+b)*n1+i+a],q[(j*512+i)*4+1]);
     for(const g of D.digs||[]){const A=Math.floor((g[0]-w.x0)/2),B=Math.floor((g[1]-w.z0)/2);x.setTransform(1,0,0,1,0,0);x.drawImage(s2,-A,-B);x.translate(-A,-B);D.dig(x);const p=x.getImageData(0,0,512,512).data;for(let j=0;j<512;j++)for(let i=0;i<512;i++)D.chan[(j+B)*n1+i+A]=p[(j*512+i)*4+1]}}U.uNI={value:normals(D.H,2048,4)};U.uNO={value:normals(D.O,1024,32)}
+  U.uHB.value=ftex(D.B,BN,BN*BANK.length);U.uNB.value=bnorm(D.B);{const c=new OffscreenCanvas(BN*2,BN*2*BANK.length),x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);BANK.forEach(([k,a,b],i)=>{x.save();x.beginPath();x.rect(0,i*BN*2,BN*2,BN*2);x.clip();x.translate(-a/2,i*BN*2-b/2);x.scale(.5,.5);D.shore?.(x,k);x.restore()});const t=new T.Texture(c);t.flipY=false;t.minFilter=t.magFilter=T.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;U.uSB.value=t}U.uBO.value=BANK.map(b=>new T.Vector2(b[1],b[2]));
   U.uH.value=ftex(D.H,2048);U.uHO.value=ftex(D.O,1024);U.uS1.value=tex(s1,false,true,D.sweep);U.uS2.value=tex(s2,false,true,D.dig);U.uSO.value=tex(os,false);
   U.uAlb.value=layers(al,true);U.uNrm.value=layers(nr,false);U.uArt.value=tex(ar,true);
 }
+// squares of finer ground on the river bank (tools/geo3.py): name, north-west corner; 256 cells of 4 m, one under the other
+export const BN=256,BANK=[['m',-4040,3010],['y',-3400,4060],['s',-4960,2230],['b',420,4980],['d',2560,2900]];
+function fine(a){const n=128,o=new Float32Array(BN*BN*BANK.length);for(let q=0;q<BANK.length;q++)for(let j=0;j<BN;j++)for(let i=0;i<BN;i++){const u=Math.min(i/2,n-1.001),v=Math.min(j/2,n-1.001),x=u|0,y=v|0,f=u-x,g=v-y,k=(q*n+y)*n+x;o[(q*BN+j)*BN+i]=(a[k]*(1-f)+a[k+1]*f)*(1-g)+(a[k+n]*(1-f)+a[k+n+1]*f)*g}return o}
+function bnorm(a){const o=new Uint8Array(a.length*4);for(let q=0;q<BANK.length;q++)for(let j=0;j<BN;j++)for(let i=0;i<BN;i++){const h=(u,v)=>a[(q*BN+clamp(v,0,BN-1))*BN+clamp(u,0,BN-1)],x=(h(i+1,j)-h(i-1,j))/8,z=(h(i,j+1)-h(i,j-1))/8,l=1/Math.hypot(x,1,z),k=((q*BN+j)*BN+i)*4;o[k]=(-x*l*.5+.5)*255;o[k+1]=(-z*l*.5+.5)*255;o[k+3]=255}const t=new T.DataTexture(o,BN,BN*BANK.length,T.RGBAFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t}
+export function bankAt(x,z){for(let q=0;q<BANK.length;q++){const u=(x-BANK[q][1])/4,v=(z-BANK[q][2])/4,e=Math.min(u,v,BN-1-u,BN-1-v);if(e>2)return{q,u,v,t:clamp((e-2)/8,0,1)}}return null}
 function normals(a,n,s){const o=new Uint8Array(n*n*4);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,x=(a[j*n+Math.min(n-1,i+1)]-a[j*n+Math.max(0,i-1)])/(2*s),z=(a[Math.min(n-1,j+1)*n+i]-a[Math.max(0,j-1)*n+i])/(2*s),l=1/Math.hypot(x,1,z);o[k*4]=(-x*l*.5+.5)*255;o[k*4+1]=(-z*l*.5+.5)*255;o[k*4+3]=255}
   const t=new T.DataTexture(o,n,n,T.RGBAFormat);t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t}
 // level a rotated rectangle of ground (w x d) at height y, easing out over m metres
-export function pad(x,z,w,d,r,y,m=10){const W=D.W,c=Math.cos(r),s=Math.sin(r),R=Math.hypot(w,d)/2+m,i0=Math.floor((x-R-W.x0)/4),i1=Math.ceil((x+R-W.x0)/4),j0=Math.floor((z-R-W.z0)/4),j1=Math.ceil((z+R-W.z0)/4);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=W.x0+i*4-x,dz=W.z0+j*4-z,a=dx*c-dz*s,b=dx*s+dz*c,lx=Math.abs(a)-w/2-2,lz=Math.abs(b)-d/2-2,q=Math.hypot(Math.max(0,lx),Math.max(0,lz));if(q>=m)continue;const k=j*2048+i;D.H[k]=lerp(typeof y==='function'?y(a,b):y,D.H[k],sst(0,m,q))}
+export function pad(x,z,w,d,r,y,m=10){const W=D.W,c=Math.cos(r),s=Math.sin(r),R=Math.hypot(w,d)/2+m;
+  for(let q=0;q<BANK.length;q++){const[,X,Z]=BANK[q];if(x+R<X||z+R<Z||x-R>X+1020||z-R>Z+1020)continue;for(let j=Math.max(0,Math.floor((z-R-Z)/4));j<=Math.min(BN-1,Math.ceil((z+R-Z)/4));j++)for(let i=Math.max(0,Math.floor((x-R-X)/4));i<=Math.min(BN-1,Math.ceil((x+R-X)/4));i++){const dx=X+i*4-x,dz=Z+j*4-z,a=dx*c-dz*s,b=dx*s+dz*c,g=Math.hypot(Math.max(0,Math.abs(a)-w/2-2),Math.max(0,Math.abs(b)-d/2-2));if(g>=m)continue;const k=(q*BN+j)*BN+i;D.B[k]=lerp(typeof y==='function'?y(a,b):y,D.B[k],sst(0,m,g))}}
+  const i0=Math.floor((x-R-W.x0)/4),i1=Math.ceil((x+R-W.x0)/4),j0=Math.floor((z-R-W.z0)/4),j1=Math.ceil((z+R-W.z0)/4);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=W.x0+i*4-x,dz=W.z0+j*4-z,a=dx*c-dz*s,b=dx*s+dz*c,lx=Math.abs(a)-w/2-2,lz=Math.abs(b)-d/2-2,q=Math.hypot(Math.max(0,lx),Math.max(0,lz));if(q>=m)continue;const k=j*2048+i;D.H[k]=lerp(typeof y==='function'?y(a,b):y,D.H[k],sst(0,m,q))}
   const n=D.sN;for(let j=Math.floor((z-R-W.z0)/2);j<(z+R-W.z0)/2;j++)for(let i=Math.floor((x-R-W.x0)/2);i<(x+R-W.x0)/2;i++){const dx=W.x0+i*2-x,dz=W.z0+j*2-z;if(Math.abs(dx*c-dz*s)<w/2+1&&Math.abs(dx*s+dz*c)<d/2+1){const k=j*n+i;if(k>=0&&k<n*n){D.forest[k]=0;D.built[k]=200}}}}
 const bil=(a,n,u,v)=>{u=clamp(u,0,n-1.001);v=clamp(v,0,n-1.001);const i=u|0,j=v|0,f=u-i,g=v-j,k=j*n+i;return(a[k]*(1-f)+a[k+1]*f)*(1-g)+(a[k+n]*(1-f)+a[k+n+1]*f)*g};
-export function terrainH(x,z){ // bilinear, matches the GPU mesh closely
+const bankH=b=>{const u=Math.min(b.u,BN-1.001),v=Math.min(b.v,BN-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=(b.q*BN+j)*BN+i,a=D.B;return(a[k]*(1-f)+a[k+1]*f)*(1-g)+(a[k+BN]*(1-f)+a[k+BN+1]*f)*g};
+export function terrainH(x,z){const b=D.B&&bankAt(x,z);if(!b)return baseH(x,z);const h=bankH(b);return b.t>=1?h:lerp(baseH(x,z),h,b.t)}
+function baseH(x,z){ // bilinear, matches the GPU mesh closely
   const W=D.W,u=(x-W.x0)/4,v=(z-W.z0)/4,e=clamp(Math.min(u,v,2047-u,2047-v)/45,0,1);
   const hi=e>0?bil(D.H,2048,u,v):0;if(e>=1)return hi;return lerp(bil(D.O,1024,(x-W.ox)/32,(z-W.oz)/32),hi,e)}
 export function splat(arr,x,z){const W=D.W,i=((x-W.x0)/2)|0,j=((z-W.z0)/2)|0,n=D.sN;return i<0||j<0||i>=n||j>=n?0:arr[j*n+i]/255}

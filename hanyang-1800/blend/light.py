@@ -80,7 +80,7 @@ def main():
     if 'row' in occ:e_=4.9 if 'shop_s' in parts[0] else 6.8;bx=[];bx+=[(e_,0,-2.7,20,3.6,2.7),(e_+.2,2.9,-3.8,20,3.2,3.8)] if occ in('row','rowR') else [];bx+=[(-20,0,-2.7,-e_,3.6,2.7),(-20,2.9,-3.8,-e_-.2,3.2,3.8)] if occ in('row','rowL') else [];bp,bt=boxes(bx+[(-20,0,27,20,4.2,33)]);P.append(bp);N.append(np.tile([0,1.,0],(len(bp),1)));T.append(bt+k);A.append(np.tile([.10,.075,.05],(len(bp),1)));Y.append(np.zeros(len(bp),bool));k+=len(bp)
     P,N,T,A,Y=[np.concatenate(q) for q in(P,N,T,A,Y)];lam=np.concatenate(lam);N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
     f=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);b=(f*N[T].sum(1)).sum(1)<0;T[b]=T[b][:,::-1]
-    c=P[T].mean(1);cn=np.bincount(T.ravel(),minlength=len(P));m=np.stack([np.bincount(T.ravel(),np.repeat(c[:,j],3),len(P)) for j in range(3)],1)/np.maximum(cn,1)[:,None];v=m-P;l=np.linalg.norm(v,axis=1,keepdims=True);O=P+v*np.minimum(.12,.02/np.maximum(l,1e-6))+N*.004
+    c=P[T].mean(1);cn=np.bincount(T.ravel(),minlength=len(P));m=np.stack([np.bincount(T.ravel(),np.repeat(c[:,j],3),len(P)) for j in range(3)],1)/np.maximum(cn,1)[:,None];v=m-P;v-=np.minimum((v*N).sum(1),0)[:,None]*N;l=np.linalg.norm(v,axis=1,keepdims=True);O=P+v*np.minimum(.12,.02/np.maximum(l,1e-6))+N*.004
     if Y.any(): # paper: light passes through to the other face
         from scipy.spatial import cKDTree
         yi=np.nonzero(Y)[0];tr=cKDTree(P[yi]);dd,jj=tr.query(P[yi],k=6,distance_upper_bound=.004);pair=np.full(len(P),-1)
