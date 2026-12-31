@@ -31,6 +31,29 @@ def move(x,z): # new place and turn, or None where nothing changes, False where 
     A,B,q=(O,N,a) if a[2]<=b[2] else (N,O,b)
     if A is N and abs(q[1])<9.:return False
     X=B.at(q[0],q[1]);Y=A.at(q[0],q[1]);return X[0],X[1],X[2]-Y[2]
+_L=None
+def lift(q): # the ground that was levelled after the streets had been filled (lift.npz): what stands on it goes up or down with it
+    global _L
+    if _L is None:
+        z=np.load(HERE+'/lift.npz') if os.path.exists(HERE+'/lift.npz') else None;_L=np.zeros((4097,4097),np.float32)
+        if z is not None:_L.ravel()[z['i']]=z['h']/100.
+    def at(x,z):
+        x=(np.asarray(x,float)+3655)/2;z=(np.asarray(z,float)+4651)/2;i=np.clip(x.astype(int),0,4095);j=np.clip(z.astype(int),0,4095);f=np.clip(x-i,0,1);g=np.clip(z-j,0,1);a,b,c,d=_L[j,i],_L[j,i+1],_L[j+1,i],_L[j+1,i+1]
+        return (a*(1-f)+b*f)*(1-g)+(c*(1-f)+d*f)*g,((b-a)*(1-g)+(d-c)*g)/2,((c-a)*(1-f)+(d-b)*f)/2
+    for k in('things','people'):
+        l=q.get(k,())
+        if not l:continue
+        h,a,b=at([e[1] for e in l],[e[3] for e in l])
+        for i in np.where(np.abs(h)+np.abs(a)+np.abs(b)>.004)[0]:
+            e=l[i]
+            if on(e[1],e[3]):continue
+            e=[*e[:2],round(e[2]+float(h[i]),3),*e[3:]]
+            if k=='things':e[5]=round(e[5]+float(a[i]),4);e[6]=round(e[6]+float(b[i]),4)
+            l[i]=e
+    for w in q.get('ways',()):
+        p=np.array(w['p'],float);h=at(p[:,0],p[:,2])[0]
+        if (np.abs(h)>.004).any():h[[on(x,z) for x,_,z in p]]=0;p[:,1]+=h;w['p']=p.round(3).tolist()
+    return q
 def apply(q):
     init();n=[0,0,0]
     for k in('things','people'):
@@ -43,17 +66,26 @@ def apply(q):
         q[k]=R
     bad=set()
     for i,w in enumerate(q.get('ways',())):
-        P=[];hit=0
-        for x,y,z in w['p']:
-            m=move(x,z)
-            if m is False:hit=2;break
-            if m:hit=max(hit,1);P.append([m[0],ground(m[0],m[1])+min(max(y-raw(x,z),0),.4),m[1]])
-            else:P.append([x,y,z])
-        if not hit:continue
-        if hit==2:bad.add(i);continue
-        a=np.array(P);g=np.hypot(*np.diff(a[:,[0,2]],axis=0,append=a[:1][:,[0,2]]).T)
-        if g.max()>2.2:bad.add(i);continue
-        n[2]+=1;w['p']=a.round(3).tolist();w['l']=round(float(g.sum()),3)
+        p=np.array(w['p'],float);m=len(p);M=[move(x,z) for x,_,z in p]
+        if not any(v is not None for v in M):continue
+        ok=np.array([v is not False for v in M]);a=np.array([[v[0],ground(v[0],v[1])+min(max(y-raw(x,z),0),.4),v[1]] if v else [x,y,z] for v,(x,y,z) in zip(M,p)])
+        k=np.where(ok)[0]
+        if len(k)<m: # a few steps where the old road meets the new one, or beside the bridge: straight across
+            t=np.r_[k-m,k,k+m];a=np.stack([np.interp(np.arange(m),t,np.tile(a[k,c],3)) for c in range(3)],1)
+            for _ in range(6):
+                r=(np.roll(a,1,0)+2*a+np.roll(a,-1,0))/4;j=np.unique(np.concatenate([np.where(~ok)[0]+d for d in range(-4,5)])%m);a[j]=r[j]
+        g=np.hypot(*np.diff(a[:,[0,2]],axis=0,append=a[:1][:,[0,2]]).T)
+        if g.max()>2.2: # a lane that crosses the strip from side to side: houses stand elsewhere there now, so those who walk on it turn round before
+            import walks;k=np.array([v is not None for v in M]);v,at=walks.short(w,(),cut=np.any([np.roll(k,d) for d in range(-12,13)],0))
+            if v is None:bad.add(i);continue
+            q['ways'][i]=v;q['movers']=[e if e[1]!=i else [*e[:2],s,*e[3:]] for e in q['movers'] for s in(at(e[2]) if e[1]==i else 0,) if s is not None];continue
+        n[2]+=1;u=np.r_[0,np.cumsum(g)];c=np.r_[a,a[:1]];t=np.arange(m)*u[-1]/m;w['p']=np.stack([np.interp(t,u,c[:,c_]) for c_ in range(3)],1).round(3).tolist();old=w['l'];w['l']=round(float(u[-1]),3) # even steps again
+        for e in q.get('movers',()):
+            if e[1]==i:e[2]=round(float(np.interp(e[2]/old*m,np.arange(m+1),u)),2)
     if bad:q['movers']=[m for m in q['movers'] if m[1] not in bad]
     for k in('gone',):q[k]=[(lambda m:[g[0],g[1]] if not m else [m[0],m[1]])(move(*g[:2])) for g in q.get(k,())]
-    print('road moved: %d things and people, %d left out, %d ways, %d ways left out'%(*n,len(bad)));return q
+    print('road moved: %d things and people, %d left out, %d ways, %d ways left out'%(*n,len(bad)));return lift(q)
+if __name__=='__main__': # python3 unreal/moved.py OLD_terr.npz: adds what the ground has changed since that one (kept from $HANYANG_WORK/cy before city.sh) to lift.npz
+    import sys;d=np.load(os.environ.get('HANYANG_WORK','work')+'/cy/terr.npz')['T']-np.load(sys.argv[1])['T'];f=HERE+'/lift.npz'
+    if os.path.exists(f):z=np.load(f);d.ravel()[z['i']]+=z['h']/100.
+    i=np.where(np.abs(d.ravel())>.015)[0];np.savez_compressed(f,i=i.astype(np.int32),h=np.round(d.ravel()[i]*100).astype(np.int16));print('levelled',len(i),'points,',os.path.getsize(f),'bytes')

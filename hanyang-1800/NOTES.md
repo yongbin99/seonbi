@@ -167,6 +167,7 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - `D.turf` covers the training ground with short grass, except the shooting line, the riders' track and the fields.
 - `jongno/js/dna.js`: the class, trees, people; `herd` = horses on the riders' track (drawn by js/str.js, as for the royal stables). Tour stops carry `i:1`; `c.se(plot,a,b,h,ta,tb,ty)`.
 - Check: `check/wse.js`.
+- Unreal: `unreal/city.js now` hands over streams, roads and plots as they are after all areas have changed them, `splat1` and `splat2` the painted ground; `unreal/land.py` uses these, not the first map in `world.json`. In `gard.npy` 4 means trodden grass (`onGrass`). New ground levels need a new `unreal/lift.npz`, see `unreal/README.md`.
 
 ## The offices between the palaces
 - Models `blend/gwana.py` (prefix `O_`): `run/mkv.sh kinds...`, `run/ltv.sh [kinds...]`, then `python3 blend/export.py gwa` and `python3 blend/pack.py gwa`. Pictures and name boards: `blend/art16.py` (draws into free room of `h_art.jpg`; run it once only).

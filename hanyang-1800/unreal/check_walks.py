@@ -14,7 +14,7 @@ for t in np.linspace(0,1900,16 if ALL else 40):
 print('gap between walkers: smallest %.2f m'%min(worst),sorted(far)[:4]);s=np.concatenate(st);print('gap to those who stand: smallest %.2f m, below 0: %.2f %%'%(s.min(),(s<0).mean()*100))
 for i,w in enumerate(W[:999 if FAIR else 4]):
     p=w['p'];d=np.roll(p,-1,0)-p;h=np.unwrap(np.arctan2(d[:,0],d[:,2]));g=np.abs(d[:,1])/np.hypot(d[:,0],d[:,2]);b=np.abs(np.diff(h));st_=g.max()*100;b=b*.5/(w['l']/len(p));ALL and st_<22 and np.degrees(b.max())<50 or print('way %d: %.0f m, %.2f m/s, steepest %.0f %%, sharpest %.0f degrees in half a metre (%d places over 25)'%(i,w['l'],w['v'],g.max()*100,np.degrees(b.max()),int((np.degrees(b)>25).sum())),'at',p[int(b.argmax())].round(0).tolist())
-O=[(o[1],o[3],o[4],*plan.foot(o[0][2:] if o[0][:2]=='M_' else o[0]),o[0]) for o in P['things'] if o[0][:4] in('M_d_','M_s_') or o[0][:3]=='M_x' and o[0] not in('M_x_plank','M_x_slab','M_x_brg')];B=[];H=np.concatenate([w['p'] for w in W[:999 if FAIR else 4]]);TH=cKDTree(H[:,[0,2]])
+O=[(o[1],o[3],o[4],*plan.foot(o[0][2:] if o[0][:2]=='M_' else o[0]),o[0]) for o in P['things'] if o[0][:4] in('M_d_','M_s_') or o[0][:3]=='M_x' and o[0] not in('M_x_plank','M_x_slab','M_x_brg')];B=[];USED={m[1] for m in P['movers']};H=np.concatenate([w['p'] for i,w in enumerate(W[:999 if FAIR else 4]) if i in USED]);TH=cKDTree(H[:,[0,2]])
 for x,z,r,x0,x1,z0,z1,k in O:
     for q in(H[TH.query_ball_point((x,z),5)],):
         if len(q):

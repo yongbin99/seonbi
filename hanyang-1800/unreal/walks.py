@@ -54,25 +54,67 @@ def rats(Gd,rg,n): # short dashes along the kerb of the ditch and back
     return O
 def place_at(W,s,o=0.): # where a way is after s metres, o metres to its left, and the way it points
     n=len(W['p']);u=(s%W['l'])/W['l']*n;i=int(u)%n;f=u-int(u);p=W['p'][i]*(1-f)+W['p'][(i+1)%n]*f;b=W['p'][(i+2)%n]-W['p'][i-1];l=math.hypot(b[0],b[2]);return np.array([p[0]+b[2]/l*o,p[1],p[2]-b[0]/l*o]),math.atan2(b[0],b[2])
-def inside(P,x,z,e=.4): # is this inside one of the plots of yards.json?
-    for X,Z,r,a0,b0,a1,b1 in P:
-        c,s=math.cos(r),math.sin(r);a=(x-X)*c-(z-Z)*s;b=(x-X)*s+(z-Z)*c
+def edge(p,x,z): # how far a point lies outside the closed line p; negative within
+    d=1e9;c=False
+    for (a,b),(u,v) in zip(p,p[1:]+p[:1]):
+        k,l=u-a,v-b;t=min(max(((x-a)*k+(z-b)*l)/(k*k+l*l),0),1);d=min(d,math.hypot(x-a-k*t,z-b-l*t))
+        if (b>z)!=(v>z) and x<k*(z-b)/l+a:c=not c
+    return -d if c else d
+_BB={}
+def inside(P,x,z,e=.4): # is this inside one of the plots of yards.json: a place, a turn and four edges, or a list of corners?
+    for q in P:
+        if isinstance(q[0],list):
+            b=_BB.get(id(q)) or _BB.setdefault(id(q),(min(v[0] for v in q),max(v[0] for v in q),min(v[1] for v in q),max(v[1] for v in q)))
+            if b[0]-e<x<b[1]+e and b[2]-e<z<b[3]+e and edge(q,x,z)<e:return True
+            continue
+        X,Z,r,a0,b0,a1,b1=q;c,s=math.cos(r),math.sin(r);a=(x-X)*c-(z-Z)*s;b=(x-X)*s+(z-Z)*c
         if a0-e<a<a1+e and b0-e<b<b1+e:return True
     return False
-def short(w,P,e=1.): # a way without the stretch that cuts into a plot, and where what walks on it is now
-    p=np.array(w['p']);n=len(p);k=[i for i in range(n) if inside(P,p[i][0],p[i][2],e)]
-    if not k:return w,lambda s:s
-    a,b=k[0]-3,k[-1]+4;assert 0<a and b<n and b-a<n/3 and np.hypot(*(p[a]-p[b])[[0,2]])<4,(a,b,n);u=w['l']/n;q=p[a]+(p[b]-p[a])*np.linspace(0,1,2+int(np.hypot(*(p[a]-p[b])[[0,2]])/u))[1:-1,None];r=np.r_[p[:a+1],q,p[b:]]
-    for _ in range(8):q=r.copy();q[a-3:a+7]=(r[a-4:a+6]+2*r[a-3:a+7]+r[a-2:a+8])/4;r=q # a round turn
-    l=np.r_[0,np.cumsum(np.hypot(*np.diff(np.r_[r,r[:1]][:,[0,2]],axis=0).T))];m=len(r);t=np.arange(m)*l[-1]/m;c=np.r_[r,r[:1]];r=np.stack([np.interp(t,l,c[:,i]) for i in range(3)],1).round(3)
-    return dict(w,l=round(float(l[-1]),3),p=r.tolist()),lambda s:s if s<a*u else (s-(b-a)*u if s>b*u else a*u*(s-a*u)/((b-a)*u)*.2+a*u*.8)
+def short(w,P,R=(),O=(),e=1.,cut=None): # a way without the stretch that cuts into a plot or lies in a brook (R) away from its bridges (O), and where what walks on it is now: None for those who walked in the part that is gone
+    p=np.array(w['p']);n=len(p);k=np.array([inside(P,x,z,e) for x,_,z in p]) if cut is None else cut
+    if len(O):k|=wet(R,[(0,*q) for q in p])&(np.hypot(p[:,None,0]-np.array(O)[None,:,0],p[:,None,2]-np.array(O)[None,:,1]).min(1)>8)
+    if not k.any():return w,lambda s:s
+    u=w['l']/n;gap=lambda i,j:np.hypot(*(p[i%n]-p[j%n])[[0,2]]);best=None;off=np.where(np.diff(np.r_[k[-1],k].astype(int))==-1)[0] # where the way comes out again
+    runs=[];cut=lambda i:next(j for j in range(1,n+1) if k[(i+j)%n]) # free stretches: start and length
+    for i in off:runs.append((int(i),cut(int(i))))
+    for i,m in runs: # one free stretch, there and back on the same side
+        if m>40 and gap(i+3,i+m-4)<4 and (best is None or m>best[1]):best=([(i+3,m-6)],m)
+    for a,(i,m) in enumerate(runs): # two stretches on both sides of a plot that is touched only by the way out or only by the way back
+        for j,l in runs[a+1:]:
+            if m+l>40 and gap(i+m-4,j+3)<4 and gap(j+l-4,i+3)<4 and (best is None or m+l>best[1]):best=([(i+3,m-6),(j+3,l-6)],m+l)
+    if best is None:return None,lambda s:None
+    R=[];old=[]
+    for h,(i,m) in enumerate(best[0]):
+        t=[(i+j)%n for j in range(m)];R.append(p[t]);old.append((i,m));q=best[0][(h+1)%len(best[0])][0];c=p[(i+m-1)%n];d=p[q%n];R.append(c+(d-c)*np.linspace(0,1,2+int(np.hypot(*(d-c)[[0,2]])/u))[1:-1,None])
+    r=np.concatenate(R);z=0
+    for h in range(0,len(R),2): # round turns
+        z+=len(R[h]);y=np.arange(z-3,z+len(R[h+1])+3);z+=len(R[h+1])
+        for _ in range(8):q=r.copy();q[y%len(r)]=(r[(y-1)%len(r)]+2*r[y%len(r)]+r[(y+1)%len(r)])/4;r=q
+    l=np.r_[0,np.cumsum(np.hypot(*np.diff(np.r_[r,r[:1]][:,[0,2]],axis=0).T))];m=len(r);t=np.arange(m)*l[-1]/m;c=np.r_[r,r[:1]];f=np.stack([np.interp(t,l,c[:,i]) for i in range(3)],1).round(3)
+    def at(s):
+        i=s/u;b=0
+        for h,(a,m_) in enumerate(old):
+            d=(i-a)%n
+            if d<m_-1:return round(float(np.interp(b+d,np.arange(len(l)),l)),2)
+            b+=m_+len(R[2*h+1])
+        return None
+    return dict(w,l=round(float(l[-1]),3),p=f.tolist()),at
+def wet(R,l): # which of these stand in one of the brooks of yards.json
+    a=np.array([(e[1],e[3]) for e in l]);o=np.zeros(len(a),bool)
+    for r in R:
+        r=np.array(r);k=np.where((a>r[:,:2].min(0)-4).all(1)&(a<r[:,:2].max(0)+4).all(1))[0]
+        for p,q in zip(r[:-1],r[1:]) if len(k) else ():d=q[:2]-p[:2];t=np.clip((a[k]-p[:2])@d/max(d@d,1e-9),0,1);o[k]|=np.hypot(*(a[k]-p[:2]-t[:,None]*d).T)<p[2]+(q[2]-p[2])*t+.1
+    return o
 def together(*names): # what several plans hold, as one: the ways are numbered on, and nothing of the streets stands inside a yard
     import json,os;H=os.path.dirname(os.path.abspath(__file__));o={};Y=json.load(open(H+'/yards.json')) if os.path.exists(H+'/yards.json') else {};B=Y.get('plots',())
     for f in names:
         q=Y if f=='yards' else json.load(open(os.path.join(H,f+'.json')));n=len(o.get('ways',()));at={}
         if f!='yards':import moved;moved.apply(q)
         if f!='yards' and B:
-            for k in('things','people'):q[k]=[e for e in q.get(k,()) if not inside(B,e[1],e[3])]
-            for i,w in enumerate(q.get('ways',())):q['ways'][i],at[i]=short(w,B)
-        for k in('things','people','ways','movers','gone','zones'):o.setdefault(k,[]).extend([[e[0],e[1]+n,at[e[1]](e[2]) if e[1] in at else e[2]]+e[3:] for e in q['movers']] if k=='movers' else q.get(k,()))
+            for k in('things','people'):l=[e for e in q.get(k,()) if not inside(B,e[1],e[3])];q[k]=[e for e,w in zip(l,wet(Y.get('brooks',()),l)) if not w] if l else l
+            if q.get('things'):t=np.concatenate([np.array(w['p'])[:,[0,2]] for w in Y['ways']]);near={(a+i,b+j) for a,b in {tuple(v) for v in np.floor(t).astype(int).tolist()} for i in(-1,0,1) for j in(-1,0,1)};q['things']=[e for e in q['things'] if e[0][:3]!='M_x' or (math.floor(e[1]),math.floor(e[3])) not in near or np.hypot(t[:,0]-e[1],t[:,1]-e[3]).min()>.6] # nor small things where those of the offices walk
+            gone=0;m0=len(q.get('movers',()))
+            for i,w in enumerate(q.get('ways',())):v,at[i]=short(w,B,Y.get('brooks',()),Y.get('over',()));gone+=v is None;q['ways'][i]=v or w
+            if m0:q['movers']=[[e[0],e[1],v]+e[3:] for e in q['movers'] for v in(at[e[1]](e[2]),) if v is not None];print(f,'ways left out',gone,'walkers left out',m0-len(q['movers']))
+        for k in('things','people','ways','movers','gone','zones'):o.setdefault(k,[]).extend([[e[0],e[1]+n]+e[2:] for e in q['movers']] if k=='movers' else q.get(k,()))
     return o

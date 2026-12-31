@@ -49,7 +49,7 @@ def material(l):
 _M={}
 def mesh(name,p,n,u,c,t,grow=None):
     lay=np.floor(c[:,3]).astype(int);lay=np.where(lay>=200,lay-200,np.where(lay>=64,lay-64,lay));p=p[:,[0,2,1]]*[1,-1,1];n=n[:,[0,2,1]]*[1,-1,1];me=bpy.data.meshes.new(name);me.vertices.add(len(p));me.vertices.foreach_set('co',p.astype(np.float32).ravel());me.loops.add(t.size);me.loops.foreach_set('vertex_index',t.ravel().astype(np.int32));me.polygons.add(len(t));me.polygons.foreach_set('loop_start',np.arange(0,t.size,3,dtype=np.int32));me.update()
-    uv=me.uv_layers.new(name='uv');q=u[t.ravel()].copy();q[:,1]=1-q[:,1];me.uv_layers[0].data.foreach_set('uv',q.astype(np.float32).ravel());a=me.color_attributes.new('tint','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[c[:,:3],np.zeros(len(c)) if grow is None else grow].astype(np.float32).ravel())
+    uv=me.uv_layers.new(name='uv');q=u[t.ravel()].copy();q[lay[t.ravel()]==42,1]*=.344186;q[:,1]=1-q[:,1];me.uv_layers[0].data.foreach_set('uv',q.astype(np.float32).ravel());a=me.color_attributes.new('tint','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[c[:,:3],np.zeros(len(c)) if grow is None else grow].astype(np.float32).ravel())
     tl=lay[t[:,0]];ix=np.zeros(len(t),np.int32)
     for i,l in enumerate(np.unique(tl)):_M.setdefault(int(l),None);_M[int(l)]=_M[int(l)] or material(int(l));me.materials.append(_M[int(l)]);ix[tl==l]=i
     me.polygons.foreach_set('material_index',ix);me.polygons.foreach_set('use_smooth',np.ones(len(t),bool));

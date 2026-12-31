@@ -1,13 +1,14 @@
 """The ground of the whole city for Unreal: hills, lanes, yards, fields, all streams and the river. python3 unreal/land.py -> $HANYANG_WORK/b/C_*.pkl
 Heights come from the page (unreal/city.sh). Layer 150 is the ground material: mud, loose earth, wetness, and a fourth number for what grows there: 0 bare, up to 1 undergrowth, up to 2 bare granite, down to -1 field.
 The market quarter keeps its finer streets (U_jong*, U_nam, puddles, ditches, litter); the ground is let down under them."""
-import json,math,os,pickle,sys,numpy as np
+import base64,io,json,math,os,pickle,sys,numpy as np
 from PIL import Image,ImageDraw
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter,uniform_filter,binary_dilation,binary_erosion
 import ground as Gd
 HERE=Gd.HERE;ROOT=Gd.ROOT;W=Gd.W;B=Gd.B;CY=W+'/cy/';WD=Gd.WD;sst=Gd.sst;noise=Gd.noise
 X0,Z0,D,N=-3655.,-4651.,2.,4097;FX,FZ,FD,FN=-9005.,-9001.,50.,361
+NOW=json.load(open(CY+'now.json')) # streams and roads after every rebuilt area moved or added some; WD, the map as drawn first, is what the streets were filled by
 _z=np.load(CY+'terr.npz');T,F=_z['T'],_z['F']
 def bil(A,x,z,x0,z0,d):
     n,m=A.shape;i=np.clip((np.asarray(x,float)-x0)/d,0,m-1.001);j=np.clip((np.asarray(z,float)-z0)/d,0,n-1.001);a=i.astype(int);b=j.astype(int);u=i-a;v=j-b;return A[b,a]*(1-u)*(1-v)+A[b,a+1]*u*(1-v)+A[b+1,a]*(1-u)*v+A[b+1,a+1]*u*v
@@ -15,8 +16,8 @@ def height(x,z):
     x=np.asarray(x,float);z=np.asarray(z,float);inn=(x>X0)&(x<X0+D*(N-1))&(z>Z0)&(z<Z0+D*(N-1));return np.where(inn,bil(T,x,z,X0,Z0,D),bil(F,x,z,FX,FZ,FD))
 # ---- streams: one search tree over all of them
 SP,SG,SW,SD,SI,SF=[],[],[],[],[],[]
-for i,s in enumerate(WD['streams']):
-    p=np.array(s['p']).reshape(-1,2);f=Gd.fine(p,.5);l=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];q=np.linspace(0,l[-1],len(f));SF.append(f);SP.append(f);SG.append(np.interp(q,l,s['g']));SW.append(np.interp(q,l,np.broadcast_to(s['w'],len(l)))/2);SD.append(np.full(len(f),float(s['d'])));SI.append(np.full(len(f),i))
+for i,s in enumerate(NOW['streams']):
+    p=np.array(s['p']).reshape(-1,2);f=Gd.fine(p,.5);l=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];q=np.linspace(0,l[-1],len(f));SF.append(f);SP.append(f);SG.append(np.interp(q,l,s['g']));SW.append(np.interp(q,l,np.broadcast_to(s['w'],len(l)))/2);SD.append(np.interp(q,l,np.broadcast_to(s.get('dd',s['d']),len(l)).astype(float)));SI.append(np.full(len(f),i))
 CP,CG,CW,CD,CI=map(np.concatenate,(SP,SG,SW,SD,SI));TR=cKDTree(CP);WM=CW.max()
 def stream(x,z): # metres outside (positive) or inside a channel; height of the bank, half width, depth, which
     x=np.asarray(x,float);d,i=TR.query(np.c_[x.ravel(),np.asarray(z,float).ravel()],k=2,distance_upper_bound=60);i=np.minimum(i,len(CP)-1);e=np.where(np.isfinite(d),d-CW[i],99.);k=e.argmin(1);r=np.arange(len(k));q=i[r,k];s=x.shape;return e[r,k].reshape(s),CG[q].reshape(s),CW[q].reshape(s),CD[q].reshape(s),CI[q].reshape(s)
@@ -25,10 +26,10 @@ def bed(x,z):
     dry=sst(0,.16,b-wl);return y,np.where(e<0,1-.6*dry,.3),np.where(e<0,.5*dry,.6),np.where(e<0,1-.8*dry,.1)
 def masks():
     x=X0+D*np.arange(N);X,Z=np.meshgrid(x,Z0+D*np.arange(N));X=X.astype(np.float32);Z=Z.astype(np.float32)
-    pad=lambda a:np.pad(a.astype(np.float32)/255,((0,1),(0,1)),'edge');s1=np.asarray(Image.open(ROOT+'/jongno/data/splat1.jpg'));s2=np.asarray(Image.open(ROOT+'/jongno/data/splat2.jpg'));road,built,forest=[pad(s1[...,i]) for i in range(3)];field,chan,rock=[pad(s2[...,i]) for i in range(3)]
+    pad=lambda a:np.pad(a.astype(np.float32)/255,((0,1),(0,1)),'edge');s1,s2=[np.asarray(Image.open(io.BytesIO(base64.b64decode(open(CY+f'splat{k}.json').read()))).convert('RGB')) for k in(1,2)];road,built,forest=[pad(s1[...,i]) for i in range(3)];field,chan,rock=[pad(s2[...,i]) for i in range(3)]
     # smaller lanes, sharp to the metre
     im=Image.new('L',((N-1)*2,(N-1)*2),0);dr=ImageDraw.Draw(im)
-    for r in WD['roads']:p=np.array(r['p'],float).reshape(-1,2);q=(p-[X0,Z0])/D*2;dr.line([tuple(v) for v in q],fill=255,width=max(2,round(r['w'])),joint='curve')
+    for r in NOW['roads']:p=np.array(r['p'],float).reshape(-1,2);q=(p-[X0,Z0])/D*2;dr.line([tuple(v) for v in q],fill=255,width=max(2,round(r['w'])),joint='curve')
     ln=gaussian_filter(np.asarray(im,np.float32)/255,1.1)[::2,::2];ln=np.pad(ln,((0,1),(0,1)),'edge');ln=np.maximum(ln,sst(.25,.7,road)).astype(np.float32)
     near=binary_dilation(chan>.05,iterations=6);im=Image.new('L',(N,N),0);dr=ImageDraw.Draw(im)
     for f,w in zip(SF,SW):dr.line([tuple(v) for v in (f[::4]-[X0,Z0])/D],fill=1,width=int(w.max()+12))
@@ -56,7 +57,7 @@ def tiles():
     mud=np.clip(.25+.55*ln*(.7+.5*n0)+.2*n1,0,1);loose=np.clip(.75-.6*ln,0,1);wet=np.clip(.55*ln*np.maximum(0,noise(X,Z,11,9)),0,1)
     n2=noise(X,Z,27,3)+.5*noise(X,Z,6.3,7);bare=np.maximum(sst(.05,.5,ln),.75*sst(.25,.8,built))
     v=np.maximum(sst(.12,.45,forest),wild*sst(-.9,.5,n2));n3=noise(X,Z,4.6,11);v=np.maximum(v,wild*(.62+.3*sst(-1,1,n3)));v=np.maximum(v,np.clip(.52+.18*n2+.24*n3,0,.95)); # weeds and trodden grass wherever nobody walks daily
-    v=np.where(g==2,0,np.where(g==1,np.maximum(v,.5+.4*sst(-.6,.6,n2)),v));v=v*(1-bare);v=np.where((e<4)&(e>0),np.maximum(v,.8*sst(-.4,.6,n2)*(1-bare)),v)
+    v=np.where(g==2,0,np.where(g==1,np.maximum(v,.5+.4*sst(-.6,.6,n2)),v));v=v*(1-bare);v=np.where((e<4)&(e>0),np.maximum(v,.8*sst(-.4,.6,n2)*(1-bare)),v);v=np.where(g==4,np.clip(.62+.2*n2+.3*n3,.1,.95),v)
     rk=sst(.25,.7,rock+.16*n2)*(g!=2);v=np.where(rk>.02,np.maximum(v,0)+rk*(2-np.maximum(v,0)),v);fi=sst(.25,.5,field)*(1-sst(.08,.3,ln))*(g==0)*(forest<.2)*(built<.2);v=np.where((fi>.02)&(rk<.05),v*(1-fi)-fi,v)
     dip=np.where((dj<12.4)&jx,.7,0)+np.where((dn<10.4)&(Z>12)&(Z<297)&~((dj<12.4)&jx),.7,0);dip=np.where(deep,.35,np.where(edge,.03,0))+dip;dip=np.where(e<.9,dep+1.3,np.where(e<4.4,np.maximum(dip,.04),dip))
     busy=binary_dilation((ln>.1)|(built>.2)|(e<14)|cov|(g>0),iterations=6)

@@ -165,6 +165,12 @@ def plants():
     # and beyond the reach of the page's trees
     r=np.random.default_rng(8);X=np.arange(-4600,4600,24.);A,Q=np.meshgrid(X,X);A=A.ravel()+r.uniform(-9,9,A.size);Q=Q.ravel()+r.uniform(-9,9,Q.size);ex=np.abs(P[:,[0,2]]).max(0);out=(np.abs(A)>ex[0]+5)|(np.abs(Q)>ex[1]+5);A,Q=A[out],Q[out];h=height(A,Q);e=25;g=np.hypot(height(A+e,Q)-height(A-e,Q),height(A,Q+e)-height(A,Q-e))/50;p=np.clip((g-.12)*4,0,.92);t=(h>3)&(r.random(len(A))<p)
     for a,b,c in zip(A[t],h[t],Q[t]):s=.8+.5*r.random();put('Woods','F_%d'%r.integers(4),a,b-.3,c,r.random()*6.28,0,0,s,s,s)
+    # tufts in the trodden grass of the training ground, thinner where the most people walk
+    j,i=np.where(np.load(CY+'gard.npy')==4);r=np.random.default_rng(12);tuft=0
+    for q in range(3):
+        a=-2655+4*i+r.uniform(-2,2,len(i));c=-2651+4*j+r.uniform(-2,2,len(i));h=height(a,c);u=land.noise(a,c,17,3)+r.uniform(-.8,.8,len(i))>.1
+        for a_,h_,c_ in zip(a[u],h[u],c[u]):s=.22+.3*r.random();put('Plants','T_sward' if r.random()<.75 else 'T_grass',a_,h_-.03,c_,r.random()*6.28,0,0,s,s,s*.8);tuft+=1
+    print('tufts on the training ground',tuft)
     print('page trees reach',ex,'trees and plants',int(use.sum()),'groups in the woods',n+int(t.sum()))
 def quarter(): # the market quarter, the markets by the gates and all other streets as they were planned: goods, people, weeds
     P=json.load(open(HERE+'/plan.json'))
@@ -177,7 +183,7 @@ def quarter(): # the market quarter, the markets by the gates and all other stre
         k=f[:-4]
         if k[:3] in('C_g','C_p') and k[3:4] in tuple('0123456789_') or k[:5] in('C_bed','C_wat','C_ban'):put('Ground',k,0,0,0)
         if k[:2]=='U_' and (k[2:6]=='jong' and k[6:].isdigit() or k in('U_nam','U_pud','U_ditch') or k[2:5]=='lit' and k[5:].isdigit() or k[2:6]=='fair' and k[6:].isdigit()):put('Ground',k,0,0,0)
-WHO=dict(yangban=['yang0','yang1','yang2'],yangban_=['yang0'],official=['off0'],off=['off0'],guard=['gua0'],soldier=['gua0'],lady=['lad0','lad1'],servant=['ser0','ser1','ser2'],elder=['eld0'],merchant=['sit0','sit1'],vendor=['ven0','ven1','ven2'],buyer=['buy0','buy1','buy2'],woman=['wom0','wom1','wom2'],student=['stu0'],reader=['sit0','sit1'],boy=['boy0','boy1'],porter=['por0'],eunuch=['off0'],washer=['squ2'],girl=['boy1'],clerk=['buy0'],warder=['war0'],accused=['ple0'],held=['squ1','ple0','squ1'],councillor=['cou0'],uinyeo=['wom0'],mother=['mom1'],squatter=['squ1'],squatwife=['squ2'],granny=['ven2'])
+WHO=dict(yangban=['yang0','yang1','yang2'],yangban_=['yang0'],official=['off0'],off=['off0'],guard=['gua0'],soldier=['gua0'],lady=['lad0','lad1'],servant=['ser0','ser1','ser2'],elder=['eld0'],merchant=['sit0','sit1'],vendor=['ven0','ven1','ven2'],buyer=['buy0','buy1','buy2'],woman=['wom0','wom1','wom2'],student=['stu0'],reader=['sit0','sit1'],boy=['boy0','boy1'],porter=['por0'],eunuch=['off0'],washer=['squ2'],girl=['boy1'],clerk=['buy0'],warder=['war0'],accused=['ple0'],held=['squ1','ple0','squ1'],councillor=['cou0'],uinyeo=['wom0'],mother=['mom1'],squatter=['squ1'],squatwife=['squ2'],granny=['ven2'],hand=['ser0','ser1','ser2'],farmer=['ser1','por0'],porter2=['por0','ser2'],courtlady=['lad0','lad1'],watergirl=['wom0'])
 SEAT=.74 # the councillor was made for a sedan chair: on a floor the figure comes down by this
 _z=None
 def market(x,z,p=0): # is this in one of the streets that fairs.py filled?
