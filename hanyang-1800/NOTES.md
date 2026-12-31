@@ -148,9 +148,19 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - `jongno/js/jungchon.js`: seven plots with their own frames `F` (u State Tribunal, j prison, h People's Clinic, d Bureau of Painting, g Music Institute, w Wongaksa pagoda, i interpreter's house), `plan()` with every position, `oldJw(x,z)` = old compound walls that disappear (they carry `lq` 10 in `city.js`). `gw` closes a range where it meets its gate.
 - `jongno/js/jun.js`: ground pieces, trees, people. Tour stops carry `q:1`; `c.ju(plot,a,b,h,ta,tb,ty[,floor])` in the frame of a plot, `c.js(kind,i,a,b,h,ta,tb,ty)` in the frame of a building.
 - People: warder, runner, councillor, held, accused, uinyeo in `jongno/data/jfolk.png` (`blend/folk.py` mode `jun`), loaded with the district.
-- The tribunal's pond uses the last of the 20 openings in `js/garden.js`. A further pond needs a larger limit there.
+- The tribunal's pond is one of the 24 openings in `js/garden.js`; the stables' pond is another. Past 24 the limit in js/land.js and js/garden.js has to grow.
 - Checks: `check/wq.js` (gates, halls, yards, cells' yard, shops; walls, pond, pagoda and drum that must stop you).
 - Recorded: the tribunal after the albums of its officers (three gates on one line, Hodugak, cells on three sides, shrine, pond); the prison's round wall, number of bays, plank floors and low locks; the top three storeys of the pagoda on the ground beside it. Guessed: the inner arrangement of the prison, the plans of the clinic, the painters' bureau and the Music Institute (whose plot is far smaller here than the recorded 10,000 pyeong), the interpreter's house, all people. Sources: section "Jungchon" in `js/text.js`.
+
+## The offices between the palaces
+- Models `blend/gwana.py` (prefix `O_`): `run/mkv.sh kinds...`, `run/ltv.sh [kinds...]`, then `python3 blend/export.py gwa` and `python3 blend/pack.py gwa`. Pictures and name boards: `blend/art16.py` (draws into free room of `h_art.jpg`; run it once only).
+- `jongno/js/gwana.js`: eight plots with their own frames `F` (s Royal Stables, b Defence Council, g Royal Guards, m Palace Medical Office, c merit subjects, k Central School, n censors, j Royal Clan), `plan()` with every position, `oldGw(x,z)` = old compound walls that go (group `lq` 11; city.js drops the whole wall when its middle lies in a plot), `gwana()` levels the ground and removes the old offices.
+- `jongno/js/gwa.js`: the class, ground patches, trees, people. `herd` is the round of led horses in the yard of the stables; `crowd()` in js/str.js draws horse, groom and rope. The ponies are the pony of the streets in five coats (`COAT`, `HERD`, `coats()`); the horses in the stalls belong to the models.
+- The pond is `P9` in js/garden.js. The ground shader now takes 24 openings.
+- Tour stops carry `x:1`; `c.gw(plot,a,b,h,ta,tb,ty)` = a place in the frame of a plot.
+- Check: `check/wv.js` (walks through every gate and hall, and against walls, pond and troughs).
+- `laid()` in blend/jungchon.py: the stones that hold a sheet down must not cover its corners, or the whole sheet turns black, because a drawing has light at its corners only.
+- Recorded: the plan of the stables after the picture of 1843; the size of Gyeonggeundang and its side halls (rebuilt 1866); Gigonggak with the portraits; duties and staff of all eight; the wine of the censors. Guessed: the plans of the other offices, rooms, furniture, field guns, coats and number of horses, people. Left out: Sujingung, and the pond and pavilion that may belong to the Defence Council.
 
 ## Bukchon, the quarter of the great houses
 - Models `blend/bukchon.py` (prefix `B_`): `run/mkb.sh kinds...`, `run/ltb.sh kinds...`, then `python3 blend/export.py buk` and `python3 blend/pack.py buk` (1 minute). Pictures and lettering: `blend/art12.py` (draws into free room of `h_art.jpg`; run it only once).

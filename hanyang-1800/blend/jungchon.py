@@ -9,7 +9,7 @@ def pict(m,key,w,h): # picture or lettering facing +z
 def scroll(m,x,y,z,key,w,h,a=0): # hanging scroll on a wall, top at y
     m.push(x,y,z,a);m.box(-w/2-.05,-h-.22,-.006,w/2+.05,0,0,(CLOTH,'#c8b890'),.001,.5);m.push(0,-h/2-.11,.002);pict(m,key,w,h);m.pop();[m.tube([[-w/2-.08,q,.004],[w/2+.08,q,.004]],.012,KW,7) for q in(0,-h-.22)];m.pop()
 def laid(m,x,z,y,key,w,h,a=0,felt='#8a3a30'): # picture lying on a felt, weighted at the corners
-    m.push(x,y,z,a);m.box(-w/2-.12,0,-h/2-.12,w/2+.12,.012,h/2+.12,(CLOTH,felt),.003,.5);m.box(-w/2-.03,.012,-h/2-.03,w/2+.03,.0145,h/2+.03,(HANJI,'#f0e8d4'),0,.5);m.push(0,.0165,0,0,-PI/2);pict(m,key,w,h);m.pop();[m.box(s*w/2-.05,.015,q*h/2-.015,s*w/2+.05,.035,q*h/2+.015,(STONE,'#4a4a4c'),.004) for s in(1,-1) for q in(1,-1)];m.pop()
+    m.push(x,y,z,a);m.box(-w/2-.12,0,-h/2-.12,w/2+.12,.012,h/2+.12,(CLOTH,felt),.003,.5);m.box(-w/2-.03,.012,-h/2-.03,w/2+.03,.0145,h/2+.03,(HANJI,'#f0e8d4'),0,.5);m.push(0,.0165,0,0,-PI/2);pict(m,key,w,h);m.pop();[m.box(s*(w/2-.11)-.05,.015,q*(h/2-.05)-.015,s*(w/2-.11)+.05,.035,q*(h/2-.05)+.015,(STONE,'#4a4a4c'),.004) for s in(1,-1) for q in(1,-1)];m.pop()
 PIG=['#b0281c','#2c5a94','#3c7a5a','#c89a34','#e8e4dc','#7a3018','#1c2438','#c85a28']
 def dishes(m,x,z,y,n=6,r=.05,k=0): # saucers of colour, a water jar, brushes on their rest
     for i in range(n):
