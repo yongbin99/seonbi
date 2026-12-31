@@ -513,9 +513,10 @@ def sod(m,x0,z0,x1,z1,y,n):
     rg=m.rg;O=np.c_[rg.uniform(x0,x1,n),np.full(n,y),rg.uniform(z0,z1,n)];m.scatter(proto(tuft,'tuft'),np.array([rotm(rg.uniform(0,6.28))*rg.uniform(.8,1.5) for _ in O]),O,tint=.22)
 def oddstone(m,rg): # weathered stone set in a carved trough
     m.box(-.42,0,-.34,.42,.44,.34,(GRAN,'#ded5c8'),.04,.4);rock(m,rg,0,.42,0,.26,1.0,.20,(GRAN,'#8a8a88'),9,.30);m.solid(-.42,-.34,.42,.34,-.2,1.2)
-def rock(m,rg,x,y,z,rx,h,rz,mat,seed=1,amp=.18,n=22,flat=None): # boulder: noisy squashed sphere
+def rock(m,rg,x,y,z,rx,h,rz,mat,seed=1,amp=.18,n=22,flat=None,face=None): # face: a plane z the front does not pass; boulder: noisy squashed sphere
     k=np.random.default_rng(seed);W=[(k.normal(size=3)*q,k.uniform(0,6.28),amp/(1+j*.55)) for j,q in enumerate((1.6,1.9,3.1,3.6,5.7,6.5,10,12))];th=sp(0,2*PI,n*2+1);ph=sp(-PI/2,PI/2,n+1);D=np.stack([np.cos(ph)[None]*np.sin(th)[:,None],np.sin(ph)[None]+0*th[:,None],np.cos(ph)[None]*np.cos(th)[:,None]],-1);r=1+sum(a*np.sin(D@f+o) for f,o,a in W);P=D*r[...,None]*[rx,h/2,rz]+[x,y+h/2,z]
     if flat is not None:P[...,1]=np.minimum(P[...,1],flat+.25*(P[...,1]-flat).clip(0))
+    if face is not None:P[...,2]=np.minimum(P[...,2],face+.008*(P[...,2]-face).clip(0))
     N=np.cross(np.gradient(P,axis=0),np.gradient(P,axis=1));N/=np.linalg.norm(N,axis=-1,keepdims=True)+1e-9;s_=np.sign((N*(D)).sum(-1).mean());m.grid(P,np.stack([th[:,None]*rx+0*ph,ph[None]*h/2+0*th[:,None]],-1)/1.6,mat,flip=s_<0);return P
 # ---- ponds
 LP=None

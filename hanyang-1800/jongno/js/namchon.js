@@ -70,11 +70,11 @@ export function plan(){const P=[],Q={S:0,E:PI/2,N:PI,W:-PI/2};let f='y';const T4
   // ---- Yeonghuijeon: a red arrow gate, the outer gate between ranges, the walled inner court with the portrait hall
   f='y';a('hsg',0,38.4,'S');a('hma',-6.4,37,'E');a('eg',0,29.6,'S');row(6.6,28,1,0,'N',['ra','rb','sta','rc'],0);row(-6.6,28,-1,0,'N',['rb','ra','sta','rh'],0);
   run(35.4,30.4,41.4,30.4,'v');run(-33,30.4,-41.4,30.4,'v');for(const s of[1,-1])run(s*41.4,30.4,s*41.4,-41.4,'v');run(41.4,-41.4,-41.4,-41.4,'v');
-  a('ig',0,8,'S');for(const s of[1,-1]){run(s*5,8,s*23,8,'v');run(s*23,8,s*23,-34,'v',[[s>0?22:20,1.9]])}run(23,-34,-23,-34,'v');a('og',-23,-12,'E');a('og',23,-14,'E');
+  a('ig',0,8,'S',{y:-1.2});for(const s of[1,-1]){run(s*5,8,s*23,8,'v');run(s*23,8,s*23,-34,'v',[[s>0?22:20,1.9]])}run(23,-34,-23,-34,'v');a('og',-23,-12,'E');a('og',23,-14,'E');
   a('yhj',0,-17.4,'S',{o:'영희전'});a('ia',-17,1.4,'E',{o:'영희전 재실'});a('jsc',-32.4,-22,'E',{o:'영희전 전사청'});a('hdc',32.4,-20,'W',{o:'영희전 향대청'});a('ajs',-25,17.4,'S',{o:'영희전 안향청'});a('smh',25,18,'S');a('wel',-33,-2,'S');a('prv',38.6,23,'N');row(34,-36.6,-1,0,'S',['ra','rb']);row(-34,-36.6,1,0,'S',['rc']);
   // ---- Jeogyeonggung
   f='j';a('eg',0,27.6,'S',{f:['bj'],o:'저경궁'});row(6.6,26,1,0,'N',['ra','rh'],0);row(-6.6,26,-1,0,'N',['rb','rh'],0);for(const s of[1,-1]){run(s*18.6,28.4,s*25.4,28.4,'v');run(s*25.4,28.4,s*25.4,-29.4,'v')}run(25.4,-29.4,-25.4,-29.4,'v');
-  a('ig',0,3,'S');for(const s of[1,-1]){run(s*5,3,s*13.6,3,'v');run(s*13.6,3,s*13.6,-26,'v',[[11,1.9]]);a('og',s*13.6,-8,'E')}run(13.6,-26,-13.6,-26,'v');a('jgh',0,-16.4,'S',{o:'저경궁 정당'});a('jsc',-19.8,-15,'E');a('hdc',19.8,-13.6,'W');a('smh',-17,16,'S');a('wel',17,14,'S');
+  a('ig',0,3,'S',{y:-1.2});for(const s of[1,-1]){run(s*5,3,s*13.6,3,'v');run(s*13.6,3,s*13.6,-26,'v',[[11,1.9]]);a('og',s*13.6,-8,'E')}run(13.6,-26,-13.6,-26,'v');a('jgh',0,-16.4,'S',{o:'저경궁 정당'});a('jsc',-19.8,-15,'E');a('hdc',19.8,-13.6,'W');a('smh',-17,16,'S');a('wel',17,14,'S');
   // ---- the South Branch: barracks along the road, hall and drill ground, granaries on the east side; across the stream a garden with a gate to the powder magazine
   f='c';a('gto',12,32.8,'S',{f:['bn'],o:'남별영'});row(14.1,32.8,1,0,'N',['ra','sta','sta','rc','bar','rh'],0);row(9.9,32.8,-1,0,'N',['rb','bar','bar','bar','rh'],0);run(54.4,35.4,59.4,35.4);run(-23.4,35.4,-59.4,35.4,'w',[[18.65,2.75]]);a('wtg',brook(35.4),35.4,'S');
   run(59.4,35.4,59.4,-35.4);run(59.4,-35.4,-59.4,-35.4,'w',[[89.8,2.75]]);a('wtg',brook(-35.4),-35.4,'S');run(-59.4,-35.4,-59.4,35.4,'w',[[25.4,1.9]]);a('ogg',-59.4,-10,'E');

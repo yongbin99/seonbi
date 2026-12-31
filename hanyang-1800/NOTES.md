@@ -182,6 +182,15 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - `jongno/js/seo.js`: the class, ground patches, trees, people. Tour stops carry `t:1`; `c.we(plot,a,b,h,ta,tb,ty)`.
 - Check: `check/wwe.js`.
 
+## The northern sites
+- Models `blend/bukbu.py` (prefix `Nb_`): `run/mkaa.sh kinds...`, `run/ltaa.sh [kinds...]`, then `python3 blend/export.py nob` and `python3 blend/pack.py nob`. Name boards: `blend/art21.py` (run once only).
+- `jongno/js/bukbu.js`: plots with their own frames `F`: `d` Daebodan with `e` its house of fasting, `q` the kitchens on the western slope and `c` the guards' room, `y` Yuksanggung, `s` Seonhuigung, `j` Naejasi, `n` Naesusa, `g` Sujingung, `b` Banchon, `v` Samcheong-dong. `LV` holds the heights of the terraces. Old walls that go are group `lq` 16. The stream of Daebodan and the open run of the Samcheong stream are made there too.
+- `jongno/js/nob.js`: the class, ground patches, trees, people. Tour stops carry `N:1`; `c.no(plot,a,b,h,ta,tb,ty)`.
+- Check: `check/wno.js`.
+- Terrace walls (`t10`, `t5`, `t2`) are built downwards from their top edge. `LIFT` in blend/light.py raises them for the light, or they come out black.
+- The gate `ig` of Gyeongmogung is built for ground that is 1.2 m higher behind it. On level ground place it with `y:-1.2`.
+- Recorded: the measures of Daebodan. Guessed: the ground plans of the offices, the courts of both shrines, all houses in Banchon, the rock and the pavilion of Samcheong-dong. The list is in the About panel.
+
 ## Models shared between districts
 - Walls, ranges, gates and stores that several districts have in the same form are kept once, in `jongno/data/com.png` and `cob.png`. `blend/common.py` finds them and writes `blend/common.json`; `open()` in js/jong.js joins them again. After a change to such a model run `common.py`, then `export.py` and `pack.py` for com, cob and every district that uses it.
 - The walk tests in `check/` need their area loaded first: `await hy.fetchArea(hy.<area>)`. Without that some of them stop with an error and others report false blocks. (wa sgk, wb gae, we heu, wg gbg, wh ghg, wj jmy, wn sun, wy yuk; the others load it themselves.)

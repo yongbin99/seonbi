@@ -60,7 +60,8 @@ class Set_{constructor(scene,g,cap,m,d,cast){this.cap=cap;this.at=[];for(const[k
 const T8=(d,o,n,k,A=Uint8Array)=>{const a=new A(n*k),s=new A(d.buffer,d.byteOffset+o,n*k);for(let c=0;c<k;c++){let v=0;for(let i=0,q=c*n;i<n;i++,q++){v+=s[q];a[i*k+c]=v}}return a};
 export class Folk{
   constructor(scene,all){this.s=scene;this.j=all;this.K={};this.A=[];this.P=[];this.L=new Float32Array(8);this.t=0}
-  async init(raw,step){const n=new Uint32Array(raw,0,1)[0];this.h=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,4,n)));this.d=new Uint8Array(raw,4+n);const ks=Object.keys(this.h);for(let i=0;i<ks.length;i++){this.K[ks[i]]=this.make(ks[i]);step((i+1)/ks.length);await new Promise(r=>setTimeout(r))}this.d=null}
+  init(raw,step){const p=(this.q||Promise.resolve()).then(()=>this.open(raw,step));this.q=p.catch(()=>{});return p} // one set of figures after the other: they share the fields h and d
+  async open(raw,step){const n=new Uint32Array(raw,0,1)[0];this.h=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,4,n)));this.d=new Uint8Array(raw,4+n);const ks=Object.keys(this.h);for(let i=0;i<ks.length;i++){this.K[ks[i]]=this.make(ks[i]);step((i+1)/ks.length);await new Promise(r=>setTimeout(r))}this.d=null}
   idx(o,m){const d=this.d,I=new Uint32Array(m);let v=0;for(let i=0;i<m;i++){const z=d[o+i]|d[o+m+i]<<8|d[o+2*m+i]<<16;v+=(z>>>1)^-(z&1);I[i]=v}return I}
   make(nm){const e=this.h[nm],d=this.d,n=e.nv,q2=e.mo==='walk'?1:2,N=e.N/q2,K=e.K,n3=n*3,q=T8(d,e.p,n,3,Uint16Array),mu=new Float32Array(n3);for(let i=0;i<n3;i++)mu[i]=e.lo[i%3]+q[i]/65535*e.sz[i%3];
     const B=e.b.map(([o,w])=>{const a=T8(d,o,n,3,w?Int16Array:Int8Array),k=w?32767:127,f=new Float32Array(n3);for(let i=0;i<n3;i++)f[i]=a[i]/k;return f});
