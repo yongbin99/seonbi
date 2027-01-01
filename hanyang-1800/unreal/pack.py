@@ -11,7 +11,7 @@ You need Windows, an RTX card with 8 GB or more, 32 GB of memory and about 60 GB
 
 1. Close the Unreal editor.
 2. Extract every part into C:\\Hanyang, in any order, and let files be replaced. Windows suggests a new folder named after each zip: change that to C:\\Hanyang, so that Hanyang.uproject lies directly in that folder. What was imported before stays; only what is new or changed is imported again.
-3. Open Hanyang.uproject, choose Tools > Execute Python Script and pick Content/Python/build_city.py. The first run imports about 2,400 models and can take hours. If it stops, run it again: it goes on where it left off.
+3. Open Hanyang.uproject, choose Tools > Execute Python Script and pick Content/Python/build_city.py. The first run imports about 2,600 models and can take hours. If it stops, run it again: it goes on where it left off.
 4. When the log says "Hanyang: the city is ready", use the cameras in the folder Views to jump between places.
 
 If it runs too slowly, type r.ScreenPercentage 60 in the console.

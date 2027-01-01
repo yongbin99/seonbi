@@ -18,8 +18,8 @@ riv=[shapely.from_wkb(r['geometry']) for r in pq.read_table('raw/water_han.parqu
 riv=[p for g in riv for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon']
 # Noryang: the three squares n, o, t belong together. The sands before the north bank, now embanked or dredged away, are put back (their outline is guessed; old maps show sand there)
 NOR='not';SAND=shapely.Polygon([(-2640,5060),(-2600,5300),(-2560,5520),(-2470,5720),(-2405,5796),(-2330,5820),(-2240,5852),(-2120,5900),(-2000,5950),(-1900,5950),(-1700,5900),(-1600,5300),(-1600,5000)]);CUT=[(-2470,5720),(-2405,5796),(-2330,5820),(-2240,5852),(-2120,5900),(-2120,5960),(-2240,5910),(-2330,5880),(-2405,5860),(-2470,5800)] # the shore at the bridge lies 20 m further back than today
-def inn(x,z,K=NOR): # metres inside the squares K taken together
-    return np.max([np.minimum(np.minimum(x-a,z-b),np.minimum(a+(N-1)*C-x,b+(N-1)*C-z)) for a,b in (SQ[q] for q in K)],0)
+def inn(x,z,K=NOR): # metres to the rim of the squares K taken together; the distance to the rim of the nearest square would be small in the middle of every joint and leave a bar of the old ground across the water there
+    u=shapely.unary_union([shapely.box(a,b,a+(N-1)*C,b+(N-1)*C) for a,b in (SQ[q] for q in K)]);return shapely.distance(shapely.points(x,z),u.boundary)*shapely.covers(u,shapely.points(x,z))
 # Salgoji: the five squares g h i j k belong together. Below the bridge the survey's line of the Jungnang stream is followed, above it both streams are given back some of the bends that were cut off in the 20th century (guessed). x, z, width of the water
 SAL='ghijk';JUNG=[(3690,3200,90),(3840,3034,74),(3989,2929,66),(4102,2849,62),(4238,2745,60),(4400,2598,60),(4640,2320,58),(4844,2120,58),(5085,1976,56),(5293,1894,54),(5450,1862,50),(5594,1856,48),(5760,1862,50),(5960,1900,56),(6160,1996,54),(6330,2030,50),(6500,2120,50),(6700,2240,50),(6900,2200,48),(7100,2120,48)]
 GAE=[(5600,120,26),(5640,330,26),(5760,540,27),(5790,740,26),(5900,930,28),(6050,1100,28),(6020,1290,27),(6110,1440,28),(6090,1620,30),(6030,1780,32),(5966,1900,34)]

@@ -12,7 +12,7 @@ export const BAY=76/22,HL={b:38,y:4.5*BAY};
 export const deckY=(f,b)=>f==='b'?4.28+.22*(1-Math.min(1,Math.abs(b)/38)**2):23.66;
 export const PLOT={b:R4(-3.1,-43,3.1,43),y:R4(-3.1,-20,3.1,20),f:R4(-33,-22,33,20),m:R4(-39,-8,39,9),n:R4(-17,-8,19,8),g:R4(-5,-8,7,8),h:R4(-17.5,-17.5,17.5,17.5),u:R4(-84,-34,104,-1),t:R4(-8,-64,16,-42)};
 const FR={t:'u'},fo=f=>FR[f]||f;
-const PW={},BB={};for(const f in PLOT)PW[f]=PLOT[f].map(q=>at(fo(f),...q));for(const f in PW){const X=PW[f].map(q=>q[0]),Z=PW[f].map(q=>q[1]);BB[f]=[Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)]}
+export const PW={};const BB={};for(const f in PLOT)PW[f]=PLOT[f].map(q=>at(fo(f),...q));for(const f in PW){const X=PW[f].map(q=>q[0]),Z=PW[f].map(q=>q[1]);BB[f]=[Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)]}
 const seg=(P,x,z,shut)=>{let d=1e9;for(let i=shut?0:1;i<P.length;i++){const[a,b]=P[i?i-1:P.length-1],u=P[i][0]-a,v=P[i][1]-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1);d=Math.min(d,Math.hypot(x-a-u*t,z-b-v*t))}return d};
 const within=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[u,v]=P[j];if((b>z)!==(v>z)&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c};
 export const inPlot=(x,z,e=0)=>{for(const f in PW){const q=BB[f];if(x<q[0]-e||x>q[2]+e||z<q[1]-e||z>q[3]+e)continue;const i=within(PW[f],x,z);if(e<=0?i&&(e===0||seg(PW[f],x,z,1)>-e):i||seg(PW[f],x,z,1)<e)return f}return null};

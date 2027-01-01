@@ -9,7 +9,7 @@ export const F={c:fr(-1440,-1864,E),s:fr(-1446,-1300,-.395),o:fr(-1425.5,-1459.2
 export const at=(f,a,b)=>F[f]?F[f].to(a,b):[a,b]; // other letters: plain map places
 const R4=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d]];
 export const PLOT={c:[[-18.6,37],[28,37],[28,-50],[-18.6,-50]],s:R4(-19,-14,19,57),o:R4(-7,-5,7.4,4.6),i:R4(-10.6,-6,10.6,13),w:R4(-88,-10,66,10),p:R4(-14,-7,14,11),q:R4(-25,-17,25,17)};
-const PW={},BB={};for(const f in PLOT)PW[f]=PLOT[f].map(q=>at(f,...q));for(const f in PW){const X=PW[f].map(q=>q[0]),Z=PW[f].map(q=>q[1]);BB[f]=[Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)]}
+export const PW={};const BB={};for(const f in PLOT)PW[f]=PLOT[f].map(q=>at(f,...q));for(const f in PW){const X=PW[f].map(q=>q[0]),Z=PW[f].map(q=>q[1]);BB[f]=[Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)]}
 const seg=(P,x,z,shut)=>{let d=1e9;for(let i=shut?0:1;i<P.length;i++){const[a,b]=P[i?i-1:P.length-1],u=P[i][0]-a,v=P[i][1]-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1);d=Math.min(d,Math.hypot(x-a-u*t,z-b-v*t))}return d};
 const within=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[u,v]=P[j];if((b>z)!==(v>z)&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c};
 export const inPlot=(x,z,e=0)=>{for(const f in PW){const q=BB[f];if(x<q[0]-e||x>q[2]+e||z<q[1]-e||z>q[3]+e)continue;const i=within(PW[f],x,z);if(e<=0?i&&(e===0||seg(PW[f],x,z,1)>-e):i||seg(PW[f],x,z,1)<e)return f}return null};

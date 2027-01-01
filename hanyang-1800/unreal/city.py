@@ -163,7 +163,7 @@ def plants():
         if q<2:put('Trees','T_'+PK[k[a]],x[a],y[a],z[a],P[a,3],0,0,P[a,6],P[a,6],P[a,6]);continue
         s=.8+.4*RG.random();put('Woods','F_%d'%(3 if k[a]>1 and k[a]!=8 else RG.integers(3)),x[a],float(y[a])-.2,z[a],RG.random()*6.28,0,0,s,s,s);n+=1
     # and beyond the reach of the page's trees
-    for seed,X,Y_ in((8,np.arange(-4600,4600,24.),np.arange(-4600,4600,24.)),(9,np.arange(4612,7000,24.),np.arange(-4600,-900,24.))): # all round, and on to the east behind Cheongnyangsa
+    for seed,X,Y_ in((8,np.arange(-4600,4600,24.),np.arange(-4600,4600,24.)),(9,np.arange(4612,7000,24.),np.arange(-4600,-900,24.)),(10,np.arange(4612,9900,24.),np.arange(-888,4600,24.)),(11,np.arange(-5400,800,24.),np.arange(4612,7900,24.))): # all round, on to the east behind Cheongnyangsa and the royal pasture, and to the south behind Noryang
         r=np.random.default_rng(seed);A,Q=np.meshgrid(X,Y_);A=A.ravel()+r.uniform(-9,9,A.size);Q=Q.ravel()+r.uniform(-9,9,Q.size);ex=np.array([4096.,4096.]);out=(np.abs(A)>ex[0]+5)|(np.abs(Q)>ex[1]+5);A,Q=A[out],Q[out];h=height(A,Q);sh=land.shore(A,Q,h);out=(sh[:4].max(0)<.15)&(sh[4]<.5)&(th.query(np.c_[A,Q])[0]>38)&~walks.later(np.c_[A,Q]);A,Q,h=A[out],Q[out],h[out];e=25;g=np.hypot(height(A+e,Q)-height(A-e,Q),height(A,Q+e)-height(A,Q-e))/50;p=np.clip((g-.12)*4,0,.92);t=(h>3)&(r.random(len(A))<p);n+=int(t.sum())
         for a,b,c in zip(A[t],h[t],Q[t]):s=.8+.5*r.random();put('Woods','F_%d'%r.integers(4),a,b-.3,c,r.random()*6.28,0,0,s,s,s)
     # tufts in the trodden grass of the training ground, thinner where the most people walk
@@ -207,9 +207,9 @@ def folk(): # the people who stand in the rebuilt areas
         if not w:miss[k]+=1;continue
         if ar=='jong' and inside(x,z) or k not in('guard','soldier','official','off','eunuch') and market(x,z):continue
         g=np.random.default_rng(abs(hash((round(x,1),round(z,1))))%2**32);f=w[g.integers(len(w))];q='yang' if f[:4]=='yang' else f[:3];c=plan.DA.get(q,[(1,1,1)]);b=plan.DB.get(q,[(1,1,1)]);sk=plan.SKN.get(q);t=sk[g.integers(3)] if sk is not None else np.array([1,.97,.93])*g.uniform(.88,1.05)
-        s=float(np.clip(g.normal(1,.03),.93,1.07));own=dye.get('a') if f=='off0' and isinstance(dye,dict) else None;cl=own if own and max(own)<.7 else (.075,.29,.19) if k=='eunuch' else c[g.integers(len(c))];put('People','P_'+f,x,(float(height(x,z)) if y is None else y)-.01,z,r,0,0,s,s,s,[*cl,*b[g.integers(len(b))],*[float(v) for v in t],*((0.,quiet('P_'+f)) if f in walks.STRIDE else (round(1/(plan.PER.get(q,7)*g.uniform(.85,1.2)),4),float(g.random())))]);n+=1
+        s=float(np.clip(g.normal(1,.03),.93,1.07));own=dye.get('a') if f=='off0' and isinstance(dye,dict) else None;cl=own if own and max(own)<.7 else (.075,.29,.19) if k=='eunuch' else c[g.integers(len(c))];put('People','P_'+f,x,(max(float(height(x,z)),land.RV-.9) if y is None else y)-.01,z,r,0,0,s,s,s,[*cl,*b[g.integers(len(b))],*[float(v) for v in t],*((0.,quiet('P_'+f)) if f in walks.STRIDE else (round(1/(plan.PER.get(q,7)*g.uniform(.85,1.2)),4),float(g.random())))]);n+=1
     print('people in the areas',n,'not known',dict(miss))
-def settle(): # nobody stands inside a floor, a wall or a trunk: feet go on the lowest surface with room for a person above it
+def settle(): # nobody stands inside a floor, a wall or a trunk: feet go on the lowest surface with room for a person above it (folk() starts just under the water of the river, not on its bed: the crews stand in their boats)
     import touch,pickle,multiprocessing as mp;from scipy.spatial import cKDTree
     M={};C=[(k,v[:9]) for (f,k),l in G.items() if f in('Sites','Houses','City wall','Lesser buildings','Compound walls','Bridges') for v in l]+[(k,v[:9]) for (f,k),l in G.items() if k[:4]=='C_p_' for v in l];c=np.array([(v[0],v[2]) for _,v in C]);tr=cKDTree(np.array([(v[0],v[2]) for (f,k),l in G.items() if f=='Trees' for v in l]))
     def model(k):
@@ -236,7 +236,8 @@ def settle(): # nobody stands inside a floor, a wall or a trunk: feet go on the 
         if inside(x,z,4) or (round(x,2),round(z,2)) in FP:return y # these were checked by plan.py, fairs.py and streets.py
         if tr.query((x,z))[0]<.55:return None
         lev=y
-        for a,b in((0,0),(.05,.03)): # a second plumb line beside the first: the first may fall through a joint between floor boards
+        for a,b in((0,0),(.05,.03),(.1,.0),(0,.1),(-.1,.06),(.2,.0),(0,.2),(-.2,0),(0,-.2)): # a second plumb line beside the first: the first may fall through a joint between floor boards; over the river some more, for the joints between the logs of a raft
+            if (a or b) and (a,b)!=(.05,.03) and (y>land.RV-.8 or lev>y+.02):continue
             l=y
             for h,top in sorted(q for q in hits(x+a,z+b,y) if q[0]>y-.1):
                 if h<l+(2.6 if top else 1.55):l=max(l,h) # a top with nothing below it: we were inside something solid

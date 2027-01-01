@@ -1,5 +1,6 @@
 """The main road to Hyehwamun runs west of the shrine Gyeongmogung, not through it as the first version had it (jongno/js/dongbu.js). What stood along
 the old line now stands along the new one, and what was in the way there changes places with it. The two lines are the same as in dongbu.js.
+The road past Changuigung goes round the lot now (jongno/js/changui.js), and what stood along it with it.
 The road to the west outside Donuimun and the road to Mapo have a new course too (jongno/js/seogyo.js): what stood along the old ones goes with them."""
 import json,math,os,re,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));J=HERE+'/../jongno/'
@@ -13,19 +14,24 @@ class Line:
         a=min(max(u,0),1)*s.l;i=min(int(np.searchsorted(s.s,a,'right'))-1,len(s.L)-1);c=s.d[i]/s.L[i];p=s.P[i]+c*(a-s.s[i]);return p[0]-c[1]*d,p[1]+c[0]*d,math.atan2(c[0],c[1])
 def west(): # the roads outside Donuimun: old and new, in pairs; the last number: how far along the new one everything is left out, because it is there already
     s=open(J+'js/seogyo.js').read();U,A,B=[json.loads(re.search(r'\b'+k+r'=(\[\[.*?\]\])[;,]',s).group(1)) for k in('U','OLDU','OLDM')];L=[Line(np.array(p,float)) for p in(A,U,B,U[:10]+[[-1538,457]])];return [(L[0],L[1],-1.),(L[2],L[3],L[1].s[9]+14)]
-WB=json.load(open(HERE+'/yards.json')).get('deck',[]) if os.path.exists(HERE+'/yards.json') else [] # bridges of the later areas: x, z, turn, height
+WB=json.load(open(HERE+'/yards.json')).get('deck',[]) if os.path.exists(HERE+'/yards.json') else [] # bridges of the later areas: x, z, turn, height, for some half length and half width
 def deck(x,z):
-    for X,Z,r,y in WB:
+    for X,Z,r,y,*e in WB:
         c,s=math.cos(r),math.sin(r);u=(x-X)*c-(z-Z)*s;v=(x-X)*s+(z-Z)*c
+        if e:
+            if abs(u)<e[0] and abs(v)<e[1]:return y
+            continue
         if z<-2000 and abs(u)<8.4 and abs(v)<1.9:return y
         if z>-2000 and abs(u)<5.6 and abs(v)<4.6:return y+.35*(1-(u/5.6)**2)
+def lot(): # the road west of Changuigung: old and new
+    s=open(J+'js/changui.js').read();return [Line(np.array(json.loads(re.search(r'\b'+k+r'=line\((\[\[.*?\]\])\)',s).group(1)),float)) for k in('LO','LU')]
 O=N=None;DECK=(1311.2,1318.,-82.4,-68.8,27.90) # the bridge of Jongno over the stream that was moved west: x, x, z, z, height of its stones
 W_=20. # half the width of the strip
 def init():
-    global O,N,BED,_H,_W,WR
+    global O,N,BED,_H,_W,WR,CU
     if O is None:
         from PIL import Image
-        O,N,BED=map(Line,lines());WR=west();a=np.asarray(Image.open(J+'data/height.png').convert('RGB')).astype(float);_H=(a[...,0]*256+a[...,1])*.04-20;_W=json.load(open(J+'data/world.json'))
+        O,N,BED=map(Line,lines());WR=west();CU=lot();a=np.asarray(Image.open(J+'data/height.png').convert('RGB')).astype(float);_H=(a[...,0]*256+a[...,1])*.04-20;_W=json.load(open(J+'data/world.json'))
 def ground(x,z):return DECK[4] if on(x,z) else raw(x,z)
 def raw(x,z):
     u=(x-_W['x0'])/4;v=(z-_W['z0'])/4;i,j=int(u),int(v);f,g=u-i,v-j;h=_H;return (h[j,i]*(1-f)+h[j,i+1]*f)*(1-g)+(h[j+1,i]*(1-f)+h[j+1,i+1]*f)*g
@@ -36,6 +42,10 @@ def move(x,z,way=False): # new place and turn, or None where nothing changes, Fa
         q=[(o.of(x,z),o,n,l) for o,n,l in WR];q=[v for v in q if v[0][2]<W_ and .5<v[0][0]*v[1].l<v[1].l-.5]
         if not q:return None
         a,o,n,l=min(q,key=lambda v:v[0][2]);X=n.at(a[0],a[1]);return False if a[0]*n.l<l and not way else (X[0],X[1],X[2]-o.at(a[0],0)[2])
+    if -1030<x<-762 and -1240<z<-570:
+        o,n=CU;a=o.of(x,z)
+        if a[2]>17 or not .5<a[0]*o.l<o.l-.5:return None
+        X=n.at(a[0],a[1]);return X[0],X[1],X[2]-o.at(a[0],0)[2]
     if 1300<x<1395 and -330<z<14 and not on(x,z) and BED.of(x,z)[2]<3.3:return False # in the water
     if on(x,z):return x,z,0.
     if not(1180<x<1640 and -1700<z<-440):return None

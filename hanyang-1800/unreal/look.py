@@ -1,4 +1,4 @@
-"""Preview renders of kit models with the pictures meant for Unreal: bl/bin/python unreal/look.py out.png width height spp "name,x,y,z,r;name,..." "ex,ey,ez,tx,ty,tz,fov" [...]; instead of the list of models "city:60" shows everything planned within 60 m, people and animals as they are at TIME (seconds); OPEN: by how many stops the eye has opened in a dark room   (names of $HANYANG_WORK/b/<name>.pkl)"""
+"""Preview renders of kit models with the pictures meant for Unreal: bl/bin/python unreal/look.py out.png width height spp "name,x,y,z,r;name,..." "ex,ey,ez,tx,ty,tz,fov" [...]; instead of the list of models "city:60" shows everything planned within 60 m, people and animals as they are at TIME (seconds); BANKS: metres at which water and river banks still show (900); OPEN: by how many stops the eye has opened in a dark room   (names of $HANYANG_WORK/b/<name>.pkl)"""
 import bpy,os,sys,pickle,math,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE);sys.path.insert(0,ROOT+'/blend');W=os.environ.get('HANYANG_WORK',ROOT+'/work');TX=HERE+'/Hanyang/Source/tex/'
 sys.path.insert(0,HERE);import touch,motion,walks
@@ -117,7 +117,7 @@ def wide(ex,ez,R,tx,tz): # everything in city.npz, farther out only what is larg
         j=at.get(k,0);at[k]=j+n if g=='People' else 0;a=A[o:o+n];r=R if g not in REACH else min(REACH[g],R*4 if g in('Trees','Woods') else R)
         if g=='Ground':
             if k[:3]=='C_g' and k[3:].isdigit():x0,z0=-3655+512*int(k[3:5]),-4651+512*int(k[5:7]);cx,cz,m=x0+256,z0+256,370;q=math.hypot(cx-ex,cz-ez);ok=q<m or ((cx-ex)*(tx-ex)+(cz-ez)*(tz-ez))/f/q>.35
-            else:ok=k in('C_far','C_river') or near(k,900 if k[:5] in('C_wat','C_ban') or k[:4]=='C_gb' else 400)
+            else:ok=k in('C_far','C_river') or near(k,float(os.environ.get('BANKS','900')) if k[:5] in('C_wat','C_ban') or k[:4]=='C_gb' else 400)
             if ok and k[:3]=='C_g' and k[3:].isdigit() and q>650: # far away only every eighth point
                 if 'T' not in box_:v=np.load(touch.B+'../cy/terr.npz');box_['T']=v['T'];box_['v']=np.load(touch.B+'../cy/masks.npz')['v']/50.
                 i=np.arange(int(k[3:5])*256,int(k[3:5])*256+257,8);j=np.arange(int(k[5:7])*256,int(k[5:7])*256+257,8);I,J=np.meshgrid(i,j);y=box_['T'][J,I].astype(float)-.6;gx,gz=np.gradient(y,16.)[1],np.gradient(y,16.)[0];p=np.c_[(I*2-3655.).ravel(),y.ravel(),(J*2-4651.).ravel()];b=(np.arange(32)[:,None]*33+np.arange(32)).ravel()

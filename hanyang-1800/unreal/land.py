@@ -4,41 +4,59 @@ The market quarter keeps its finer streets (U_jong*, U_nam, puddles, ditches, li
 import base64,io,json,math,os,pickle,sys,numpy as np
 from PIL import Image,ImageDraw
 from scipy.spatial import cKDTree
-from scipy.ndimage import gaussian_filter,uniform_filter,binary_dilation,binary_erosion
+from scipy.ndimage import gaussian_filter,uniform_filter,binary_dilation,binary_erosion,distance_transform_edt
 import ground as Gd
 HERE=Gd.HERE;ROOT=Gd.ROOT;W=Gd.W;B=Gd.B;CY=W+'/cy/';WD=Gd.WD;sst=Gd.sst;noise=Gd.noise
-X0,Z0,D,N=-3655.,-4651.,2.,4097;FX,FZ,FD,FN=-9005.,-9001.,50.,361
+X0,Z0,D,N=-3655.,-4651.,2.,4097;FX,FZ,FD,FN,FE=-9005.,-9001.,50.,361,501 # the far ground: 18 km from north to south, 25 km from west to east
 NOW=json.load(open(CY+'now.json')) # streams and roads after every rebuilt area moved or added some; WD, the map as drawn first, is what the streets were filled by
 _z=np.load(CY+'terr.npz');T,F=_z['T'],_z['F']
 def bil(A,x,z,x0,z0,d):
     n,m=A.shape;i=np.clip((np.asarray(x,float)-x0)/d,0,m-1.001);j=np.clip((np.asarray(z,float)-z0)/d,0,n-1.001);a=i.astype(int);b=j.astype(int);u=i-a;v=j-b;return A[b,a]*(1-u)*(1-v)+A[b,a+1]*u*(1-v)+A[b+1,a]*(1-u)*v+A[b+1,a+1]*u*v
 def height(x,z):
     x=np.asarray(x,float);z=np.asarray(z,float);inn=(x>=X0)&(x<=X0+D*(N-1))&(z>=Z0)&(z<=Z0+D*(N-1));y=bil(F,x,z,FX,FZ,FD)
-    for a,b,n,m,H in HB:k=(x>=a)&(x<=a+D*(n-1))&(z>=b)&(z<=b+D*(m-1));y=np.where(k,bil(H,x,z,a,b,D),y) if np.any(k) else y
-    return np.where(inn,bil(T,x,z,X0,Z0,D),y)
-# the banks of the river at the harbours and the land round Cheongnyangsa: six pieces of finer ground that meet the far ground along its 50 m lines
+    x,z=np.broadcast_arrays(x,z);y=np.array(y);S_=[(a,b,D*(n-1),D*(m-1),H) for a,b,n,m,H in HB]+[(X0,Z0,D*(N-1),D*(N-1),T)]
+    for a,b,w,d,H in S_:
+        k=(x>=a)&(x<=a+w)&(z>=b)&(z<=b+d)
+        if np.any(k):y[k]=bil(H,x[k],z[k],a,b,D)
+    return y
+# the banks of the rivers and the land round Cheongnyangsa: pieces of finer ground that meet the far ground along its 50 m lines. Some overlap: all show the same heights there, and only the rim of all of them together runs out into the far ground
 RV=1.9;HB=[]
+def rim(a,b,n,m,P=30): # metres to the nearest place that belongs to none of the pieces
+    j,i=np.mgrid[:m+2*P-1,:n+2*P-1];x=a+D*(i-P+.5);z=b+D*(j-P+.5);k=np.zeros(x.shape,bool)
+    for a_,b_,n_,m_ in _z['at'].tolist():k|=(x>a_)&(x<a_+D*(n_-1))&(z>b_)&(z<b_+D*(m_-1))
+    d=distance_transform_edt(np.pad(k,1,'edge'))[1:-1,1:-1];d=np.minimum(np.minimum(d[:-1,:-1],d[1:,:-1]),np.minimum(d[:-1,1:],d[1:,1:]))-1 # from the cells to their corners
+    return np.maximum(d,0)[P-1:P-1+m,P-1:P-1+n]*D
 for q,(a,b,n,m) in enumerate(_z['at'].tolist()):
-    A,Q=np.meshgrid(a+D*np.arange(n),b+D*np.arange(m));w=sst(0,40,np.minimum(np.minimum(A-a,a+D*(n-1)-A),np.minimum(Q-b,b+D*(m-1)-Q)));HB.append((a,b,n,m,(_z[f'B{q}']*w+bil(F,A,Q,FX,FZ,FD)*(1-w)).astype(np.float32)))
+    A,Q=np.meshgrid(a+D*np.arange(n),b+D*np.arange(m));w=sst(0,40,rim(a,b,n,m));HB.append((a,b,n,m,(_z[f'B{q}']*w+bil(F,A,Q,FX,FZ,FD)*(1-w)).astype(np.float32)))
 _sh=None
-def shore(x,z,y): # at the harbours: roads, trodden earth, trees as painted on the page, how much of the bank is sand, and where this applies at all
+def outer(x,z,d=8.,_c={}): # metres to the rim of all painted pieces together
+    if not _c:
+        q=_sh[0];a=min(b[1] for b in q)-80;b=min(b[2] for b in q)-80;i=np.arange(a,max(b_[1] for b_ in q)+1104,d);j=np.arange(b,max(b_[2] for b_ in q)+1104,d);X,Z=np.meshgrid(i,j);k=np.zeros(X.shape,bool)
+        for _,u,v in q:k|=(X>u)&(X<u+1024)&(Z>v)&(Z<v+1024)
+        _c.update(d=distance_transform_edt(k)*d,a=a,b=b)
+    return bil(_c['d'],x,z,_c['a'],_c['b'],d)
+def shore(x,z,y): # on the finer ground, where a later piece lies over an earlier one: roads, trodden earth, trees as painted on the page, how much of the bank is sand, and where this applies at all
     global _sh
     if _sh is None:q=json.load(open(CY+'shore.json'));_sh=q['bank'],np.asarray(Image.open(io.BytesIO(base64.b64decode(q['png']))).convert('RGB')).astype(np.float32)/255
-    x=np.asarray(x,float);O=np.zeros((5,)+x.shape)
+    x,z=np.broadcast_arrays(np.asarray(x,float),np.asarray(z,float));O=np.zeros((5,)+x.shape)
     for i,(_,a,b) in enumerate(_sh[0]):
-        m=np.minimum(np.minimum(x-a,a+1024-x),np.minimum(z-b,b+1024-z))/1024;k=m>.01
+        m=np.minimum(np.minimum(x-a,a+1024-x),np.minimum(z-b,b+1024-z))/1024;k=m>.003
         if not k.any():continue
-        w=sst(.01,.05,m[k]);P=_sh[1][i*512:i*512+512];c=[bil(P[...,j],x[k],z[k],a+1,b+1,2.) for j in range(3)];n=.35*noise(x[k],z[k],40.,3);O[:,k]=[c[0]*w,c[1]*w,c[2]*w,w*(1-sst(3.3,4.7,y[k]+n*1.4))*(1-.6*c[1]),w]
+        w=np.where(O[4][k]>0,sst(.01,.05,m[k]),1.);P=_sh[1][i*512:i*512+512];c=[bil(P[...,j],x[k],z[k],a+1,b+1,2.) for j in range(3)];n=.35*noise(x[k],z[k],40.,3);O[:,k]=O[:,k]*(1-w)+np.stack([c[0],c[1],c[2],(1-sst(3.3,4.7,y[k]+n*1.4))*(1-.6*c[1]),np.ones_like(w)])*w
+    k=O[4]>0
+    if k.any():O[:,k]*=sst(10,51,outer(x[k],z[k]))
     return O
 def damp(y,x,z):return 1-sst(RV+.1,RV+.75,y+.18*noise(x,z,9.,4)) # the edge of the river
 # ---- streams: one search tree over all of them
-SP,SG,SW,SD,SI,SF,SL=[],[],[],[],[],[],{}
+SP,SG,SW,SD,SI,SF,SL,SR=[],[],[],[],[],[],{},[]
 for i,s in enumerate(NOW['streams']):
-    p=np.array(s['p']).reshape(-1,2);f=Gd.fine(p,.5);l=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];q=np.linspace(0,l[-1],len(f));SF.append(f);SP.append(f);SG.append(np.interp(q,l,s['g']));SW.append(np.interp(q,l,np.broadcast_to(s['w'],len(l)))/2);SD.append(np.interp(q,l,np.broadcast_to(s.get('dd',s['d']),len(l)).astype(float)));SI.append(np.full(len(f),i))
+    p=np.array(s['p']).reshape(-1,2);f=Gd.fine(p,.5);l=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];q=np.linspace(0,l[-1],len(f));SF.append(f);SP.append(f);SG.append(np.interp(q,l,s['g']));SW.append(np.interp(q,l,np.broadcast_to(s['w'],len(l)))/2);SD.append(np.interp(q,l,np.broadcast_to(s.get('dd',s['d']),len(l)).astype(float)));SI.append(np.full(len(f),i));SR.append(np.interp(q,l,np.array(s['rk'],float)) if 'rk' in s else np.zeros(len(f))) # rk: here the bed is bare rock
     if 'sl' in s:a=np.array(s['sl'],float).reshape(-1,2);SL[i]=cKDTree(f),f,np.gradient(f,axis=0),np.stack([np.interp(q,l,a[:,j]) for j in(0,1)],1) # banks left as the water made them: how far out their foot lies on each side
-CP,CG,CW,CD,CI=map(np.concatenate,(SP,SG,SW,SD,SI));TR=cKDTree(CP);WM=CW.max()
+CP,CG,CW,CD,CI,CR=map(np.concatenate,(SP,SG,SW,SD,SI,SR));TR=cKDTree(CP);WM=CW.max()
 def stream(x,z): # metres outside (positive) or inside a channel; height of the bank, half width, depth, which
     x=np.asarray(x,float);d,i=TR.query(np.c_[x.ravel(),np.asarray(z,float).ravel()],k=2,distance_upper_bound=60);i=np.minimum(i,len(CP)-1);e=np.where(np.isfinite(d),d-CW[i],99.);k=e.argmin(1);r=np.arange(len(k));q=i[r,k];s=x.shape;return e[r,k].reshape(s),CG[q].reshape(s),CW[q].reshape(s),CD[q].reshape(s),CI[q].reshape(s)
+def rocky(x,z): # how much of the channel is bare rock here: the bed, its sides and the rim
+    d,i=TR.query(np.c_[np.ravel(x),np.ravel(z)]);return ((1-sst(.5,2.2,d-CW[i]+.5*noise(np.ravel(x),np.ravel(z),2.3,8)))*CR[i]).reshape(np.shape(x))
 def bed(x,z):
     e,g,w,d,i=stream(x,z);u=np.clip((e+w)/w,0,1);y0=g+np.interp(u,Gd.BED[:,0],Gd.BED[:,1])+.05*noise(x,z,3.,2)+.03*noise(x,z,1.1,4);y1=g-d-.02-.12*(1-u*u)+.04*noise(x,z,1.3,4);b=np.where(i==0,y0,y1);wl=np.where(i==0,g-3.0,g-d+.07);y=np.where(e<0,b,height(x,z)+.012-.02*(e<.4)-.05*sst(3.9,5.2,e))
     dry=sst(0,.16,b-wl);o=[y,np.where(e<0,1-.6*dry,.3),np.where(e<0,.5*dry,.6),np.where(e<0,1-.8*dry,.1)]
@@ -47,7 +65,7 @@ def bed(x,z):
         if not len(k[0]):continue
         t,f,T_,L_=SL[j];c=t.query(np.c_[x[k],z[k]])[1];s=(z[k]-f[c,1])*T_[c,0]-(x[k]-f[c,0])*T_[c,1];q=np.where(s<0,L_[c,0],L_[c,1]);g_,d_,u_=g[k],d[k],np.maximum(0,(e[k]+w[k])/w[k]);h=np.clip((u_-q)/np.maximum(1-q,.02),0,1);n=noise(x[k],z[k],1.7,6)
         a=np.where(u_<q,y[k],g_-d_-.14+(d_+.15)*h**.85+.10*n*h*(1-h)*4*.5);gr=q<.8;up=sst(.02,.40,a-(g_-d_+.07));o[0][k]=np.where(gr&(e[k]<0),a,o[0][k]);m=gr&(e[k]<.2);o[1][k]=np.where(m,.15*(1-up),o[1][k]);o[2][k]=np.where(m,1.45+.55*up*(1-sst(.75,1.,u_+.12*n)),o[2][k]);o[3][k]=np.where(m,1-up,o[3][k])
-    return tuple(o)
+    r=rocky(x,z);o[1]=o[1]*(1-.9*r);o[2]=o[2]*(1-r)+.15*r;return tuple(o)
 def masks():
     x=X0+D*np.arange(N);X,Z=np.meshgrid(x,Z0+D*np.arange(N));X=X.astype(np.float32);Z=Z.astype(np.float32)
     pad=lambda a:np.pad(a.astype(np.float32)/255,((0,1),(0,1)),'edge');s1,s2=[np.asarray(Image.open(io.BytesIO(base64.b64decode(open(CY+f'splat{k}.json').read()))).convert('RGB')) for k in(1,2)];road,built,forest=[pad(s1[...,i]) for i in range(3)];field,chan,rock=[pad(s2[...,i]) for i in range(3)]
@@ -83,6 +101,8 @@ def tiles():
     v=np.maximum(sst(.12,.45,forest),wild*sst(-.9,.5,n2));n3=noise(X,Z,4.6,11);v=np.maximum(v,wild*(.62+.3*sst(-1,1,n3)));v=np.maximum(v,np.clip(.52+.18*n2+.24*n3,0,.95)); # weeds and trodden grass wherever nobody walks daily
     v=np.where(g==2,0,np.where(g==1,np.maximum(v,.5+.4*sst(-.6,.6,n2)),v));v=v*(1-bare);v=np.where((e<4)&(e>0),np.maximum(v,.8*sst(-.4,.6,n2)*(1-bare)),v);v=np.where(g==4,np.clip(.62+.2*n2+.3*n3,.1,.95),v)
     rk=sst(.25,.7,rock+.16*n2)*(g!=2);v=np.where(rk>.02,np.maximum(v,0)+rk*(2-np.maximum(v,0)),v);fi=sst(.25,.5,field)*(1-sst(.08,.3,ln))*(g==0)*(forest<.2)*(built<.2);v=np.where((fi>.02)&(rk<.05),v*(1-fi)-fi,v)
+    if CR.any(): # the rock on both sides of the gorge
+        b=slice(*[int((q-Z0)/D) for q in(CP[CR>0,1].min()-12,CP[CR>0,1].max()+12)]),slice(*[int((q-X0)/D) for q in(CP[CR>0,0].min()-12,CP[CR>0,0].max()+12)]);r=rocky(X[b],Z[b]);v[b]=np.maximum(v[b],0)*(1-r)+2*r;loose[b]*=1-r;mud[b]*=1-.8*r
     sh=shore(X,Z,T)[3];v=v*(1-sh);mud=mud*(1-sh);loose=loose*(1-sh)+2*sh;wet=np.maximum(wet*(1-sh),sh*damp(T,X,Z))
     dip=np.where((dj<12.4)&jx,.7,0)+np.where((dn<10.4)&(Z>12)&(Z<297)&~((dj<12.4)&jx),.7,0);dip=np.where(deep,.35,np.where(edge,.03,0))+dip;dip=np.where(e<.9,dep+1.3,np.where(e<4.4,np.maximum(dip,.04),dip))
     busy=binary_dilation((ln>.1)|(built>.2)|(e<14)|cov|(g>0)|(sh>.02),iterations=6)
@@ -152,6 +172,7 @@ def shores(): # the ground of the harbours where it lies outside the finer groun
         v=np.maximum(sst(.12,.45,forest),np.clip(.62+.3*sst(-1,1,n3)+.12*n2,0,.95))*(1-bare);fi=sst(.0,.5,noise(X,Z,120,8)+.3)*(1-np.clip(1.5*(road+built+bk+forest),0,1))*(H<34);v=v*(1-fi)-fi;dx=np.gradient(H,D,axis=1);dz=np.gradient(H,D,axis=0);rk=sst(.34,.6,np.hypot(dx,dz)+.06*n2)*(1-bk)*(1-bare);v=np.maximum(v,0)+rk*(2-np.maximum(v,0))+np.minimum(v,0)*(1-rk)
         v=v*(1-sand);mud*=1-sand;loose=loose*(1-sand)+2*sand;wet=np.maximum(wet*(1-sand),sand*damp(H,X,Z));Y=H-np.where(e<.9,stream(X,Z)[3]+1.3,0);N_=np.stack([-dx,np.ones_like(H),-dz],-1);N_/=np.linalg.norm(N_,axis=-1,keepdims=True)
         inn=(X>=X0)&(X<=X0+D*(N-1))&(Z>=Z0)&(Z<=Z0+D*(N-1));dry=H>RV-1.2;J_,I_=np.meshgrid(np.arange(nz-1),np.arange(nx-1),indexing='ij');c4=lambda M:np.stack([M[:-1,:-1],M[1:,:-1],M[:-1,1:],M[1:,1:]]);keep=~c4(inn).all(0)&c4(dry).any(0)
+        for a_,b_,n_,m_,_ in HB[:q]:cx,cz=a+D*(I_+.5),b+D*(J_+.5);keep&=~((cx>a_)&(cx<a_+D*(n_-1))&(cz>b_)&(cz<b_+D*(m_-1))) # the first piece draws it
         for j in range(4):
             for i in range(4):
                 k=keep&(J_*4//(nz-1)==j)&(I_*4//(nx-1)==i)
@@ -159,19 +180,28 @@ def shores(): # the ground of the harbours where it lies outside the finer groun
                 o=(J_[k]*nx+I_[k]);t=np.r_[np.c_[o,o+nx,o+1],np.c_[o+1,o+nx,o+nx+1]];i_,inv=np.unique(t,return_inverse=True);f_=lambda M:M.ravel()[i_]
                 p=np.c_[f_(X),f_(Y),f_(Z)];save(f'C_gb{q}{j}{i}',(p,N_.reshape(-1,3)[i_],p[:,[0,2]]/2,np.c_[f_(mud),f_(loose),f_(wet),np.full(len(i_),350.)],inv.reshape(-1,3),f_(v).astype(np.float32)));n+=len(t)
     print('river banks',n,'triangles')
-def banks(x,z): # grass comes down to the water
+def banks(x,z): # grass comes down to the water, where it is not rock
+    v=grass_(x,z);r=rocky(x,z);return (np.maximum(v,0)*(1-r)+2*r+np.minimum(v,0)*(1-r)).astype(np.float32)
+def grass_(x,z):
     e,g,w,d,i=stream(x,z);M=np.load(CY+'masks.npz') if not _v else None
     if M is not None:_v.append(M['v']/50.)
     v=np.where(e>.4,bil(_v[0],x,z,X0,Z0,D),0);n=noise(x,z,2.6,5);return np.where(e>.4,np.where(e<3,np.maximum(v,np.clip(.5+.3*n,0,.9)*(v!=0)),v),np.where(i==0,0,np.clip(.45+.35*n,0,.9)*sst(-1.3,-.2,e)*np.where(np.isin(i,list(SL)),.45,1))).astype(np.float32)
 _v=[]
+def gorge(line,h): # bare rock over the bed and both sides of a channel, with the stone of the boulders (surface 5) and coordinates that follow the slope: the ground itself is painted from above and would smear on a steep side
+    d=np.gradient(line,axis=0);d/=np.hypot(*d.T)[:,None];L=np.arange(-h-3.2,h+3.21,.35);X=line[:,:1]-d[:,1:]*L;Z=line[:,1:]+d[:,:1]*L;r=rocky(X,Z);Y=bed(X,Z)[0]+(.30*sst(.3,.7,r)-.08)*(b_:=sst(-1.3,-.3,stream(X,Z)[0]))-.13*(1-b_)+.10*r*noise(X,Z,1.6,31)+.16*r*noise(X,Z,4.5,32)*b_
+    P=np.stack([X,Y,Z],-1);n_=np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0));n_/=np.linalg.norm(n_,axis=-1,keepdims=True);n_*=np.sign(n_[...,1:2]+1e-9);c=len(L)//2;q=np.c_[np.zeros(len(X)),np.cumsum(np.hypot(.35,np.diff(Y,axis=1)),1)];q-=q[:,c:c+1];l=np.r_[0,np.cumsum(np.hypot(*np.diff(line,axis=0).T))]
+    U=np.stack([np.broadcast_to(l[:,None],X.shape),q],-1)*.5;lo=Y.min(1,keepdims=True);t=(.62+.38*sst(0,1.8,Y-lo))*(1+.10*noise(X,Z,3.,33));C=np.stack([.66*t,.61*t,.53*t,np.full(X.shape,5.)],-1);i=np.arange((len(X)-1)*len(L)).reshape(-1,len(L))[:,:-1];k=r>.3;k=k[:-1,:-1]|k[1:,:-1]|k[:-1,1:]|k[1:,1:];i=i[k];m=len(L);F=np.c_[np.c_[i,i+1,i+m+1],np.c_[i,i+m+1,i+m]].reshape(-1,3)
+    return Gd.clean(P.reshape(-1,3),n_.reshape(-1,3),U.reshape(-1,2),C.reshape(-1,4),F)
 def channels():
+    for i,f in enumerate(SF):
+        if SR[i].any():j=np.where(SR[i]>0)[0];m=gorge(f[max(j[0]-4,0):j[-1]+5],float(SW[i][j].max()));save(f'C_bed{i:02d}r',m);print('bare rock',i,len(m[4]))
     n=0
     for i,f in enumerate(SF):
         h=float(SW[i].max());L=np.unique(np.r_[np.linspace(-h-6,-h,9),np.linspace(-h,h,61 if i==0 else max(9,int(h*3)|1)),np.linspace(h,h+6,9)]);w=SW[i][::2]
         for a in range(0,len(f),1600): # 800 m at a time
             q=f[a:a+1601:2]
             if len(q)<4:continue
-            m=Gd.strip(q,L,bed,lambda x,z:stream(x,z)[0]<5.2);m=(m[0].copy(),*m[1:]);m[0][:,1]-=.15*sst(3.8,4.9,stream(m[0][:,0],m[0][:,2])[0]);save(f'C_bed{i:02d}{chr(97+a//1600)}',(*m,banks(m[0][:,0],m[0][:,2])));y=(SG[i]-(3.0 if i==0 else SD[i]-.07))[a:a+1601:4];q=f[a:a+1601:4];save(f'C_water{i:02d}{chr(97+a//1600)}',Gd.flat(q,float(SW[i][a:a+1601].max())+.1,y));n+=len(m[4])
+            m=Gd.strip(q,L,bed,lambda x,z:stream(x,z)[0]<5.2);m=(m[0].copy(),*m[1:]);m[0][:,1]-=.5*sst(.6,.9,rocky(m[0][:,0],m[0][:,2]))+.15*sst(3.8,4.9,stream(m[0][:,0],m[0][:,2])[0]);save(f'C_bed{i:02d}{chr(97+a//1600)}',(*m,banks(m[0][:,0],m[0][:,2])));y=(SG[i]-(3.0 if i==0 else SD[i]-.07))[a:a+1601:4];q=f[a:a+1601:4];save(f'C_water{i:02d}{chr(97+a//1600)}',Gd.flat(q,float(SW[i][a:a+1601].max())+.1,y));n+=len(m[4])
     print('beds',n,'triangles',flush=True)
 def bank(): # the bank of earth behind the city wall, and the walk on top of it
     for w,R in enumerate(json.load(open(CY+'ring.json'))):
@@ -203,12 +233,13 @@ def bank(): # the bank of earth behind the city wall, and the walk on top of it
         m=[np.concatenate(q) for q in O];c=(np.floor((m[0][m[4][:,0],0]+4096)/1024)*8+np.floor((m[0][m[4][:,0],2]+5120)/1024)).astype(int)
         for k in np.unique(c):t=m[4][c==k];i,inv=np.unique(t,return_inverse=True);save(f'C_bank{w}{k:02d}',(*[a[i] for a in m[:4]],inv.reshape(-1,3),m[5][i]))
 def far(): # hills to the horizon and the river
-    x=FX+FD*np.arange(FN);X,Z=np.meshgrid(x,FZ+FD*np.arange(FN));Y=F.copy().astype(float);inn=(X>X0+40)&(X<X0+D*(N-1)-40)&(Z>Z0+40)&(Z<Z0+D*(N-1)-40);dx=np.gradient(Y,FD,axis=1);dz=np.gradient(Y,FD,axis=0);n=np.stack([-dx,np.ones_like(Y),-dz],-1);n/=np.linalg.norm(n,axis=-1,keepdims=True);st,rk=Gd.wild(X,Z,Y,dx,dz)
+    x=FX+FD*np.arange(FE);X,Z=np.meshgrid(x,FZ+FD*np.arange(FN));Y=F.copy().astype(float);inn=(X>X0+40)&(X<X0+D*(N-1)-40)&(Z>Z0+40)&(Z<Z0+D*(N-1)-40);dx=np.gradient(Y,FD,axis=1);dz=np.gradient(Y,FD,axis=0);n=np.stack([-dx,np.ones_like(Y),-dz],-1);n/=np.linalg.norm(n,axis=-1,keepdims=True);st,rk=Gd.wild(X,Z,Y,dx,dz)
     sa=(1-sst(3.2,5.5,Y))*(np.hypot(dx,dz)<.06);st=st*(1-sa)
-    C=(np.array([.38,.34,.28])*(1-st[...,None])+np.array([.075,.085,.040])*st[...,None])*(1-rk[...,None])+np.array([.52,.49,.44])*rk[...,None];C=C*(1-sa[...,None])+np.array([.50,.45,.37])*sa[...,None];C=np.concatenate([C,np.full((*Y.shape,1),9.)],-1);h=inn[:-1,:-1]&inn[1:,:-1]&inn[:-1,1:]&inn[1:,1:]
+    me=np.clip(.55+.9*noise(X,Z,420,41)+.35*noise(X,Z,130,42),0,1)[...,None] # meadows and bare places, as on the nearer ground
+    C=((np.array([.48,.42,.33])*(1-me)+np.array([.50,.53,.24])*me)*(1-st[...,None])+np.array([.075,.085,.040])*st[...,None])*(1-rk[...,None])+np.array([.52,.49,.44])*rk[...,None];C=C*(1-sa[...,None])+np.array([.50,.45,.37])*sa[...,None];C=np.concatenate([C,np.full((*Y.shape,1),9.)],-1);h=inn[:-1,:-1]&inn[1:,:-1]&inn[:-1,1:]&inn[1:,1:]
     for a,b,nx,nz,_ in HB:i=int((a-FX)/FD);j=int((b-FZ)/FD);h[j:j+(nz-1)//25,i:i+(nx-1)//25]=True
-    Y=Y-9*(inn);i=(np.arange(FN-1)[:,None]*FN+np.arange(FN-1));i=i[~h].ravel();t=np.r_[np.c_[i,i+FN,i+1],np.c_[i+1,i+FN,i+FN+1]]
+    Y=Y-9*(inn);i=(np.arange(FN-1)[:,None]*FE+np.arange(FE-1));i=i[~h].ravel();t=np.r_[np.c_[i,i+FE,i+1],np.c_[i+1,i+FE,i+FE+1]]
     save('C_far',Gd.clean(np.stack([X,Y,Z],-1).reshape(-1,3),n.reshape(-1,3),np.stack([X,Z],-1).reshape(-1,2)/9.,C.reshape(-1,4),t));g=np.array([[FX,0,FZ],[-FX,0,FZ],[-FX,0,-FZ],[FX,0,-FZ]],float);print('river cells',int((F<RV).sum()))
-    s=np.linspace(-9000,9000,25);A,Q=np.meshgrid(s,s);k=np.arange(24)[:,None]*25+np.arange(24);k=k.ravel();p=np.c_[A.ravel(),np.full(625,RV),Q.ravel()];save('C_river',(p,np.tile([0,1.,0],(625,1)),p[:,[0,2]]/3,np.tile([.11,.125,.095,353.],(625,1)),np.r_[np.c_[k,k+25,k+1],np.c_[k+1,k+25,k+26]]))
+    s=np.linspace(-9000,9000,25);A,Q=np.meshgrid(np.linspace(-9000,15990,25),s);k=np.arange(24)[:,None]*25+np.arange(24);k=k.ravel();p=np.c_[A.ravel(),np.full(625,RV),Q.ravel()];save('C_river',(p,np.tile([0,1.,0],(625,1)),p[:,[0,2]]/3,np.tile([.11,.125,.095,353.],(625,1)),np.r_[np.c_[k,k+25,k+1],np.c_[k+1,k+25,k+26]]))
 if __name__=='__main__':
     for f in sys.argv[1:] or('tiles','shores','channels','bank','far'):globals()[f]()

@@ -44,7 +44,7 @@ export class Cug extends Palace{
     c('servant',428,186,.7,man('cusweep2'));
     // ---- men's quarters: the king's inspectors with list and tape in front of Jangbogak, the eunuch who unlocks; the bookroom; two at the pond
     const J=s('jbk');g(J,eu,-3.9,7.6,.5,man('cukey'));g(J,'officialw',1.6,8.4,PI,blue('cuinsp'));g(J,'student',2.9,8.7,PI+.3,man('cuclerk'));g(J,'hand',4.7,7.6,-2.6,man('cuthatch'));g(J,'hand',5.3,8.6,-2.3,man('cuthatch'));
-    const Y=s('ysh');g(Y,eu,1.0,4.4,.2,man('cuyang'));g(s('ihj'),'councillor',-1.2,.1,0,red('cuguest'));g(s('ihj'),'student',1.2,.4,-.3,man('cuclerk'));g(s('iaw'),'yangban',1.4,-.1,0,man('cupond'));c('elder',346,636,-E,man('cupond2'));c('servant',388,520,.4,man('cusweep'));
+    const Y=s('ysh');g(Y,eu,1.0,4.4,.2,man('cuyang'));g(s('ihj'),'councillor',-1.2,.1,0,red('cuguest'));g(s('ihj'),'student',1.2,.4,-.3,man('cuclerk'));g(s('iaw'),'yangban',1.7,.6,0,man('cupond'));c('elder',346,636,-E,man('cupond2'));c('servant',388,520,.4,man('cusweep'));
     // ---- inner quarters: no lady lives here now. Court women keep the rooms aired
     const H=s('hmj');g(H,'courtlady',-1.6,4.7,.1,man('culady'));g(H,'courtlady',5.2,.2,0,man('culady2'));c('courtlady',690,450,-.4,man('culady'));c('servant',650,470,1.9,maid('cumaid'));g(s('smd','i'),'courtlady',-1.2,.2,0,man('culady2'));
     const K=s('rks','i');g(K,'woman',.4,4.2,PI,maid('cucook'));c('watergirl',834,436,-.8,maid('cuwell'));c('squatwife',862,436,-E,maid('cucook'));c('granny',812,372,.5,maid('cujar'));c('porter',884,396,.9,man('cuport'));
