@@ -6,7 +6,7 @@ from scipy import ndimage as ndi
 from PIL import Image,ImageDraw
 from geo1 import P,G,sample
 W=json.load(open('jongno/data/world.json'));N=128;C=8.;WL=1.9
-SQ={'m':(-4040,3010),'y':(-3400,4060),'s':(-4960,2230),'b':(420,4980),'d':(2560,2900)} # Mapo, Yongsan, Seogang, Seobinggo, Dumopo: north-west corners
+SQ={'m':(-4040,3010),'y':(-3400,4060),'s':(-4960,2230),'b':(420,4980),'d':(2561,2901),'q':(4901,-3099)} # Mapo, Yongsan, Seogang, Seobinggo, Dumopo, and the foot of Cheonjangsan with Cheongnyangsa: north-west corners
 def rd(f): a=np.asarray(Image.open(f).convert('RGB')).astype('f4');return (a[...,0]*256+a[...,1])*.04-20
 HI,HO=rd('jongno/data/height.png'),rd('jongno/data/outer_h.png')
 def base(x,z): # the same as terrainH in js/core.js
@@ -16,6 +16,8 @@ riv=[shapely.from_wkb(r['geometry']) for r in pq.read_table('raw/water_han.parqu
 riv=[p for g in riv for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon']
 rows=[]
 for k,(x0,z0) in SQ.items():
+    if k=='q': # no river: the natural ground alone
+        j,i=np.mgrid[0:N,0:N];x,z=x0+i*C,z0+j*C;h=ndi.gaussian_filter(np.maximum(sample(x,z,G),2.2),1.);e=np.minimum(np.minimum(i,j),np.minimum(N-1-i,N-1-j))*C;t=np.clip((e-8)/96,0,1);t=t*t*(3-2*t);h=base(x,z)*(1-t)+h*t;rows.append(h);print(k,'heights',np.round([h.min(),np.median(h),h.max()],1));continue
     q=2.;M=120;n=int((N*C+2*M)/q);im=Image.new('L',(n,n));d=ImageDraw.Draw(im);f=lambda c:[((P(a,b)[0]-x0+M)/q,(P(a,b)[1]-z0+M)/q) for a,b in c]
     for p in riv:
         d.polygon(f(p.exterior.coords),fill=1)

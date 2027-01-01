@@ -171,7 +171,7 @@ def thou(m,x,y,z,s): # the many arms: a fan of thirty-eight, each hand with some
                 else:m.push(*X_);m.poly([(math.cos(t)*.034*s,math.sin(t)*.034*s) for t in np.linspace(0,2*PI,13)[:-1]],.008*s,GD,.001);m.pop()
     m.scatter(hb,np.array(M),np.array(O),tint=.05,cols=[lin(GOLD[1])]*len(M))
 # ---- the halls
-def bul(lod,seed,X,Z,t,hc,r,roof_,n,key,furn,sh=.62,ov=1.55,hr=3.0,walls=None,out=1.5,ws=2.6,fl=True,kind='se'): # hall of worship on a platform: painted, bracket sets all round or, under a plain gable, at front and back only
+def bul(lod,seed,X,Z,t,hc,r,roof_,n,key,furn,sh=.62,ov=1.55,hr=3.0,walls=None,out=1.5,ws=2.6,fl=True,kind='se',figs=3): # hall of worship on a platform: painted, bracket sets all round or, under a plain gable, at front and back only
     m=Mesh(seed,lod);rg=m.rg;X=np.array(X,float);Z=np.array(Z,float);w,d=X[-1]-X[0],Z[-1]-Z[0];b=t+.34;T=(-w/2-out,w/2+out,-d/2-out,d/2+out,t);tier(m,*T,0,rg,cap=.2);slabs(m,T[0]+.4,T[2]+.4,T[1]-.4,T[3]-.4,t,rg,.85,holes=((-w/2+.2,-d/2+.2,w/2-.2,d/2-.2),));m.push(0,0,T[3]);stairs(m,ws,t,0,rg);m.pop()
     for s in(1,-1):m.push(s*T[1],0,d/2+.2,s*PI/2);stairs(m,1.2,t,0,rg,cheek=False);m.pop()
     f=walls or(lambda s,i:dict(style='door',kind=kind,low=.5,tr=.62,open_=1 if i==(len(X)-1)//2 else 0) if s=='F' else dict(style='plank',open_=1) if s in'RL' and i==(0 if s=='R' else len(Z)-2) else dict(style='wall'))
@@ -189,7 +189,7 @@ def bul(lod,seed,X,Z,t,hc,r,roof_,n,key,furn,sh=.62,ov=1.55,hr=3.0,walls=None,ou
                 e=d/2;Y=lambda z:yax+.30+(e+ov*.2-abs(z))*.60;[m.box(s*w/2-.062,yc-.05,-e,s*w/2+.062,yax+.13,e,(LIME,'#e6dcc4'),.004,.8)]
                 beamz(m,-e,e,yc+.25,s*(w/2+.06),.34,.16);[column(m,s*(w/2+.03),z,yc,Y(z)-.2,.13,base=False) for z in(Z[1],Z[-2])];beamz(m,-e*.55,e*.55,yax+.75,s*(w/2+.06),.26,.15)
                 G=[(0,2.50),(.4,2.14),(.8,1.84),(1.2,1.55),(1.6,1.27),(2.,1.01),(2.4,.76),(2.8,.52),(3.1,.34)];zz=np.linspace(-3.1,3.1,27);yy=np.maximum(np.interp(np.abs(zz),*np.array(G).T),.14);v_=np.linspace(0,1,6)[None];P=np.stack([0*zz[:,None]*v_+s*(w/2+.066),yax+.10+(yy[:,None]-.10)*v_,zz[:,None]+0*v_],-1);m.grid(P[::-1] if s>0 else P,P[::-1 if s>0 else 1][...,[2,1]]/SC[LIME],(LIME,'#e6dcc4')) # plaster up to the rafters
-    else:roof(m,w,d,n*.30,yax,ov=ov,hr=hr,figs=3,lift=.62,cin=.36,slope=.66,big=.92)
+    else:roof(m,w,d,n*.30,yax,ov=ov,hr=hr,figs=figs,lift=.62,cin=.36,slope=.66,big=.92)
     board_(m,key,sh,yc+.60,d/2+n*.30+.72,.24) if key else None
     if lod:return m
     umaru(m,-w/2+.1,-d/2+.1,w/2-.1,d/2-.1,b+.006,7) if fl else None;coffers(m,-w/2+.25,-d/2+.25,w/2-.25,d/2-.25,ya,.60);furn(m,X,Z,b,ya);return m
@@ -273,6 +273,74 @@ def robe_(m,x,y,z,c): # robe hanging over a rod
 def hats(m,x,y,z): # straw hats and a staff on pegs
     if m.lod:return
     [(m.push(x+i*.55,y,z+.03,0,PI/2-.12),m.lathe([(.30,0),(.17,.10),(.03,.20),(0,.21)],(MAT,'#c8b27a'),22),m.pop()) for i in range(2)];m.tube([[x+1.05,y-1.35,z+.05],[x+1.10,y+.35,z+.02]],.014,(FINE,'#6a4a2c'),7)
+# ---- the nunnery above Dumopo and Cheongnyangsa below Cheonjangsan
+def omd(lod): # hall of paradise of Mitasa at Dumopo: Amitabha of 1707, gilded again in 1744 and 1757, with Mahasthamaprapta and the Avalokitesvara of 1769
+    def g(m,X,Z,b,ya):inside(m,X,Z,b,ya,'ami',('bos','bos'),'ami',0,3.5,1.05,1.15);cushions(m,[(-1.5,1.2),(1.5,1.2),(-.5,1.9),(.5,1.9),(-1.5,2.1),(1.5,2.1)],b+.012);J.drum(m,X[-1]-.95,1.9,b+.02,.30);bframe(m,X[0]+.95,1.8,b+.012,.55)
+    return bul(lod,2731,bay(3,9.3,1.15),[-3.4,-1.1,1.1,3.4],.80,2.95,.20,'hip',1,'s:極樂殿',g,.56,ov=1.4,hr=2.8,out=1.4,figs=0)
+def cld(lod): # the hall of Cheongnyangsa, a poor house: low, the paint old
+    def g(m,X,Z,b,ya):inside(m,X,Z,b,ya,'bos','bos','ami',0,3.1,.98,1.0);cushions(m,[(-1.3,1.2),(1.3,1.2),(-.45,1.9)],b+.012);bframe(m,X[0]+.85,1.7,b+.012,.45)
+    return bul(lod,2732,bay(3,8.0,1.14),[-3.1,-1.0,1.0,3.1],.48,2.65,.18,'gab',1,'s:淸凉寺',g,.48,ov=1.3,out=1.2)
+WHT=(CLOTH,'#e9e4d6');CURD=(GLAZE,'#eae2cc')
+def seok(m,x,z,y,a=0,nx=1,ny=1): # straw bales of soy beans
+    m.push(x,y,z,a);Mk.sacks(m,0,0,0,nx,1,ny);m.pop()
+def millb(m,x,z,y): # hand mill on a cross of wood over a wide tub, white running down from it
+    m.solid(x-.42,z-.42,x+.42,z+.42,y-1,y+.8);tub(m,x,z,y,.50,.42,None);m.lathe([(.44,y+.30),(0,y+.30)],(GLAZE,'#e6dfca'),22,x,0,z);[m.box(x-(.62 if k else .05),y+.43,z-(.05 if k else .62),x+(.62 if k else .05),y+.49,z+(.05 if k else .62),(PLANK,'#8a6a48'),.008,.4) for k in(0,1)]
+    m.lathe([(0,.49),(.27,.49),(.275,.60),(.262,.605),(.27,.615),(.27,.72),(.20,.75),(.06,.73),(0,.72)],(GRAN,'#9c968a'),26,x,y,z);m.tube([[x+.22,y+.70,z+.02],[x+.24,y+.96,z+.03]],.019,LOG,7);m.lathe([(.055,.755),(0,.755)],(GLAZE,'#d8c48a'),12,x,y,z);[m.tube([[x+math.cos(a)*.272,y+.60,z+math.sin(a)*.272],[x+math.cos(a)*.285,y+.52,z+math.sin(a)*.285],[x+math.cos(a)*.30,y+.33,z+math.sin(a)*.30]],[.014,.010,.016],(GLAZE,'#ece5d0'),5) for a in(.3,1.2,2.0,2.9,4.1,5.2)]
+def hearth(m,x,z,y): # clay hearth with two great iron cauldrons: one simmers white, one is covered
+    m.box(x-1.75,y,z-.72,x+1.75,y+.66,z+.72,(EARTHW,'#a4907a'),.06,.5);m.solid(x-1.75,z-.72,x+1.75,z+.72,y-1,y+.9)
+    for s in(1,-1):
+        q=x+s*.85;m.lathe([(0,.60),(.45,.68),(.60,.80),(.66,.86),(.68,.85),(.63,.74),(.60,.64)][::-1],IRN,28,q,y,z);[m.box(q+a*.66-.05,y+.78,z-.06,q+a*.66+.05,y+.82,z+.06,IRN,.008,.4) for a in(1,-1)]
+        if s>0:m.lathe([(.58,.80),(0,.80)],(GLAZE,'#ece6d4'),26,q,y,z);[m.lathe([(0,0),(r,.006),(r*.9,.02),(0,.03)],(GLAZE,'#f4efe2'),8,q+a,y+.80,z+b) for a,b,r in((.2,.1,.06),(-.25,.2,.08),(.05,-.28,.07),(-.12,-.06,.05),(.34,-.16,.05),(-.36,-.14,.06))];m.tube([[q+.30,y+.78,z+.1],[q+.62,y+1.10,z+.34],[q+.86,y+1.34,z+.5]],[.03,.018,.018],(PLANK,'#9a7a50'),7)
+        else:m.lathe([(0,.94),(.05,.935),(.06,.90),(.60,.885),(.62,.86),(0,.86)][::-1],(PLANK,'#8a6c48'),24,q,y,z);m.box(q-.20,y+.90,z-.035,q+.20,y+.955,z+.035,(PLANK,'#6e5234'),.01,.4)
+        m.box(q-.24,y+.02,z+.715,q+.24,y+.40,z+.735,(STONE,'#14100e'),.02);[m.tube([[q+a*.10,y+.06+.03*i,z+.50],[q+a*.14,y+.05+.05*i,z+1.05+.12*i]],.030,BARK,6) for i,a in enumerate((-1,.2,1.1))];[m.lathe([(.05,0),(.035,.09),(0,.20)],(GLOW,'#ff9a3c'),6,q+a,y+.08,z+.70) for a in(-.09,.03,.10)]
+def strain(m,x,z,y): # bag of hemp hung on a cross of sticks over a jar, the milk drips through
+    m.solid(x-.34,z-.34,x+.34,z+.34,y-1,y+1.2)
+    jar=(GLAZE,'#4a3020');m.lathe([(0,0),(.26,0),(.40,.30),(.42,.46),(.34,.66),(.36,.70),(.32,.70),(.30,.60),(0,.56)],jar,24,x,y,z);[m.box(x+s*.17-.02,y+.71,z-.50,x+s*.17+.02,y+.75,z+.50,(PLANK,'#8a6a48'),.005,.4) for s in(1,-1)]
+    t=np.linspace(0,2*PI,25);v=np.linspace(0,1,8);R=.30*np.sin(np.clip(v*.9+.14,0,1)*PI)**.55;G=np.stack([np.stack([x+np.cos(t)*r*(1+.05*np.sin(t*7+q*4)),np.full(25,y+.76+.46*q),z+np.sin(t)*r*(1+.05*np.sin(t*7+q*4))],-1) for q,r in zip(v,R)],1);m.grid(G,G[...,[0,1]]/1.1,(CLOTH,'#ddd4bd'),flip=True);m.lathe([(0,0),(.05,.02),(.03,.10),(.07,.18),(0,.16)],(CLOTH,'#d6ccb4'),10,x,y+1.19,z)
+def press(m,x,z,y,a=0,st=2): # wooden mould lined with cloth, a lid and stones on it; the whey runs into a tub
+    m.push(x,y,z,a);[m.box(s*.62-.05,0,-.34,s*.62+.05,.46,.34,(PLANK,'#7e6244'),.01,.5) for s in(1,-1)];m.box(-.74,.46,-.40,.74,.51,.40,(PLANK,'#8e7050'),.008,.7);m.box(-.46,.51,-.32,.46,.74,.32,(PLANK,'#a08258'),.01,.6);m.box(-.43,.70,-.29,.43,.775,.29,WHT,.02,.5);[m.grid(np.array([[[u*.46,.76-.16*v+.02*math.sin(u*14),s*(.325+.02*v)] for v in(0,.5,1)] for u in np.linspace(-1,1,15)])[::-1 if s>0 else 1],np.array([[[u,v] for v in(0,.1,.2)] for u in np.linspace(0,1,15)]),WHT) for s in(1,-1)]
+    m.box(-.41,.775,-.27,.41,.81,.27,(PLANK,'#8a6a48'),.006,.5);rk=m.rg;[m.lathe([(0,0),(r,.01),(r*1.06,r*.5),(r*.7,r*.98),(0,r*1.02)],(GRAN,c),12,q,.81,w,wob=.12) for q,w,r,c in((-.17,0,.17,'#a8a092'),(.17,.02,.15,'#98907f'))][:st];m.solid(-.74,-.40,.74,.40,-1,.9);m.pop()
+def curds(m,x0,x1,z0,z1,y,s=.125,miss=0): # blocks of bean curd, set out in rows
+    R=m.rg;n=int((x1-x0)/(s+.02));k=int((z1-z0)/(s+.02))
+    for i in range(n):
+        for j in range(k):
+            if i*k+j>=n*k-miss:continue
+            a=x0+(i+.5)*(x1-x0)/n;b=z0+(j+.5)*(z1-z0)/k;m.push(a,y,b,R.uniform(-.05,.05));m.box(-s/2,0,-s/2,s/2,s*.62,s/2,CURD,.012,.4);m.pop()
+def cbox(m,x,z,y,a=0,n=2,open_=0): # lacquered carrying box in tiers with a lid, corded for the pole
+    m.push(x,y,z,a);h=.20
+    for i in range(n):m.box(-.36,h*i,-.27,.36,h*(i+1)-.012,.27,(FINE,'#6e2a1c'),.012,.4)
+    Y=h*n
+    if open_:curds(m,-.31,.31,-.22,.22,Y-.03)
+    else:m.box(-.385,Y-.01,-.295,.385,Y+.05,.295,(FINE,'#5a2014'),.014,.4)
+    [m.tube([[s*.20,0,.285],[s*.20,Y+(.06 if not open_ else .0),.30],[s*.20,Y+(.06 if not open_ else .0),-.30],[s*.20,0,-.285]],.010,ROPE,6) for s in(1,-1)];m.solid(-.37,-.28,.37,.28,-1,Y);m.pop()
+def tfh(lod): # where the bean curd for the royal tomb was made: open to the court, hearth at the back, mills, strainer, presses, water
+    X=np.linspace(-5.2,5.2,5);Z=[-2.5,2.5]
+    def g(m,X,Z,b):
+        if lod:m.box(-2.6,b,-2.2,.9,b+.66,-.8,(EARTHW,'#a4907a'));m.box(1.6,b,-1.2,3.0,b+.8,-.5,(PLANK,'#a08258'));return
+        y=b+.006;m.box(X[0]+.1,b-.10,Z[0]+.1,X[-1]-.1,y,Z[1]-.1,(EARTH2,'#8a7860'),0,.8)
+        hearth(m,-.9,-1.45,y);millb(m,-4.0,-1.2,y);millb(m,-3.9,.95,y);strain(m,1.72,-1.55,y);press(m,3.9,-1.55,y,.03);press(m,4.05,.35,y,PI/2-.06,1)
+        [m.box(*q,(PLANK,'#8e7050'),.01,.5) for q in((1.45,y,.10,2.75,y+.30,.95),(1.45,y+.30,.10,2.75,y+.50,.15),(1.45,y+.30,.90,2.75,y+.50,.95),(1.45,y+.30,.15,1.50,y+.50,.90),(2.70,y+.30,.15,2.75,y+.50,.90))];m.quad([1.50,y+.44,.90],[2.70,y+.44,.90],[2.70,y+.44,.15],[1.50,y+.44,.15],(GLAZE,'#8b958a'),seg=.5);curds(m,1.56,2.64,.20,.86,y+.372,.14,3);m.solid(1.45,.10,2.75,.95,y-1,y+.5)
+        table(m,-.9,1.05,y,2.1,.72,.62,'#8a6a46');curds(m,-1.82,-.35,.78,1.32,y+.62,.13,2);m.box(-.20,y+.62,.95,.06,y+.625,1.17,(CLOTH,'#d8d0bc'),.002,.3);m.box(-.14,y+.626,1.02,.0,y+.640,1.05,IRN,.002,.2);m.solid(-1.95,.69,.15,1.41,y-1,y+.62)
+        [Na.jar_(m,X[0]+.55+i*.66,Z[0]+.55,.62-.08*i,y) for i in range(2)];seok(m,4.35,-.50,y,PI/2,1,2) if 0 else None;tub(m,.75,.25,y,.34,.36,None);m.lathe([(.30,y+.26),(0,y+.26)],(GLAZE,'#d8cfae'),18,.75,0,.25) # whey and lees
+        m.tube([[X[0]+.2,y+2.0,Z[0]+.3],[X[2]-.3,y+2.0,Z[0]+.3]],.020,LOG,6);[m.grid((lambda G:np.concatenate([G,G[::-1]+[0,0,.008]],0))(np.array([[[X[0]+.6+i*.85+(u-.5)*.62,y+2.0-.70*v,Z[0]+.33+.03*math.sin(u*15+i)] for v in np.linspace(0,1,5)] for u in np.linspace(0,1,12)])),np.zeros((24,5,2))+.1,WHT) for i in range(4)]
+        [(m.lathe([(0,0),(.08,.02),(.12,.09),(.115,.09),(0,.015)],(FINE,'#b08a4a'),14,-.9+i*.3+.9,y+1.55,Z[0]+.16)) for i in range(0)]
+    f=lambda s,i:None if s=='F' else dict(style='plank',open_=1) if s=='L' else (dict(BA) if i in(1,2) else V_) if s=='B' else V_
+    return pav(lod,2733,X,Z,.16,.20,2.55,.14,f,'gab',.55,1.15,steps=(),boards=[],ceil=False,furn=g)
+def tfo(lod): # before the tofu house: beans soaking and sorted, boxes packed for the tomb, kindling
+    m=Mesh(2734,lod)
+    if lod:m.box(-1.9,0,-.7,-.5,.5,.7,(MAT,'#c8b27a'));m.box(.5,0,-.4,1.7,.45,.4,(FINE,'#6e2a1c'));return m
+    seok(m,-2.1,-.65,0,.05,2,2);m.solid(-2.6,-1.0,-1.2,-.2,-1,.7);tub(m,-.25,-.75,0,.42,.44,None);m.lathe([(.37,.32),(0,.32)],(GLAZE,'#c8b88a'),20,-.25,0,-.75);m.quad([-2.3,.022,1.25],[-.35,.022,1.25],[-.35,.022,.10],[-2.3,.022,.10],(MAT,'#c8b27a'),seg=.5)
+    bn=proto(lambda q:q.lathe([(0,0),(.009,.003),(.010,.009),(0,.014)],(FINE,'#ffffff'),5),'bean');R=m.rg;n=900;a=R.uniform(0,2*PI,n);r=.42*np.sqrt(R.uniform(0,1,n));m.scatter(bn,np.stack([np.diag([1.3]*3)]*n),np.c_[-1.35+np.cos(a)*r*1.5,.022+np.maximum(0,.05-.10*r),.68+np.sin(a)*r],tint=.12,cols=[lin('#d8bc78')]*n)
+    cbox(m,.85,-.15,0,.06,2);cbox(m,1.75,-.05,0,-.10,2);cbox(m,1.25,.85,0,.5,1,1);m.tube([[.3,.02,-.75],[2.4,.05,-.68]],.030,(PLANK,'#a08258'),8);return m
+def ama(lod,seed=2735): # small house of two or three nuns beside the temple: kitchen, a room with a shelf for the Buddha, an open floor
+    X=np.array([-4.3,-1.9,.6,2.6,4.6]);Z=np.array([-1.8,1.8]);f=lambda s,i:({0:dict(style='plank',open_=1),1:DO,2:None,3:DO}[i] if s=='F' else {0:dict(style='plank'),1:W_}.get(i,V_) if s=='B' else V_)
+    def g(m,X,Z,b):
+        k=b+.013;J.stove(m,X[0]+1.0,-1.0,.30,m.rg) if 0 else None;x=(X[1]+X[2])/2;sumi(m,x-.55,x+.55,Z[0]+.14,Z[0]+.58,k,.52,'#5e2a1a');bud(m,'bos',x,k+.52+.10,Z[0]+.36,.36);lotus(m,x,k+.52,Z[0]+.36,.17,.11);crown(m,x,k+.62,Z[0]+.36,.36);[Na.candle(m,x+s*.38,Z[0]+.42,k+.52,.22) for s in(1,-1)];cushions(m,[(x-.5,.3),(x+.5,.3)],k);moktak(m,x+.30,k,Z[0]+.86,0,.06)
+        Hs.quilt(m,X[3]+1.0,k,-1.2,0,['#8a8a80','#c9c0a8','#6f7468'],w=.8);sdesk(m,X[3]+.9,.3,k,0);Hs.lampstand(m,X[3]+.4,1.0,k);m.tube([[X[3]+.2,b+1.85,Z[0]+.25],[X[4]-.2,b+1.85,Z[0]+.25]],.016,(FINE,'#8a6a48'),6);[robe_(m,X[3]+.55+i*.6,b+1.85,Z[0]+.27,c) for i,c in enumerate(('#7d7c74','#8a8880'))]
+        Na.jar_(m,X[0]+.5,-1.2,.5,.32);tub(m,X[0]+1.5,-1.1,.32,.28,.28,None)
+    m=pav(lod,seed,X,Z,.30,.58,2.30,.12,f,'gab',.75,1.0,rooms=((X[1],X[2],-1.8,1.8),(X[3],X[4],-1.8,1.8)),inner=(('x',X[1],-1.8,1.8,0),('x',X[2],-1.8,1.8,0),('x',X[3],-1.8,1.8,0)),boards=[(X[2]+.06,-1.72,X[3]-.06,1.72)],steps=(('F',X[0]+1.2,1.1),('F',(X[1]+X[2])/2,1.3),('F',(X[2]+X[3])/2,1.4)),furn=g)
+    if not lod:m.box(X[0]+.1,.22,-1.7,X[1]-.1,.32,1.7,(EARTH2,'#8a7458'),0,.8)
+    m.floor(X[0],-1.8,X[1]-.1,1.8,.32);return m
 # ---- outside
 def jgb(lod): # the pavilion of 1771 over the stone "old site of Jeongeobwon"
     k='刻'
@@ -340,10 +408,12 @@ def tst(lod):
         bud(m,k,x,y,0,1.,**kw);crown(m,x,y,0,1.) if k in('bos','gwa') else None
     return m
 KIND=dict(tst=tst,bwd=bwd,sgd=sgd,bmd=bmd,cnd=small(2704,'jij','jij',None,dict(robe='#4f6a58',skin='#e6dcc8',hair='#3c5a4a'),'jij'),mtd=small(2705,'ami','ami',None),ujg=ujg,sng=sng,lru=lru('s:雨花樓',2708),lrb=lru('s:奉元寺',2708),gts=gate('s:新興寺',2721),gtb=gate('s:普門寺',2721),yoa=lambda l:yos(l,2709,'s:尋劍堂'),yob=lambda l:yos(l,2720,None,1),
+ omd=omd,cld=cld,tfh=tfh,tfo=tfo,ama=ama,gtm=gate('s:彌陀寺',2721),
  jgb=jgb,dmr=dmr,tap=tap,bdo=bdo,spr=spr,lin=lin_,tr6=lambda l:trc(l,6.),tr3=lambda l:trc(l,3.),trs=trs)
-RAW={'tst','dmr','tap','bdo','spr','lin','tr6','tr3','trs','bwd','sgd'};DULL={'bmd','jgb'};SHR=set();KEEP=Jh.KEEP+('petal','bflower','hnd')
+RAW={'tst','dmr','tap','bdo','spr','lin','tr6','tr3','trs','bwd','sgd','tfo'};DULL={'bmd','jgb','cld','omd'};SHR=set();KEEP=Jh.KEEP+('petal','bflower','hnd')
 _y=(-9.,7.,-2.3,2.3,((2.76,2.85),(3.10,3.36)),((2.38,2.46),),((1.64,1.70),(2.26,2.46)))
 SEAL=dict(cnd=(-3.8,3.8,-2.5,2.5,((3.0,3.09),(3.34,3.46)),((2.61,2.69),),()),mtd=(-3.8,3.8,-2.5,2.5,((3.0,3.09),(3.34,3.46)),((2.61,2.69),),()),ujg=(-3.9,3.9,-2.7,2.5,((3.0,3.09),(3.34,3.46)),(),()),yoa=_y,yob=_y,sng=(-1.4,1.4,-1.2,1.2,((2.45,2.54),(2.79,3.02)),((2.06,2.14),),()),
+  omd=(-4.65,4.65,-3.4,3.4,((3.64,3.72),(4.04,4.12)),((3.02,3.10),),()),cld=(-4.,4.,-3.1,3.1,((3.02,3.10),(3.42,3.50)),((2.40,2.48),),()),ama=(-4.3,4.6,-1.8,1.8,((2.48,2.56),(2.84,3.04)),((2.09,2.17),),()),
   bwd=(-5.8,5.8,-4.,4.,((4.08,4.17),(4.49,4.58)),((3.47,3.55),),()),sgd=(-5.1,5.1,-3.6,3.6,((.92,.985),(4.18,4.27)),((3.57,3.65),),()),bmd=(-4.2,4.2,-3.2,3.2,((3.26,3.34),(3.66,3.74)),((2.64,2.72),),()))
 def seal(m,kind): # thin boards inside the walls where two beams meet: no daylight through the joints
     x0,x1,z0,z1,al,fr,bk=SEAL[kind];c=(FINE,'#3a2c20')
