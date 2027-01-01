@@ -405,7 +405,7 @@ def vgt(lod): # vegetable beds: radish, cabbage, spring onions, a row of red pep
     return m
 # ---- the white pine, brought from Peking long before and already old
 def bsp(lod):
-    m=Mesh(1424,lod);rg=np.random.default_rng(23);W_=(LIME,'#cfd0c6')
+    m=Mesh(1424,lod);rg=np.random.default_rng(23);W_=(LIME,'#b3c8de')
     def limb(P,r,n):
         m.tube(P,r,W_,n,seg=1.2)
     tips=[]

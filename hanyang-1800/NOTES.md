@@ -240,6 +240,15 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - Unreal: those who share a path at the two nunneries take the same time for a round (`yards.py`), so nobody walks through another. The woods of `city.py` reach 7 km to the east now. Three patches of ground about 8 km east of the harbours Seogang and Mapo, cut by the old fault in `pad()`, are whole again there too. `ends()` in `touch.py` closes the open ends of the vegetable and herb beds; the web version still has them open.
 - Unreal: figures `mon0` `moh0` `mop0` `mor0` `abb0` `mow0` `nov0` `nun0` `nup0` `nuw0` `nus0` in `unreal/life.py`, 9,900 points each so that they fit in the last free rows of the movement sheet.
 
+## Changuigung, the house of King Yeongjo
+- Models `blend/changui.py` (prefix `V_`): `run/mkgg.sh kinds...`, `run/ltgg.sh kinds...`, then `python3 blend/export.py cug` and `python3 blend/pack.py cug`. Name boards: `blend/art27.py` (run once only; the sheet `h_art.jpg` is full now, the next board needs a taller sheet).
+- `jongno/js/changui.js`: ground, lanes, moved houses, `plan()`. Positions are written in pixels of the old plan drawing (`px(x,y)`), so they can be compared with it directly; frame `F`, turned .09. `green(x,z)` = back gardens with grass, `inPlot`, `onLane`.
+- `jongno/js/cug.js`: trees, people, rounds. Tour stops carry `C:1`; `c.cu(x,y,h,tx,ty,th)` takes pixels of the drawing too.
+- Houses of the city that stood on the plot are moved to free ground nearby; walls and houses of the far view that go are in group `lq` 20.
+- The white pine of Bukchon (`bsp`), its flower terrace and the jar racks are shared now and live in `cob.png`; `B_dol` and `B_rks` moved to `com.png`.
+- Check: `check/wcu.js` (gates, courts, halls and the rounds of the walkers; then walls, pond, altar and well).
+- Recorded: the plan with its courts, the uses and bays of the buildings, the shrines and the portrait hall. The drawing itself names only a few halls; the others are placed after the study of 2022. Guessed: heights, furniture, goods, trees except the white pine, people. Sources: the About panel in `text.js`.
+
 ## Models shared between districts
 - Walls, ranges, gates and stores that several districts have in the same form are kept once, in `jongno/data/com.png` and `cob.png`. `blend/common.py` finds them and writes `blend/common.json`; `open()` in js/jong.js joins them again. Bukchon, the market at Sungnyemun, Heunginjimun and the ministries take part too. `common.py` keeps the names it gave before, so that finished districts stay as they are. After a change to such a model run `common.py`, then `export.py` and `pack.py` for com, cob and every district that uses it.
 - The walk tests in `check/` need their area loaded first: `await hy.fetchArea(hy.<area>)`. Without that some of them stop with an error and others report false blocks. (wa sgk, wb gae, we heu, wg gbg, wh ghg, wj jmy, wn sun, wy yuk; the others load it themselves.)
