@@ -249,6 +249,16 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - Check: `check/wcu.js` (gates, courts, halls and the rounds of the walkers; then walls, pond, altar and well).
 - Recorded: the plan with its courts, the uses and bays of the buildings, the shrines and the portrait hall. The drawing itself names only a few halls; the others are placed after the study of 2022. Guessed: heights, furniture, goods, trees except the white pine, people. Sources: the About panel in `text.js`.
 
+## The valleys under Inwangsan (Utdae)
+- Models `blend/utdae.py` (prefix `Ut_`): `run/mkhh.sh kinds...`, `run/lthh.sh kinds...`, then `python3 blend/export.py utd` and `python3 blend/pack.py utd`. The true turn of each model stands in `run/lthh.sh`; change it there when the turn in `utdae.js` changes. `ta tb tc` are the terrace walls of `bukbu.py` (`t10 t5 t2`) with pale earth behind them.
+- `jongno/js/utdae.js`: frames `F` (c Cheongpunggye, s Songseogwon, o Cheonghwigak, i Jang Hon's house, w the gorge, p Pirundae, q Sesimdae), ground, paths, three new streams, bridges, houses moved or added, `plan()`. The upper part of the old straight stream is replaced; the lower part keeps its stone walls. The old street of the map (it lies over the covered stream) is laid anew as `MAIN`.
+- A stream may carry `rk`: 1 for every point where bed and sides are bare rock (`land.js`). In the gorge the channel is about 7 m wide and the rocks `sga`/`sgb` stand in it.
+- `jongno/js/utd.js`: trees, apricot groves, people, rounds. Tour stops carry `W:1`; `c.ut(frame,a,b,h,ta,tb,th)`, frame `''` takes places on the map.
+- `Jh_rka/rkb/skd`, `V_pnd` and `Nb_tst` are shared now and live in `cob.png`.
+- The lighter copy keeps `normal`, `normal_1k` and `albedo` as WebP too (`tools/light_copy.py`, `js/edition.js`).
+- Check: `check/wut.js` (all paths, gates, pavilions, the stone bridge; then ponds, walls, cliffs).
+- Recorded: what stood in Cheongpunggye and what beside what (account of 1766); the poets' club and its picture of 1791; the size of the gorge and its bridge. Guessed: distances and heights, the household yard, the spots of Songseogwon, Cheonghwigak and Jang Hon's house, the course of the Ongnyudong stream, people. Sources: the About panel in `text.js`.
+
 ## Models shared between districts
 - Walls, ranges, gates and stores that several districts have in the same form are kept once, in `jongno/data/com.png` and `cob.png`. `blend/common.py` finds them and writes `blend/common.json`; `open()` in js/jong.js joins them again. Bukchon, the market at Sungnyemun, Heunginjimun and the ministries take part too. `common.py` keeps the names it gave before, so that finished districts stay as they are. After a change to such a model run `common.py`, then `export.py` and `pack.py` for com, cob and every district that uses it.
 - The walk tests in `check/` need their area loaded first: `await hy.fetchArea(hy.<area>)`. Without that some of them stop with an error and others report false blocks. (wa sgk, wb gae, we heu, wg gbg, wh ghg, wj jmy, wn sun, wy yuk; the others load it themselves.)

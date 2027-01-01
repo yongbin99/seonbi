@@ -5,7 +5,7 @@ import json, hashlib, os, shutil, sys
 from multiprocessing import Pool
 from PIL import Image
 # smaller, with no difference to be seen; js/edition.js asks for them by the other ending. Number: quality, 0: without loss (the heights of the ground must stay exact)
-WEBP = {'tex/art.jpg': 86, 'tex/h_art.jpg': 86, 'tex/h_alb.jpg': 86, 'tex/h_nrm.jpg': 88, 'tex/h_gn.jpg': 88, 'tex/h_mis.jpg': 88, 'data/splat2.jpg': 88, 'data/height.png': 0, 'data/outer_h.png': 0}
+WEBP = {'tex/art.jpg': 86, 'tex/h_art.jpg': 86, 'tex/h_alb.jpg': 86, 'tex/h_nrm.jpg': 88, 'tex/h_gn.jpg': 88, 'tex/h_mis.jpg': 88, 'tex/normal.jpg': 88, 'tex/normal_1k.jpg': 88, 'tex/albedo.jpg': 86, 'data/splat2.jpg': 88, 'data/height.png': 0, 'data/outer_h.png': 0}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = ROOT + '/jongno', os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ROOT + '/work/light')
 MARK = OUT + '/.light_copy'
