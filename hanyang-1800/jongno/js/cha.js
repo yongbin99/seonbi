@@ -3,6 +3,7 @@ import {Palace} from './palace.js';
 import {ROBE,JADE,NAVY} from './folk.js';
 import {terrainH} from './core.js';
 import {openings} from './garden.js';
+import {inPlot as cgOf} from './naegak.js';
 import {G,GR,at,LOCAL,LC,YARD} from './court.js';
 const PI=Math.PI,Q_={S:[0,'a'],E:[PI/2,'b'],N:[PI,'c'],W:[-PI/2,'d']};
 const EXT={hong:[7.8,4.7],okc:[3.6,5.2],mjm:[7,4.5],mye:[13.1,12.2,3.7],brd:[4.8,2],bny:[5.6,1.3],sung:[5.9,4.9],ham:[5.4,5.4],hwan:[11,8.1,2.4],gyc:[11,5.7],yang:[9.6,7.6,2],yeo:[8,4.8],jib:[6.9,4.2],jag:[12.2,9.2,2.7],sug:[8.7,4.6],ton:[11.6,9.8,3.2],tpo:[3.2,8.7,-1.9],hwa:[10,5,-5],hwb:[10,5,-5],hwc:[10,5,-5],rt:[5,1.6,-1.5],rts:[5,2.6,-.5],gca:[1.6,3,-1.5],sip:[2.4,2.4],hcj:[4.3,3.2],mun:[6.8,7.8,1.6],mung:[4.3,3],sei:[3,1.4],wol:[2.6,1.3],ga:[6.5,3.6],gb:[6.5,3.6],go:[6.5,3.6],ge:[6.8,3.6],gf:[6.8,3.6],gi:[4.6,3.6],gie:[4.9,3.6],gif:[4.9,3.6],gje:[5,3.6],gjf:[5,3.6],wsu:[5.8,3.6],hg:[6,3.3],hgk:[6,3.3],hge:[6.3,3.3],hgf:[6.3,3.3],hgb:[6.6,3.3],hgo:[4.6,3.3],hg3e:[4.9,3.3],hg3f:[4.9,3.3],hg3b:[5.2,3.3],w10:[5,.5],w5:[2.5,.5],w2:[1.25,.5],pgate:[1.9,1.1],bedk:[7.1,2.4,-2.2],jang:[3.7,2.4]};
@@ -39,7 +40,7 @@ export class Cha extends Palace{
     a('gca',14,90,'S');P.push({k:'sei',x:456.1,z:243.2,r:this.city.objs.find(o=>o.name==='선인문').r,t:'b',y:35.05,o:'선인문'},{k:'wol',x:497.9,z:-170.9,r:this.city.objs.find(o=>o.name==='월근문').r,t:'w',y:35.8,o:'월근문'});
     // quarters of the palace women and offices: guessed ranges on the sites the city already had, where nothing better known stands
     const F=P.filter(p=>p.g).map(p=>{const e=EXT[p.k]||[6.6,3.6],s=p.g[2]==='E'||p.g[2]==='W';return[p.g[0]+(p.g[2]==='E'?(e[2]||0):p.g[2]==='W'?-(e[2]||0):0),p.g[1]+(p.g[2]==='S'?(e[2]||0):p.g[2]==='N'?-(e[2]||0):0),s?e[1]:e[0],s?e[0]:e[1]]}).concat(YARD.map(([a,b,c,d])=>[(a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2]));
-    for(const o of this.city.objs){if(o.name!=='전각(추정)')continue;const[x,z]=LOCAL(o.x,o.z);if(!this.mine(x,z))continue;const big=(o.b?.w||10)>12.5,ew=Math.abs(Math.sin(o.r-GR))>.7,f=ew?(x>-60?'W':'E'):z<-60&&z%2>-1?'N':'S',X=big?6.6:5.2,w=ew?3.4:X,d=ew?X:3.4;if(F.some(q=>Math.abs(q[0]-x)<q[2]+w+2.2&&Math.abs(q[1]-z)<q[3]+d+2.2))continue;F.push([x,z,w,d]);a(big?'hgb':'hg3b',x,z,f)}
+    for(const o of this.city.objs){if(o.name!=='전각(추정)')continue;const[x,z]=LOCAL(o.x,o.z);if(!this.mine(x,z)||'SPC'.includes(cgOf(o.x,o.z,7)||'-'))continue;const big=(o.b?.w||10)>12.5,ew=Math.abs(Math.sin(o.r-GR))>.7,f=ew?(x>-60?'W':'E'):z<-60&&z%2>-1?'N':'S',X=big?6.6:5.2,w=ew?3.4:X,d=ew?X:3.4;if(F.some(q=>Math.abs(q[0]-x)<q[2]+w+2.2&&Math.abs(q[1]-z)<q[3]+d+2.2))continue;F.push([x,z,w,d]);a(big?'hgb':'hg3b',x,z,f)}
     return P}
   mine(x,z){return x>-121&&x<22&&z>-192&&z<104}
   async place(){this.pal=1;await this.build(EXT,'Y_');
