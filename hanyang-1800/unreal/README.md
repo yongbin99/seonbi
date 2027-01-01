@@ -21,14 +21,14 @@ Right after opening, buildings look rough for up to half a minute, until their f
 
 ## The whole city
 
-`Content/Python/build_city.py` makes the level `Hanyang`: 29,900 houses with their yards in 245 forms, the palaces, Jongmyo, Sajik, Seonggyungwan, the ministries and lesser offices, 18 km of city wall with its gates, the stream with its side streams and bridges, 137,000 single trees and the woods on the hills, fields outside the wall, about 28,000 people and animals standing, sitting and at work in streets, lanes and courts, and the 8,400 who walk. The heights come from today's survey data with the later city taken off as far as possible.
+`Content/Python/build_city.py` makes the level `Hanyang`: 29,400 houses with their yards in 244 forms, the palaces, Jongmyo, Sajik, Seonggyungwan, the ministries and lesser offices, 18 km of city wall with its gates, the stream with its side streams and bridges, 140,000 single trees and the woods on the hills, fields outside the wall, about 29,000 people and animals standing, sitting and at work in streets, lanes and courts, and the 8,500 who walk. The heights come from today's survey data with the later city taken off as far as possible.
 
 1. Unpack every part of the package over the project folder (`C:\Hanyang`), with the editor closed, and let files be replaced. The order does not matter. With a part missing the city still builds, with gaps.
 2. Open `Hanyang.uproject`, Tools > Execute Python Script..., choose `Content/Python/build_city.py`.
-3. The first run brings in about 2,100 models, far more than Jongno alone. How long that takes was not measured; let it run overnight if need be. If it stops or the editor is closed, run the script again: finished models are not done twice.
+3. The first run brings in about 2,300 models, far more than Jongno alone. How long that takes was not measured; let it run overnight if need be. If it stops or the editor is closed, run the script again: finished models are not done twice.
 4. The log says "Hanyang: the city is ready". The folder Views holds cameras from the Jongno crossing to the city gates and the mountains.
 
-Walkers farther off than 450 m are hidden, and those beyond 45 m are moved less often, so that 8,400 of them cost little.
+Walkers farther off than 450 m are hidden, and those beyond 45 m are moved less often, so that 8,500 of them cost little.
 
 Not tested on a computer with a graphics card before it was sent: speed and memory use of the whole city are unknown. Leave at least 60 GB free (a guess). If it runs too slowly, lower `r.ScreenPercentage` in the console, for example `r.ScreenPercentage 60`, or stay with the level `Jongno`.
 
@@ -36,16 +36,31 @@ Fifteen offices are furnished and peopled like the palaces: the State Tribunal, 
 
 The eastern quarter and the south-east followed. In the east stand the shrine of Prince Sado (Gyeongmogung), the garden Hamchunwon, the camp of the King's Own Guard (Jangyongyeong), the army command Eoyeongcheong, the Left Police Bureau and the palace of weddings (Eouigung). In the south-east stand the training ground Hullyeonwon with its shooting hall and horses on the riders' track, the Lower Camp with musket and powder makers, the saltpetre works, the South Camp with its magazine, and the East School. The cameras 44 to 62 show them. What is recorded and what is guessed about each is in `NOTES.md`; all ground plans in the south-east are guessed. The road to Hyehwamun and the stream from the palace gardens run where they do in the web version, and six brooks that only the web version had now flow here too, among them the academy's moat and the palace brooks.
 
+Seven more areas followed, and with them the Unreal version holds every area the web version has:
+
+| Cameras | Area | What stands there |
+| --- | --- | --- |
+| 63 to 68 | Namchon and Namsan | the portrait hall Yeonghuijeon, the shrine Jeogyeonggung, the army post Nambyeolyeong with the pavilion Cheonugak over its stream, the South School, a poor scholar's house, wrestling at Yejang, the shrine on the mountain |
+| 69 to 74 | the west inside the wall | the envoys' guesthouse Nambyeolgung, Myeongnyegung, the arsenal, the Training Command, Seonhyecheong, the interpreters' school, the West School, the Right Police Bureau, Bongsangsi |
+| 75 to 80 | the north | the altar Daebodan, the valley Samcheong-dong, the shrines Yuksanggung and Seonhuigung, Naejasi, Naesusa, the academy's village Banchon |
+| 81 to 86 | shrines outside the wall | the two shrines of Guan Yu, the altars of farming and of silk |
+| 87 to 94 | harbours on the Han | Mapo, Yongsan, Seogang, the ice store Seobinggo and the timber yards of Dumopo, with boats, rafts and finer ground along the bank |
+| 95 to 102 | the road to the west | the bridge Gyeonggyo, the governor's office and the governor's procession, the West Pond, Yeongeunmun, Mohwagwan and the archers |
+| 103 to 110 | the north-west valley | the pavilion Segeomjeong over its stream, the camp Chongyungcheong, the paper works Jojiseo, the granaries Pyeongchang, the white Buddha |
+
+What is recorded and what is guessed about each is in `NOTES.md`. The river now stands at 1.9 m as in the web version. The road to the west and the road to Mapo take their new course, and the goods and people of the streets went with them. Round-ended rice bales, which came later than 1800, are tied straw sacks everywhere.
+
 Goods, booths, litter and walking crowds are laid out in detail round the Jongno crossing, in the fish market Chilpae outside Sungnyemun, on the Street of the Six Ministries, in the greens market Ihyeon, along all other main streets and, more thinly, on both sides of the east gate. The smaller streets and lanes hold fewer people and the things of the households beside them. How many, and who, is a guess, as are dogs, hens and pigs. Name boards of the lesser offices are blank where the right one has not been made.
 
 ### Making it
 
 - `check/keep.cjs` opens the page with all areas; `bash unreal/city.sh` hands every place over from it, `python3 unreal/gather.py` turns that into tables.
-- `python3 unreal/land.py tiles channels bank far` (one after the other) makes the ground in tiles of 512 m, stream beds, water, paving and the country round about. A fourth number in the ground says what grows: undergrowth, bare granite, field rows.
+- `python3 unreal/land.py tiles shores channels bank far` (one after the other) makes the ground in tiles of 512 m, five pieces of river bank (`C_gb*`, their edges on the 50 m lines of the far ground), stream beds, water, paving and the country round about. A fourth number in the ground says what grows: undergrowth, bare granite, field rows; loose earth counted from 1 to 2 is shingle and sand.
 - `python3 unreal/fairs.py` fills the markets outside the licensed streets (`fairs.json`): goods from `blend/fairware.py` and the Jongno displays, sellers, peddlers, walkers, heaps, litter. `python3 unreal/check_walks.py fairs` measures the gaps. Run it before `city.py`, which leaves out the simple stalls that stood there. `python3 unreal/fairs.py avenue` lays out only the street of the ministries anew.
 - `python3 blend/homeware.py` makes the things that stand before the houses. `python3 unreal/streets.py` then fills the other main streets and all lanes (`streets.json`); it needs `fairs.json` and takes about four minutes. `python3 unreal/streets.py lanes` lays out only the smaller streets anew. `python3 unreal/check_walks.py streets` measures the gaps.
 - `python3 unreal/yards.py` takes over who walks inside the offices, and the horses, and notes the plots (`yards.json`), so that no goods or walkers of the streets stand in a yard.
-- The goods and people of the streets were laid out before the later areas were rebuilt. `unreal/moved.py` brings them along when it is read: off the old road to Hyehwamun onto the new one, and up or down with ground that was levelled since (`lift.npz`, made with `python3 unreal/moved.py OLD_terr.npz` from a copy of `cy/terr.npz` kept from before). `unreal/yards.py` writes the plots, brooks and walkers of the offices (`yards.json`); `unreal/walks.py` takes goods out of them and shortens the ways that would cut through.
+- The goods and people of the streets were laid out before the later areas were rebuilt. `unreal/moved.py` brings them along when it is read: off the old roads to Hyehwamun, to the west and to Mapo onto the new ones, over the bridges of the later areas, and up or down with ground that was levelled since (`lift.npz`, made with `python3 unreal/moved.py OLD_terr.npz` from a copy of `cy/terr.npz` kept from before). `unreal/yards.py` writes the plots, brooks and walkers of the offices (`yards.json`); `unreal/walks.py` takes goods out of them and shortens the ways that would cut through. It also writes `taken.npz`, the square metres the areas from Namchon on need for themselves.
+- Name boards from Namchon on are on a second sheet, `a43.png` (surface 43): `touch.load` moves every face below row 3010 of `h_art.jpg` there, so models and picture sent before stay valid.
 - `python3 unreal/city.py` puts everything in its place, bakes sloping yards and city wall lengths, and sets every figure on the floor beneath its feet.
 - `python3 unreal/export.py city 0/8` to `7/8`, then `python3 unreal/export.py city`, writes the models, `city.json` and `city.bin`.
 - `python3 unreal/look.py` with `wide:R` shows a view of the city within R metres.

@@ -105,13 +105,19 @@ def wet(R,l): # which of these stand in one of the brooks of yards.json
         r=np.array(r);k=np.where((a>r[:,:2].min(0)-4).all(1)&(a<r[:,:2].max(0)+4).all(1))[0]
         for p,q in zip(r[:-1],r[1:]) if len(k) else ():d=q[:2]-p[:2];t=np.clip((a[k]-p[:2])@d/max(d@d,1e-9),0,1);o[k]|=np.hypot(*(a[k]-p[:2]-t[:,None]*d).T)<p[2]+(q[2]-p[2])*t+.1
     return o
+_LT=None
+def later(p): # which of these places the areas built later need for themselves (taken.npz, by the square metre)
+    global _LT
+    import os
+    if _LT is None:f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'taken.npz');_LT=np.unpackbits(np.load(f)['b']).reshape(8192,8192).astype(bool) if os.path.exists(f) else np.zeros((1,1),bool)
+    p=np.array(p,float).reshape(-1,2);i=np.floor(p[:,0]+3655).astype(int);j=np.floor(p[:,1]+4651).astype(int);ok=(i>=0)&(j>=0)&(i<_LT.shape[1])&(j<_LT.shape[0]);o=np.zeros(len(p),bool);o[ok]=_LT[j[ok],i[ok]];return o
 def together(*names): # what several plans hold, as one: the ways are numbered on, and nothing of the streets stands inside a yard
     import json,os;H=os.path.dirname(os.path.abspath(__file__));o={};Y=json.load(open(H+'/yards.json')) if os.path.exists(H+'/yards.json') else {};B=Y.get('plots',())
     for f in names:
         q=Y if f=='yards' else json.load(open(os.path.join(H,f+'.json')));n=len(o.get('ways',()));at={}
         if f!='yards':import moved;moved.apply(q)
         if f!='yards' and B:
-            for k in('things','people'):l=[e for e in q.get(k,()) if not inside(B,e[1],e[3])];q[k]=[e for e,w in zip(l,wet(Y.get('brooks',()),l)) if not w] if l else l
+            for k in('things','people'):l=[e for e in q.get(k,()) if not inside(B,e[1],e[3])];q[k]=[e for e,w,v in zip(l,wet(Y.get('brooks',()),l),later([(e[1],e[3]) for e in l])) if not w and not v] if l else l
             if q.get('things'):t=np.concatenate([np.array(w['p'])[:,[0,2]] for w in Y['ways']]);near={(a+i,b+j) for a,b in {tuple(v) for v in np.floor(t).astype(int).tolist()} for i in(-1,0,1) for j in(-1,0,1)};q['things']=[e for e in q['things'] if e[0][:3]!='M_x' or (math.floor(e[1]),math.floor(e[3])) not in near or np.hypot(t[:,0]-e[1],t[:,1]-e[3]).min()>.6] # nor small things where those of the offices walk
             gone=0;m0=len(q.get('movers',()))
             for i,w in enumerate(q.get('ways',())):v,at[i]=short(w,B,Y.get('brooks',()),Y.get('over',()));gone+=v is None;q['ways'][i]=v or w

@@ -72,14 +72,14 @@ if __name__=='__main__':
         for k in 'an':
             s=Image.open(TEX+f'sharp/{k}{f}.jpg').convert('RGB');h=s.width//2;s.crop(((j%2)*h,(j>>1)*h,(j%2+1)*h,((j>>1)+1)*h)).save(OUT+f'tex/{k}{i:02d}.jpg',quality=95,subsampling=0)
         mis.crop(((i%4)*w,(i//4)*w,(i%4+1)*w,(i//4+1)*w)).save(OUT+f'tex/m{i:02d}.png')
-    Image.open(TEX+'art.jpg').save(OUT+'tex/a40.png');Image.open(TEX+'h_art.jpg').crop((0,0,2048,3010)).save(OUT+'tex/a42.png') # the sheet grew to 3200 rows for Namchon; meshes already sent read the first 3010
+    Image.open(TEX+'art.jpg').save(OUT+'tex/a40.png');Image.open(TEX+'h_art.jpg').crop((0,0,2048,3010)).save(OUT+'tex/a42.png');Image.open(TEX+'h_art.jpg').crop((0,touch.SHEET2,2048,3456)).save(OUT+'tex/a43.png') # the boards from Namchon on: a second sheet, so that what was sent before stays as it is
     have=sorted(f[:-4] for f in os.listdir(OUT+'mesh'));want=[name(k) for k in use]+['marker'];miss=[k for k in want if k not in have]
     if miss:sys.exit('run the parts first, missing: '+' '.join(miss))
     h=lambda f:hashlib.sha1(open(OUT+f,'rb').read()).hexdigest()[:12]
     moving=sorted(name(k) for k in use if os.path.exists(B+k+'.mov.npz'));shells=sorted({l for k in moving for l in slots(k)})
     built=[(x,z) for n,x,y,z,r in L['sites'] if n[0] in('shop','shop_s','house','bell')]
     houses=[[('H_%s' if q[0]!='h6' else 'H_%s_1')%q[0],*q[1:6]] for q in L['houses'] if not any(np.hypot(q[1]-a,q[3]-b)<1 for a,b in built)]
-    json.dump(dict(mesh={k:h(f'mesh/{k}.glb') for k in sorted(set(want))},tex=pictures(h),ground=grounds,sites=L['sites'],stream=L['stream'],houses=houses,things=[[name(o[0])]+o[1:] for o in P['things']],people=P['people'],moving=moving,shells=shells,ways=P['ways'],movers=P['movers'],green=P['green'],views=json.load(open(HERE+'/views.json'))),open(OUT+'layout.json','w'),separators=(',',':'))
+    json.dump(dict(mesh={k:h(f'mesh/{k}.glb') for k in sorted(set(want))},tex=pictures(h),ground=grounds,sites=L['sites'],stream=L['stream'],houses=houses,things=[[name(o[0])]+o[1:] for o in P['things']],people=P['people'],moving=moving,shells=shells,ways=P['ways'],movers=P['movers'],green=[[name(o[0])]+o[1:] for o in P['green']],views=json.load(open(HERE+'/views.json'))),open(OUT+'layout.json','w'),separators=(',',':'))
     try:want+=list(json.load(open(OUT+'city.json'))['mesh'])
     except OSError:pass
     old=[k for k in have if k not in want]

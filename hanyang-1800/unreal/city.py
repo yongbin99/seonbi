@@ -9,7 +9,7 @@ PI=math.pi;J=lambda k:json.load(open(CY+k+'.json'));RG=np.random.default_rng(180
 def put(folder,k,x,y,z,r=0.,ge=0.,gs=0.,sx=1.,sy=1.,sz=1.,extra=None):G[folder,k].append((x,y,z,r,ge,gs,sx,sy,sz)+tuple(extra or ()))
 def loc(x,z,r,a,b):c,s=math.cos(r),math.sin(r);return x+a*c+b*s,z-a*s+b*c # a to the right, b to the front
 BOX=(-370,730,-340,380);inside=lambda x,z,p=0:BOX[0]-p<x<BOX[1]+p and BOX[2]-p<z<BOX[3]+p
-# ---- the sixteen rebuilt areas
+# ---- the rebuilt areas
 def sites():
     same={}
     for k,n,g,h in J('hash'):same.setdefault(h,k) # models that several areas share are kept once
@@ -152,7 +152,7 @@ def plants():
     from scipy.ndimage import distance_transform_edt
     P=np.load(CY+'plants.npy').astype(float);M=np.load(CY+'masks.npz');ij=lambda x,z:(np.clip(np.round((z-Z0)/D).astype(int),0,N-1),np.clip(np.round((x-X0)/D).astype(int),0,N-1))
     U=np.zeros((N,N),bool);H=np.array([(h[1],h[3]) for h in J('houses')]+[(q[1],q[3]) for l in J('sites').values() for q in l]);U[ij(H[:,0],H[:,1])]=True;U|=M['ln']>60;d=distance_transform_edt(~U[::4,::4])*D*4
-    x,z,k=P[:,0],P[:,2],P[:,4].astype(int);i,j=ij(x,z);dist=d[np.minimum(i//4,d.shape[0]-1),np.minimum(j//4,d.shape[1]-1)];box=(x>BOX[0])&(x<BOX[1])&(z>BOX[2])&(z<BOX[3]);gr=[14.*3.4];tree=k<9;wood=tree&(dist>220);o=M['e'][i,j]>0
+    x,z,k=P[:,0],P[:,2],P[:,4].astype(int);i,j=ij(x,z);dist=d[np.minimum(i//4,d.shape[0]-1),np.minimum(j//4,d.shape[1]-1)];box=(x>BOX[0])&(x<BOX[1])&(z>BOX[2])&(z<BOX[3]);gr=[14.*3.4];tree=k<9;o=M['e'][i,j]>0;far=(x<X0)|(x>X0+D*(N-1))|(z<Z0)|(z>Z0+D*(N-1));from scipy.spatial import cKDTree;th=cKDTree(H);dist[far]=th.query(np.c_[x[far],z[far]])[0];o[far]=height(x[far],z[far])>land.RV+.5;wood=tree&(dist>220)
     y=height(x,z)-.04;use=(~box)&(k!=15)&(k!=12)&(k!=13)&((~wood)&((k<9)|(dist<120)))&(o|(k==19))
     for h in J('rest')['objs']: # nothing grows in the middle of a court
         if '대청' in h[0]:u=x-h[1];w=z-h[3];c,s=math.cos(h[4]),math.sin(h[4]);a=u*c-w*s;b=u*s+w*c;use&=~((np.abs(a)<6)&(b>2)&(b<30))
@@ -163,27 +163,27 @@ def plants():
         if q<2:put('Trees','T_'+PK[k[a]],x[a],y[a],z[a],P[a,3],0,0,P[a,6],P[a,6],P[a,6]);continue
         s=.8+.4*RG.random();put('Woods','F_%d'%(3 if k[a]>1 and k[a]!=8 else RG.integers(3)),x[a],float(y[a])-.2,z[a],RG.random()*6.28,0,0,s,s,s);n+=1
     # and beyond the reach of the page's trees
-    r=np.random.default_rng(8);X=np.arange(-4600,4600,24.);A,Q=np.meshgrid(X,X);A=A.ravel()+r.uniform(-9,9,A.size);Q=Q.ravel()+r.uniform(-9,9,Q.size);ex=np.abs(P[:,[0,2]]).max(0);out=(np.abs(A)>ex[0]+5)|(np.abs(Q)>ex[1]+5);A,Q=A[out],Q[out];h=height(A,Q);e=25;g=np.hypot(height(A+e,Q)-height(A-e,Q),height(A,Q+e)-height(A,Q-e))/50;p=np.clip((g-.12)*4,0,.92);t=(h>3)&(r.random(len(A))<p)
+    r=np.random.default_rng(8);X=np.arange(-4600,4600,24.);A,Q=np.meshgrid(X,X);A=A.ravel()+r.uniform(-9,9,A.size);Q=Q.ravel()+r.uniform(-9,9,Q.size);ex=np.array([4096.,4096.]);out=(np.abs(A)>ex[0]+5)|(np.abs(Q)>ex[1]+5);A,Q=A[out],Q[out];h=height(A,Q);sh=land.shore(A,Q,h);out=(sh[:4].max(0)<.15)&(sh[4]<.5)&(th.query(np.c_[A,Q])[0]>38)&~walks.later(np.c_[A,Q]);A,Q,h=A[out],Q[out],h[out];e=25;g=np.hypot(height(A+e,Q)-height(A-e,Q),height(A,Q+e)-height(A,Q-e))/50;p=np.clip((g-.12)*4,0,.92);t=(h>3)&(r.random(len(A))<p)
     for a,b,c in zip(A[t],h[t],Q[t]):s=.8+.5*r.random();put('Woods','F_%d'%r.integers(4),a,b-.3,c,r.random()*6.28,0,0,s,s,s)
     # tufts in the trodden grass of the training ground, thinner where the most people walk
     j,i=np.where(np.load(CY+'gard.npy')==4);r=np.random.default_rng(12);tuft=0
     for q in range(3):
-        a=-2655+4*i+r.uniform(-2,2,len(i));c=-2651+4*j+r.uniform(-2,2,len(i));h=height(a,c);u=land.noise(a,c,17,3)+r.uniform(-.8,.8,len(i))>.1
+        a=-3655+4*i+r.uniform(-2,2,len(i));c=-4651+4*j+r.uniform(-2,2,len(i));h=height(a,c);u=land.noise(a,c,17,3)+r.uniform(-.8,.8,len(i))>.1
         for a_,h_,c_ in zip(a[u],h[u],c[u]):s=.22+.3*r.random();put('Plants','T_sward' if r.random()<.75 else 'T_grass',a_,h_-.03,c_,r.random()*6.28,0,0,s,s,s*.8);tuft+=1
     print('tufts on the training ground',tuft)
     print('page trees reach',ex,'trees and plants',int(use.sum()),'groups in the woods',n+int(t.sum()))
 def quarter(): # the market quarter, the markets by the gates and all other streets as they were planned: goods, people, weeds
     P=json.load(open(HERE+'/plan.json'))
-    for n,x,y,z,r,sx,sz in P['things']+FA['things']:put('Market',n,x,y,z,r,sx,sz)
+    for n,x,y,z,r,sx,sz in P['things']+FA['things']+json.load(open(HERE+'/yards.json'))['things']:put('Market',n,x,y,z,r,sx,sz)
     for n,x,y,z,r,s in P['green']:
         if n[:2]!='F_' and inside(x,z,2):put('Trees' if n[2:] in PK[:9] else 'Plants',n,x,y,z,r,0,0,s,s,s)
     for n,x,y,z,r,a,b,t,s,rate,start in P['people']+FA['people']:put('People',n,x,y,z,r,0,0,s,s,s,[*a,*b,*t,rate,start])
     for k in('C_far','C_river'):put('Ground',k,0,0,0)
     for f in sorted(os.listdir(B)):
         k=f[:-4]
-        if k[:3] in('C_g','C_p') and k[3:4] in tuple('0123456789_') or k[:5] in('C_bed','C_wat','C_ban'):put('Ground',k,0,0,0)
+        if k[:3] in('C_g','C_p') and k[3:4] in tuple('0123456789_b') or k[:5] in('C_bed','C_wat','C_ban'):put('Ground',k,0,0,0)
         if k[:2]=='U_' and (k[2:6]=='jong' and k[6:].isdigit() or k in('U_nam','U_pud','U_ditch') or k[2:5]=='lit' and k[5:].isdigit() or k[2:6]=='fair' and k[6:].isdigit()):put('Ground',k,0,0,0)
-WHO=dict(yangban=['yang0','yang1','yang2'],yangban_=['yang0'],official=['off0'],off=['off0'],guard=['gua0'],soldier=['gua0'],lady=['lad0','lad1'],servant=['ser0','ser1','ser2'],elder=['eld0'],merchant=['sit0','sit1'],vendor=['ven0','ven1','ven2'],buyer=['buy0','buy1','buy2'],woman=['wom0','wom1','wom2'],student=['stu0'],reader=['sit0','sit1'],boy=['boy0','boy1'],porter=['por0'],eunuch=['off0'],washer=['squ2'],girl=['boy1'],clerk=['buy0'],warder=['war0'],accused=['ple0'],held=['squ1','ple0','squ1'],councillor=['cou0'],uinyeo=['wom0'],mother=['mom1'],squatter=['squ1'],squatwife=['squ2'],granny=['ven2'],hand=['ser0','ser1','ser2'],farmer=['ser1','por0'],porter2=['por0','ser2'],courtlady=['lad0','lad1'],watergirl=['wom0'])
+WHO=dict(yangban=['yang0','yang1','yang2'],yangban_=['yang0'],official=['off0'],off=['off0'],guard=['gua0'],soldier=['gua0'],lady=['lad0','lad1'],servant=['ser0','ser1','ser2'],elder=['eld0'],merchant=['sit0','sit1'],vendor=['ven0','ven1','ven2'],buyer=['buy0','buy1','buy2'],woman=['wom0','wom1','wom2'],student=['stu0'],reader=['sit0','sit1'],boy=['boy0','boy1'],porter=['por0'],eunuch=['off0'],washer=['squ2'],girl=['boy1'],clerk=['buy0'],warder=['war0'],accused=['ple0'],held=['squ1','ple0','squ1'],councillor=['cou0'],uinyeo=['wom0'],mother=['mom1'],squatter=['squ1'],squatwife=['squ2'],granny=['ven2'],hand=['ser0','ser1','ser2'],farmer=['ser1','por0'],porter2=['por0','ser2'],courtlady=['lad0','lad1'],watergirl=['wom0'],commoner=['por0','ser1','buy1','ser2'],peddler=['por0','ven1'],officialw=['off0'],runner=['gua0'])
 SEAT=.74 # the councillor was made for a sedan chair: on a floor the figure comes down by this
 _z=None
 def market(x,z,p=0): # is this in one of the streets that fairs.py filled?
@@ -227,9 +227,12 @@ def settle(): # nobody stands inside a floor, a wall or a trunk: feet go on the 
         if inside(x,z,4) or (round(x,2),round(z,2)) in FP:return y # these were checked by plan.py, fairs.py and streets.py
         if tr.query((x,z))[0]<.55:return None
         lev=y
-        for h,top in sorted(q for q in hits(x,z,y) if q[0]>y-.1):
-            if h<lev+(2.6 if top else 1.55):lev=max(lev,h) # a top with nothing below it: we were inside something solid
-            else:break
+        for a,b in((0,0),(.05,.03)): # a second plumb line beside the first: the first may fall through a joint between floor boards
+            l=y
+            for h,top in sorted(q for q in hits(x+a,z+b,y) if q[0]>y-.1):
+                if h<l+(2.6 if top else 1.55):l=max(l,h) # a top with nothing below it: we were inside something solid
+                else:break
+            lev=max(lev,l) if l<y+3.5 or not a else lev
         if lev>y+3.5:return None
         return lev-.01 if lev>y+.02 else y
     W=[(f,k,i) for (f,k),l in G.items() if f=='People' for i in range(len(l))];n=3;pipes=[]

@@ -68,18 +68,18 @@ def trees(src):
     q=Image.open(ROOT+'/jongno/tex/leaf.webp').convert('RGBA');q.save(TX+'a100.png');k=Image.open(ROOT+'/jongno/tex/bark.jpg').convert('RGB');s=k.width//4
     for i in range(4):k.crop((i*s,0,i*s+s,s)).save(TX+f'a{101+i}.png');z=np.array(k.crop((i*s,s,i*s+s,2*s)));z[...,1]=255-z[...,1];Image.fromarray(z).save(TX+f'n{101+i}.jpg',quality=94,subsampling=0)
 # clumps of weeds: (scan, parts, how many, spread, sizes); a strip lies along x for wall feet and drain sides
-WD=dict(w0=[('grass_medium_02',(0,1,2,3,4),16,(.9,.22),(.5,1.)),('weed_plant_02',(0,1,2),4,(.8,.2),(.7,1.1))],w1=[('dandelion_01',(2,3,4),6,(.8,.2),(.8,1.2)),('grass_medium_01',(3,4,5,6,7),12,(.9,.2),(.8,1.3))],w2=[('nettle_plant',(4,5,0,1),16,(.7,.25),(1.6,2.6)),('grass_medium_02',(0,2,4),7,(.9,.25),(.5,.9))],w3=[('celandine_01',(0,1,4),7,(.8,.22),(.7,1.1)),('weed_plant_02',(0,1,2,3),8,(.9,.22),(.8,1.4))],w4=[('shrub_03',(0,1,2,3),9,(.5,.3),(1.3,2.2)),('grass_medium_02',(1,2,3),8,(.7,.35),(.6,1.))],w5=[('grass_medium_02',(0,1,2,3,4),34,(1.2,1.0),(.45,.9)),('dandelion_01',(2,3,4),6,(1.1,.9),(.7,1.1)),('weed_plant_02',(2,3,4),8,(1.1,.9),(.8,1.2))],w6=[('fern_02',(0,3),3,(.4,.2),(.4,.6)),('grass_medium_01',(0,1,2),5,(.7,.25),(.9,1.3))])
+WD=dict(wd0=[('grass_medium_02',(0,1,2,3,4),16,(.9,.22),(.5,1.)),('weed_plant_02',(0,1,2),4,(.8,.2),(.7,1.1))],wd1=[('dandelion_01',(2,3,4),6,(.8,.2),(.8,1.2)),('grass_medium_01',(3,4,5,6,7),12,(.9,.2),(.8,1.3))],wd2=[('nettle_plant',(4,5,0,1),16,(.7,.25),(1.6,2.6)),('grass_medium_02',(0,2,4),7,(.9,.25),(.5,.9))],wd3=[('celandine_01',(0,1,4),7,(.8,.22),(.7,1.1)),('weed_plant_02',(0,1,2,3),8,(.9,.22),(.8,1.4))],wd4=[('shrub_03',(0,1,2,3),9,(.5,.3),(1.3,2.2)),('grass_medium_02',(1,2,3),8,(.7,.35),(.6,1.))],wd5=[('grass_medium_02',(0,1,2,3,4),34,(1.2,1.0),(.45,.9)),('dandelion_01',(2,3,4),6,(1.1,.9),(.7,1.1)),('weed_plant_02',(2,3,4),8,(1.1,.9),(.8,1.2))],wd6=[('fern_02',(0,3),3,(.4,.2),(.4,.6)),('grass_medium_01',(0,1,2),5,(.7,.25),(.9,1.3))])
 def weeds():
     from lib import rotm
     for k,L in WD.items():
-        r=np.random.default_rng(sum(map(ord,k)));O=[[],[],[],[],[]];o=0
+        r=np.random.default_rng(sum(map(ord,k[0]+k[2])));O=[[],[],[],[],[]];o=0
         for a,I,m,(sx,sz),(s0,s1) in L:
             S=pickle.load(open(f'{W}/scan/{a}.pkl','rb'))
             for j in range(m):
                 p,n,u,c,t=S[I[j%len(I)]][1];s=r.uniform(s0,s1);M=rotm(r.uniform(0,6.28),r.normal(0,.12),r.normal(0,.12));c=c.copy();c[:,:3]*=np.array([1.05,1.0,.80])*r.uniform(.75,1.1);p=p-[0,p[:,1].min()+.012,0]
                 for x,y in zip(O,((p*s)@M.T+[np.clip(r.normal(0,sx*.6),-sx,sx),0,np.clip(r.normal(0,sz*.6),-sz,sz)],n@M.T,u,c,t+o)):x.append(y)
                 o+=len(p)
-        save('W_'+k,*map(np.concatenate,O))
+        save('M_'+k,*map(np.concatenate,O))
 if __name__=='__main__':
     J=sys.argv[1:] or['skins','trees','weeds']
     if 'skins' in J:skins()

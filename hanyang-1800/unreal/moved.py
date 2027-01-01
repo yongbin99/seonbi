@@ -1,5 +1,6 @@
 """The main road to Hyehwamun runs west of the shrine Gyeongmogung, not through it as the first version had it (jongno/js/dongbu.js). What stood along
-the old line now stands along the new one, and what was in the way there changes places with it. The two lines are the same as in dongbu.js."""
+the old line now stands along the new one, and what was in the way there changes places with it. The two lines are the same as in dongbu.js.
+The road to the west outside Donuimun and the road to Mapo have a new course too (jongno/js/seogyo.js): what stood along the old ones goes with them."""
 import json,math,os,re,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));J=HERE+'/../jongno/'
 def lines():
@@ -10,19 +11,31 @@ class Line:
         q=np.array([x,z])-s.P[:-1];t=np.clip((q*s.d).sum(1)/s.L**2,0,1);e=q-s.d*t[:,None];h=np.hypot(*e.T);i=int(h.argmin());c=s.d[i]/s.L[i];return (s.s[i]+t[i]*s.L[i])/s.l,float(q[i]@[-c[1],c[0]]),float(h[i])
     def at(s,u,d):
         a=min(max(u,0),1)*s.l;i=min(int(np.searchsorted(s.s,a,'right'))-1,len(s.L)-1);c=s.d[i]/s.L[i];p=s.P[i]+c*(a-s.s[i]);return p[0]-c[1]*d,p[1]+c[0]*d,math.atan2(c[0],c[1])
+def west(): # the roads outside Donuimun: old and new, in pairs; the last number: how far along the new one everything is left out, because it is there already
+    s=open(J+'js/seogyo.js').read();U,A,B=[json.loads(re.search(r'\b'+k+r'=(\[\[.*?\]\])[;,]',s).group(1)) for k in('U','OLDU','OLDM')];L=[Line(np.array(p,float)) for p in(A,U,B,U[:10]+[[-1538,457]])];return [(L[0],L[1],-1.),(L[2],L[3],L[1].s[9]+14)]
+WB=json.load(open(HERE+'/yards.json')).get('deck',[]) if os.path.exists(HERE+'/yards.json') else [] # bridges of the later areas: x, z, turn, height
+def deck(x,z):
+    for X,Z,r,y in WB:
+        c,s=math.cos(r),math.sin(r);u=(x-X)*c-(z-Z)*s;v=(x-X)*s+(z-Z)*c
+        if z<-2000 and abs(u)<8.4 and abs(v)<1.9:return y
+        if z>-2000 and abs(u)<5.6 and abs(v)<4.6:return y+.35*(1-(u/5.6)**2)
 O=N=None;DECK=(1311.2,1318.,-82.4,-68.8,27.90) # the bridge of Jongno over the stream that was moved west: x, x, z, z, height of its stones
 W_=20. # half the width of the strip
 def init():
-    global O,N,BED,_H,_W
+    global O,N,BED,_H,_W,WR
     if O is None:
         from PIL import Image
-        O,N,BED=map(Line,lines());a=np.asarray(Image.open(J+'data/height.png').convert('RGB')).astype(float);_H=(a[...,0]*256+a[...,1])*.04-20;_W=json.load(open(J+'data/world.json'))
+        O,N,BED=map(Line,lines());WR=west();a=np.asarray(Image.open(J+'data/height.png').convert('RGB')).astype(float);_H=(a[...,0]*256+a[...,1])*.04-20;_W=json.load(open(J+'data/world.json'))
 def ground(x,z):return DECK[4] if on(x,z) else raw(x,z)
 def raw(x,z):
     u=(x-_W['x0'])/4;v=(z-_W['z0'])/4;i,j=int(u),int(v);f,g=u-i,v-j;h=_H;return (h[j,i]*(1-f)+h[j,i+1]*f)*(1-g)+(h[j+1,i]*(1-f)+h[j+1,i+1]*f)*g
 def on(x,z):return DECK[0]<x<DECK[1] and DECK[2]<z<DECK[3]
-def move(x,z): # new place and turn, or None where nothing changes, False where it must go
+def move(x,z,way=False): # new place and turn, or None where nothing changes, False where it must go
     init()
+    if -2320<x<-1290 and -520<z<470:
+        q=[(o.of(x,z),o,n,l) for o,n,l in WR];q=[v for v in q if v[0][2]<W_ and .5<v[0][0]*v[1].l<v[1].l-.5]
+        if not q:return None
+        a,o,n,l=min(q,key=lambda v:v[0][2]);X=n.at(a[0],a[1]);return False if a[0]*n.l<l and not way else (X[0],X[1],X[2]-o.at(a[0],0)[2])
     if 1300<x<1395 and -330<z<14 and not on(x,z) and BED.of(x,z)[2]<3.3:return False # in the water
     if on(x,z):return x,z,0.
     if not(1180<x<1640 and -1700<z<-440):return None
@@ -51,9 +64,23 @@ def lift(q): # the ground that was levelled after the streets had been filled (l
             if k=='things':e[5]=round(e[5]+float(a[i]),4);e[6]=round(e[6]+float(b[i]),4)
             l[i]=e
     for w in q.get('ways',()):
-        p=np.array(w['p'],float);h=at(p[:,0],p[:,2])[0]
+        p=np.array(w['p'],float);h=np.array(at(p[:,0],p[:,2])[0])
         if (np.abs(h)>.004).any():h[[on(x,z) for x,_,z in p]]=0;p[:,1]+=h;w['p']=p.round(3).tolist()
+    if WB: # over the bridges of the later areas
+        for k in('things','people'):q[k]=[[*e[:2],d+.01,*e[3:]] if d is not None else e for e in q.get(k,()) for d in(deck(e[1],e[3]),)]
+        for w in q.get('ways',()):w['p']=[[x,y if d is None else round(d,3),z] for x,y,z in w['p'] for d in(deck(x,z),)]
     return q
+def _foot(k,_c={}): # outline of what stands between knee and head height
+    if k not in _c:import touch;p=touch.load(k)[0];q=p[(p[:,1]>.15)&(p[:,1]<1.7)];q=q if len(q) else p;_c[k]=[*np.percentile(q[:,0],[.2,99.8]),*np.percentile(q[:,2],[.2,99.8])]
+    return _c[k]
+def clear(T,ways,gap=.35): # goods beside the new road to the west that now stand in the way of those who walk there are left out
+    w=[np.array(v['p'],float)[:,[0,2]] for v in ways];w=np.concatenate(w) if w else np.zeros((0,2));w=w[(w[:,0]>-2330)&(w[:,0]<-1290)&(w[:,1]>-530)&(w[:,1]<660)];R=[];n=0
+    for e in T:
+        if len(w) and -2320<e[1]<-1290 and -520<e[3]<650 and e[0][:4] in('M_d_','M_s_','M_x_') and e[0] not in('M_x_plank','M_x_slab','M_x_brg'):
+            x0,x1,z0,z1=_foot(e[0]);a,b=w[:,0]-e[1],w[:,1]-e[3];c,s=math.cos(e[4]),math.sin(e[4]);u,v=a*c-b*s,a*s+b*c
+            if np.hypot(np.maximum(np.maximum(x0-u,u-x1),0),np.maximum(np.maximum(z0-v,v-z1),0)).min()<gap:n+=1;continue
+        R.append(e)
+    return R,n
 def apply(q):
     init();n=[0,0,0]
     for k in('things','people'):
@@ -66,7 +93,12 @@ def apply(q):
         q[k]=R
     bad=set()
     for i,w in enumerate(q.get('ways',())):
-        p=np.array(w['p'],float);m=len(p);M=[move(x,z) for x,_,z in p]
+        k=np.array([x<-1200 and move(x,z) is False for x,_,z in w['p']])
+        if k.any(): # the roads to Mapo and to the west now share their first stretch: those who walk to Mapo turn round at the fork, so that two rows of people do not use the same lane
+            import walks;v,at=walks.short(w,(),cut=k)
+            if v is None:bad.add(i);continue
+            q['ways'][i]=w=v;q['movers']=[e if e[1]!=i else [*e[:2],s,*e[3:]] for e in q['movers'] for s in(at(e[2]) if e[1]==i else 0,) if s is not None]
+        p=np.array(w['p'],float);m=len(p);M=[move(x,z,True) for x,_,z in p]
         if not any(v is not None for v in M):continue
         ok=np.array([v is not False for v in M]);a=np.array([[v[0],ground(v[0],v[1])+min(max(y-raw(x,z),0),.4),v[1]] if v else [x,y,z] for v,(x,y,z) in zip(M,p)])
         k=np.where(ok)[0]
@@ -74,6 +106,9 @@ def apply(q):
             t=np.r_[k-m,k,k+m];a=np.stack([np.interp(np.arange(m),t,np.tile(a[k,c],3)) for c in range(3)],1)
             for _ in range(6):
                 r=(np.roll(a,1,0)+2*a+np.roll(a,-1,0))/4;j=np.unique(np.concatenate([np.where(~ok)[0]+d for d in range(-4,5)])%m);a[j]=r[j]
+        k=np.array([v is not None and v is not False and q_[0]<-1200 for v,q_ in zip(M,p)])
+        if k.any(): # the new road to the west has sharper bends: a lane on the inside of one goes round it, not back and forth
+            for _ in range(60):r=(np.roll(a,1,0)+2*a+np.roll(a,-1,0))/4;a[k]=r[k]
         g=np.hypot(*np.diff(a[:,[0,2]],axis=0,append=a[:1][:,[0,2]]).T)
         if g.max()>2.2: # a lane that crosses the strip from side to side: houses stand elsewhere there now, so those who walk on it turn round before
             import walks;k=np.array([v is not None for v in M]);v,at=walks.short(w,(),cut=np.any([np.roll(k,d) for d in range(-12,13)],0))
@@ -83,6 +118,7 @@ def apply(q):
         for e in q.get('movers',()):
             if e[1]==i:e[2]=round(float(np.interp(e[2]/old*m,np.arange(m+1),u)),2)
     if bad:q['movers']=[m for m in q['movers'] if m[1] not in bad]
+    q['things'],c=clear(q.get('things',()),q.get('ways',()));n[1]+=c
     for k in('gone',):q[k]=[(lambda m:[g[0],g[1]] if not m else [m[0],m[1]])(move(*g[:2])) for g in q.get(k,())]
     print('road moved: %d things and people, %d left out, %d ways, %d ways left out'%(*n,len(bad)));return lift(q)
 if __name__=='__main__': # python3 unreal/moved.py OLD_terr.npz: adds what the ground has changed since that one (kept from $HANYANG_WORK/cy before city.sh) to lift.npz

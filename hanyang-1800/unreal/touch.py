@@ -1,7 +1,8 @@
-"""Models as Unreal gets them. load(name) reads $HANYANG_WORK/b/<name>.pkl and puts right what only this version has: straw sacks instead of round bales, quieter clay walls, plainer bundles in the back rooms. The web version keeps its own baked models."""
+"""Models as Unreal gets them. load(name) reads $HANYANG_WORK/b/<name>.pkl and puts right what only this version has: straw sacks instead of round bales (in the whole city), quieter clay walls, plainer bundles in the back rooms. The web version keeps its own baked models."""
 import os,sys,pickle,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE);sys.path.insert(0,ROOT+'/blend');B=os.environ.get('HANYANG_WORK',ROOT+'/work')+'/b/'
 from lib import GLAZE as GLZ,lin
+SHEET2=2816 # first row of the second sheet of boards; the first goes to row 3010
 POND=np.array(lin('#1a2a24'))[:3]
 def layers(c):l=np.floor(c[:,3]).astype(int);return np.where(l>=200,l-200,np.where(l>=64,l-64,l))
 def whole(m):
@@ -12,7 +13,7 @@ def whole(m):
 def resack(k,m): # the old round bales become stacks of tied straw sacks
     import straw as St
     O=np.concatenate([i[3] for i in m.inst if i[0]=='sack']);m.inst=[i for i in m.inst if i[0]!='sack'];m.rg=np.random.default_rng(12)
-    if k=='p_cart':
+    if k in('p_cart','D_crt'):
         from lib import rotm,lin
         p=O[:3];d=(p[2]-p[0])/np.linalg.norm(p[2]-p[0]);a=float(np.arctan2(-d[1],d[2])) # the bed of the cart leans
         for j,(b,n) in enumerate(((p[0],3),((p[0]+p[1])/2,2))):
@@ -21,12 +22,33 @@ def resack(k,m): # the old round bales become stacks of tied straw sacks
     y0=O[:,1].min();back=O[O[:,2]<.3];x=back[:,0];cut=np.sort(x);g=cut[np.argmax(np.diff(cut))]+.01
     for s in(back[x<g],back[x>=g]):St.heapseom(m,(s[:,0].min()+s[:,0].max())/2,s[:,2].mean()-.05,y0,3,1,3);St.heapseom(m,(s[:,0].min()+s[:,0].max())/2+.02,s[:,2].mean()-.55,y0,3,1,3)
     f=O[O[:,2]>=.3];St.heapseom(m,f[:,0].mean(),f[0,2],y0,3,1,2);return m
+def restack(m): # the round-ended bales of the store rooms, yards and boats: the same tied sacks, in piles of the same size
+    import straw as St
+    for _,_,M,O,*_ in [i for i in m.inst if i[0]=='bale']:
+        x=np.asarray(M)[:,:,0].sum(0);a=float(np.arctan2(-x[2],x[0]));c,s=np.cos(a),np.sin(a);O=np.asarray(O);p=O[:,0]*c-O[:,2]*s;q=O[:,0]*s+O[:,2]*c;e=(np.ptp(p)+.8,np.ptp(q)+.42);X=(p.min()+p.max())/2;Z=(q.min()+q.max())/2
+        St.heapseom(m,X*c+Z*s,-X*s+Z*c,O[:,1].min(),max(1,round(e[0]/.875)),max(1,round(e[1]/.545)),max(1,round((np.ptp(O[:,1])+.33)/.2)),turn=a)
+    m.inst=[i for i in m.inst if i[0]!='bale'];return m
+def outline(p,n,c,t,nu=121,nv=161): # the white Buddha is a grid of points cut off at its edge: round off the steps of that edge
+    i=np.where(layers(c)==6)[0][:nu*nv];g=p[i].reshape(nu,nv,3).copy();F=np.pad(g[...,2]>-.06,1);nb=[(a,b) for a in(-1,0,1) for b in(-1,0,1) if a or b];N=lambda M,a,b:M[1+a:M.shape[0]-1+a,1+b:M.shape[1]-1+b]
+    f=F[1:-1,1:-1];E=f&~np.all([N(F,a,b) for a,b in nb],0);Q=g[...,:2].copy();B=np.pad(E,1)
+    for _ in range(14):
+        P_=np.pad(Q,((1,1),(1,1),(0,0)),'edge');w=sum(N(B,a,b) for a,b in nb)[...,None];m=sum(N(P_,a,b)*N(B,a,b)[...,None] for a,b in nb)/np.maximum(w,1);Q=np.where(E[...,None]&(w>1),.4*Q+.6*m,Q)
+    for _ in range(3): # the points next to the edge follow it, so that no face folds over
+        P_=np.pad(Q,((1,1),(1,1),(0,0)),'edge');m=sum(N(P_,a,b) for a,b in nb)/8;near=f&~E&np.any([N(B,a,b) for a,b in nb],0);Q=np.where(near[...,None],.5*Q+.5*m,Q)
+    a_,b_=np.where(E);z=np.argwhere(~f);q=np.hypot(z[:,:1]-a_[None],z[:,1:]-b_[None]);w=q.argmin(1);q=q.min(1);z=z[q<2.3];w=w[q<2.3];Q[z[:,0],z[:,1]]=Q[a_[w],b_[w]] # the sides go straight back into the rock
+    g[...,:2]=Q;p=p.copy();p[i]=g.reshape(-1,3);h=np.zeros_like(p);t_=t[np.isin(t[:,0],i)];x=np.cross(p[t_[:,1]]-p[t_[:,0]],p[t_[:,2]]-p[t_[:,0]])
+    for j in range(3):np.add.at(h,t_[:,j],x)
+    l=np.linalg.norm(h[i],axis=1);s_=np.sign((h[i]*n[i]).sum())or 1.;n=n.copy();n[i]=np.where(l[:,None]>1e-9,h[i]*s_/np.maximum(l,1e-9)[:,None],n[i]);return p,n
 def load(k):
     m=pickle.load(open(B+k+'.pkl','rb'))
-    if k in('g_grain','p_cart'):m=resack(k,m)
-    p,n,u,c,t=whole(m);c=np.array(c,float);w=(layers(c)==GLZ)&(np.abs(c[:,:3]-POND).max(1)<.006)&(n[:,1]>.9)&(p[:,1]<-.25) if len(c) else []
+    if not isinstance(m,tuple) and any(i[0]=='bale' for i in m.inst):m.rg=np.random.default_rng(sum(map(ord,k)));m=restack(m)
+    if k in('g_grain','p_cart','D_crt'):m=resack(k,m)
+    p,n,u,c,t=whole(m);c=np.array(c,float);u=np.asarray(u);l=layers(c) if len(c) else np.zeros(0);b=t[(l==42)[t[:,0]]&(u[t][:,:,1].max(1)*1036>3010)].ravel() if len(c) else []
+    if len(b):b=np.unique(b);u=u.copy();u[b,1]=(u[b,1]*1036-SHEET2)/(3456-SHEET2);assert u[b,1].min()>-.001,k;c[b,3]+=1 # the newer boards are on a sheet of their own, surface 43
+    w=(layers(c)==GLZ)&(np.abs(c[:,:3]-POND).max(1)<.006)&(n[:,1]>.9)&(p[:,1]<-.25) if len(c) else []
     if np.any(w): # ponds get the water of the streams
         f=t[w[t].all(1)];f=f[np.linalg.norm(np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]),axis=1)>.2];c[f.ravel()]=[.10,.11,.075,353.]
+    if k=='Jh_okb':p,n=outline(np.asarray(p,float),np.asarray(n,float),c,t)
     if k[:2] in('M_','U_','P_','A_','T_','W_','F_','C_'):return p,n,u,c,t
     l=layers(c);w=l==7;c[w,:3]*=[.76,1.,1.42] # clay walls: greyer, as Seoul's weathered granite soil
     if k[:2]=='g_':

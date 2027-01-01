@@ -29,8 +29,9 @@ def earth(m,N,K,p,a): # the same mixing rule as M_Ground in build_jongno.py
     # what grows (fourth number): undergrowth, granite, fields
     G,H,F=tex('a154',2/3.1,True),tex('a155',2/9.,True),tex('a156',2/2.8,True);nG,nH,nF=tex('n154',2/3.1,False),tex('n155',2/9.,False),tex('n156',2/2.8,False);v=a.outputs['Alpha']
     clip=lambda x:mth('MULTIPLY_ADD',x,1.,0.,True);wg=sharp(clip(v),G.outputs['Alpha'],.7);wh=sharp(clip(mth('SUBTRACT',v,1.)),H.outputs['Alpha'],.5);wf=sharp(clip(mth('MULTIPLY',v,-1.)),P1.outputs['Alpha'],.4)
-    c=mix(wb,mix(wc,A.outputs['Color'],C.outputs['Color']),B.outputs['Color']);w=sp.outputs[2];d=mth('MULTIPLY',mth('SUBTRACT',1.,mth('MULTIPLY',w,.55)),mth('MULTIPLY_ADD',M.outputs['Alpha'],.5,.78));q=N.new('ShaderNodeVectorMath');q.operation='SCALE';c=patch(c);c=mix(wh,mix(wg,mix(wf,c,F.outputs['Color']),G.outputs['Color']),H.outputs['Color']);K.new(c,q.inputs[0]);K.new(d,q.inputs['Scale']);K.new(q.outputs[0],p.inputs['Base Color']);K.new(mth('SUBTRACT',.95,mth('MULTIPLY',w,.62)),p.inputs['Roughness'])
-    s=N.new('ShaderNodeSeparateColor');K.new(mix(wh,mix(wg,mix(wf,mix(wb,mix(wc,nA.outputs['Color'],nC.outputs['Color']),nB.outputs['Color']),nF.outputs['Color']),nG.outputs['Color']),nH.outputs['Color']),s.inputs[0]);g=N.new('ShaderNodeCombineColor');K.new(s.outputs[0],g.inputs[0]);K.new(mth('SUBTRACT',1,s.outputs[1]),g.inputs[1]);K.new(s.outputs[2],g.inputs[2]);o=N.new('ShaderNodeNormalMap');K.new(g.outputs[0],o.inputs['Color']);K.new(o.outputs[0],p.inputs['Normal']);return m
+    c=mix(wb,mix(wc,A.outputs['Color'],C.outputs['Color']),B.outputs['Color']);w=sp.outputs[2];d=mth('MULTIPLY',mth('SUBTRACT',1.,mth('MULTIPLY',w,.55)),mth('MULTIPLY_ADD',M.outputs['Alpha'],.5,.78));q=N.new('ShaderNodeVectorMath');q.operation='SCALE';c=patch(c)
+    L1=mth('SUBTRACT',sp.outputs[1],1.,0,True);S1,S2=tex('a10',2/2.6,True),tex('a09',2/3.1,True);nS=tex('n10',2/2.6,False);ws=mth('MULTIPLY',L1,3.,0,True);wv=mth('MULTIPLY_ADD',L1,-4.,3.4,True);t_=N.new('ShaderNodeVectorMath');t_.operation='MULTIPLY';K.new(mix(wv,S1.outputs['Color'],S2.outputs['Color']),t_.inputs[0]);K.new(rgb(1.05,1.02,.94),t_.inputs[1]);c=mix(ws,c,t_.outputs[0]);c=mix(wh,mix(wg,mix(wf,c,F.outputs['Color']),G.outputs['Color']),H.outputs['Color']);K.new(c,q.inputs[0]);K.new(d,q.inputs['Scale']);K.new(q.outputs[0],p.inputs['Base Color']);K.new(mth('SUBTRACT',.95,mth('MULTIPLY',w,.62)),p.inputs['Roughness'])
+    s=N.new('ShaderNodeSeparateColor');K.new(mix(wh,mix(wg,mix(wf,mix(ws,mix(wb,mix(wc,nA.outputs['Color'],nC.outputs['Color']),nB.outputs['Color']),nS.outputs['Color']),nF.outputs['Color']),nG.outputs['Color']),nH.outputs['Color']),s.inputs[0]);g=N.new('ShaderNodeCombineColor');K.new(s.outputs[0],g.inputs[0]);K.new(mth('SUBTRACT',1,s.outputs[1]),g.inputs[1]);K.new(s.outputs[2],g.inputs[2]);o=N.new('ShaderNodeNormalMap');K.new(g.outputs[0],o.inputs['Color']);K.new(o.outputs[0],p.inputs['Normal']);return m
 def material(l):
     m=bpy.data.materials.new(f'L{l:02d}');m.use_nodes=True;t=m.node_tree;N,K=t.nodes,t.links;p=N['Principled BSDF'];a=N.new('ShaderNodeAttribute');a.attribute_name='tint';im=pic('a%02d'%({41:40,112:12,113:12}.get(l,l)),True);c=a.outputs['Color'];p.inputs['Roughness'].default_value=.85
     if l==153:p.inputs['Roughness'].default_value=.05;K.new(a.outputs['Color'],p.inputs['Base Color']);return m
@@ -108,7 +109,7 @@ def wide(ex,ez,R,tx,tz): # everything in city.npz, farther out only what is larg
         if k not in box:p=touch.load(k)[0];box[k]=[float(v) for v in(p[:,0].min(),p[:,2].min(),p[:,0].max(),p[:,2].max())]
         a,b,c,d=box[k];return math.hypot(max(a-ex,ex-c,0),max(b-ez,ez-d,0))<m
     def coarse(k,d): # the simpler copies made for the web version, in the distance
-        if d<140 or k[:2] not in('C_','B_','Y_','Q_','W_','Z_','J_','S_','R_','U_'):return k
+        if d<140 or k[:2] not in('C_','B_','Y_','Q_','W_','Z_','J_','S_','R_','U_') and k[:3] not in('Na_','Se_','Nb_','Oe_','Ga_','Wr_','Jh_'):return k
         q='H_'+k[2:].rstrip('x') if k[2:3]=='h' and 'y' not in k else k;e=('_2','_1') if q[:2]=='H_' else ('1',);
         if q[:4]=='H_h6':return 'H_h6_2'
         return next((q+v for v in(e if d>330 else e[-1:]) if os.path.exists(touch.B+q+v+'.pkl')),k)
@@ -116,7 +117,7 @@ def wide(ex,ez,R,tx,tz): # everything in city.npz, farther out only what is larg
         j=at.get(k,0);at[k]=j+n if g=='People' else 0;a=A[o:o+n];r=R if g not in REACH else min(REACH[g],R*4 if g in('Trees','Woods') else R)
         if g=='Ground':
             if k[:3]=='C_g' and k[3:].isdigit():x0,z0=-3655+512*int(k[3:5]),-4651+512*int(k[5:7]);cx,cz,m=x0+256,z0+256,370;q=math.hypot(cx-ex,cz-ez);ok=q<m or ((cx-ex)*(tx-ex)+(cz-ez)*(tz-ez))/f/q>.35
-            else:ok=k in('C_far','C_river') or near(k,900 if k[:5] in('C_wat','C_ban') else 400)
+            else:ok=k in('C_far','C_river') or near(k,900 if k[:5] in('C_wat','C_ban') or k[:4]=='C_gb' else 400)
             if ok and k[:3]=='C_g' and k[3:].isdigit() and q>650: # far away only every eighth point
                 if 'T' not in box_:v=np.load(touch.B+'../cy/terr.npz');box_['T']=v['T'];box_['v']=np.load(touch.B+'../cy/masks.npz')['v']/50.
                 i=np.arange(int(k[3:5])*256,int(k[3:5])*256+257,8);j=np.arange(int(k[5:7])*256,int(k[5:7])*256+257,8);I,J=np.meshgrid(i,j);y=box_['T'][J,I].astype(float)-.6;gx,gz=np.gradient(y,16.)[1],np.gradient(y,16.)[0];p=np.c_[(I*2-3655.).ravel(),y.ravel(),(J*2-4651.).ravel()];b=(np.arange(32)[:,None]*33+np.arange(32)).ravel()

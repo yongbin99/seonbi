@@ -16,7 +16,7 @@ REACH = {'T_shrub': 500, 'T_azalea': 450, 'T_hedge': 500, 'T_veg': 160, 'T_peppe
 
 
 def reach(folder, name):
-    if name.startswith('W_w') and folder == 'Plants':
+    if name.startswith('wd') and folder == 'Plants':
         return 130
     if folder == 'People':
         return 450

@@ -263,7 +263,7 @@ def green(): # trees where the city map has them, weeds at the feet of walls and
         if far<13:continue
         yy=one(Gd.base,x,z)-.03 if y is None else y
         if nm in('grass','sward'):
-            if far<130 and RG.random()<.5:T.append(['W_w%d'%RG.choice([0,1,3,5]),x,yy,z,r,1.])
+            if far<130 and RG.random()<.5:T.append(['M_wd%d'%RG.choice([0,1,3,5]),x,yy,z,r,1.])
         elif nm=='holly':continue
         elif nm in('veg','pepper','gourd') and far>75:continue
         else:T.append(['T_'+nm,x,yy,z,r,s])
@@ -274,14 +274,14 @@ def green(): # trees where the city map has them, weeds at the feet of walls and
         for _ in range(RG.integers(1,4)):
             s=RG.integers(4);a=RG.uniform(-.9,.9);b,c,q=((f[0]-.18,(f[2]+f[3])/2+a*(f[3]-f[2])/2,PI/2),(f[1]+.18,(f[2]+f[3])/2+a*(f[3]-f[2])/2,PI/2),((f[0]+f[1])/2+a*(f[1]-f[0])/2,f[2]-.2,0),((f[0]+f[1])/2+a*(f[1]-f[0])/2,f[3]+.2,0))[s];px,pz=loc(x,z,r,b,c)
             if min(Gd.near(Gd.JL,np.array([px]),np.array([pz]))[2][0],Gd.near(Gd.NL,np.array([px]),np.array([pz]))[2][0]+2)<11 or poly(px,pz,0,-.05,.05,-.05,.05,test=True):continue
-            T.append(['W_w%d'%RG.choice(7,p=[.24,.2,.16,.16,.1,.05,.09]),round(px,3),round(gy(px,pz),3),round(pz,3),round(r+q,3),round(RG.uniform(.8,1.3),2)]);n+=1
+            T.append(['M_wd%d'%RG.choice(7,p=[.24,.2,.16,.16,.1,.05,.09]),round(px,3),round(gy(px,pz),3),round(pz,3),round(r+q,3),round(RG.uniform(.8,1.3),2)]);n+=1
     for line,D in((Gd.JL,Gd.DR),(Gd.NL,Gd.DN)): # along the ditches
         d=np.gradient(line,axis=0);d/=np.hypot(d[:,0],d[:,1])[:,None]
         for i in range(6,len(line)-6,3):
             for s in(1,-1):
                 if RG.random()<.33:
                     t=s*(D+RG.choice([-.42,.42]));x,z=line[i,0]-d[i,1]*t,line[i,1]+d[i,0]*t
-                    if Gd.stream(np.array([x]),np.array([z]))[0][0]>1.4 and not(s>0 and D>10 and -11<x<28) and poly(x,z,0,-.1,.1,-.1,.1,test=True)!=1:T.append(['W_w%d'%RG.choice([0,1,3]),round(x,3),round(gy(x,z)-.01,3),round(z,3),round(-math.atan2(d[i,1],d[i,0]),3),round(RG.uniform(.55,.95),2)]);n+=1
+                    if Gd.stream(np.array([x]),np.array([z]))[0][0]>1.4 and not(s>0 and D>10 and -11<x<28) and poly(x,z,0,-.1,.1,-.1,.1,test=True)!=1:T.append(['M_wd%d'%RG.choice([0,1,3]),round(x,3),round(gy(x,z)-.01,3),round(z,3),round(-math.atan2(d[i,1],d[i,0]),3),round(RG.uniform(.55,.95),2)]);n+=1
     T+=Gd.hills()+Gd.town();print('weeds at walls and ditches',n);return [[a[0]]+[round(float(v),3) for v in a[1:]] for a in T]
 if __name__=='__main__':
     occupancy();import collections

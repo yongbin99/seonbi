@@ -270,14 +270,14 @@ def master(tex, name='M_Surface', cut=False, leaf=False, dye=None, skin=False, m
 
 def ground(tex):
     """trodden earth, churned mud and loose crumbs, mixed by the three numbers stored in the ground (mud, loose, wet); laid out by place, not by UV.
-    A fourth number says what grows there: up to 1 undergrowth, from 1 to 2 bare granite, down to -1 a field in rows"""
+    Loose from 1 to 2 is the shingle and sand of a river bank. A fourth number says what grows there: up to 1 undergrowth, from 1 to 2 bare granite, down to -1 a field in rows"""
     g = Graph('M_Ground')
     place = g.mask(g.ex('WorldPosition'), 'rg')
     three = g.tint()
     mud, loose, wet = (g.mask(three, k) for k in 'rgb')
 
-    def tile(n, size, kind):
-        return g.join(g.mul(place, 1.0 / size), g.ex('TextureSample', texture=tex[n], sampler_type=kind), 'UVs')
+    def tile(n, size, kind, **more):
+        return g.join(g.mul(place, 1.0 / size), g.ex('TextureSample', texture=tex[n], sampler_type=kind, **more), 'UVs')
     C, N = S.SAMPLERTYPE_COLOR, S.SAMPLERTYPE_NORMAL
     size = {'150': 286.0, '151': 364.0, '152': 222.0}
     a, b, c = (tile('a' + k, v, C) for k, v in size.items())
@@ -297,6 +297,14 @@ def ground(tex):
     f = g.join(g.add(g.mul(g.less(patches, 1.0), 1.5), .5), g.ex('Saturate'))
     colour = g.mul(colour, g.mix(g.ex('Constant3Vector', constant=unreal.LinearColor(.62, .62, .64, 1)), g.ex('Constant3Vector', constant=unreal.LinearColor(1.24, 1.18, 1.06, 1)), f))
     relief = three_way(na, nb, nc)
+    shared = getattr(unreal.SamplerSourceMode, 'SSM_WRAP_WORLD_GROUP_SETTINGS', None)
+    if shared is not None and 'a10' in tex and 'n10' in tex:  # a material may use 16 samplers of its own; these three share one
+        bank = g.join(g.add(loose, -1.0), g.ex('Saturate'))
+        sand, shingle = tile('a10', 260.0, C, sampler_source=shared), tile('a09', 310.0, C, sampler_source=shared)
+        here = g.join(g.mul(bank, 3.0), g.ex('Saturate'))
+        coarse = g.join(g.add(g.mul(bank, -4.0), 3.4), g.ex('Saturate'))
+        bed = g.mul(g.mix((sand, 'RGB'), (shingle, 'RGB'), coarse), g.ex('Constant3Vector', constant=unreal.LinearColor(1.05, 1.02, .94, 1)))
+        colour, relief = g.mix(colour, bed, here), g.mix(relief, (tile('n10', 260.0, N, sampler_source=shared), 'RGB'), here)
     if 'a154' in tex:
         grows = g.mask(g.ex('TextureCoordinate', -1700, coordinate_index=2), 'g')
         grows = g.mix(grows, g.join(grows, g.ex('OneMinus')), g.number('FlipTint', 0))
