@@ -163,15 +163,16 @@ def plants():
         if q<2:put('Trees','T_'+PK[k[a]],x[a],y[a],z[a],P[a,3],0,0,P[a,6],P[a,6],P[a,6]);continue
         s=.8+.4*RG.random();put('Woods','F_%d'%(3 if k[a]>1 and k[a]!=8 else RG.integers(3)),x[a],float(y[a])-.2,z[a],RG.random()*6.28,0,0,s,s,s);n+=1
     # and beyond the reach of the page's trees
-    r=np.random.default_rng(8);X=np.arange(-4600,4600,24.);A,Q=np.meshgrid(X,X);A=A.ravel()+r.uniform(-9,9,A.size);Q=Q.ravel()+r.uniform(-9,9,Q.size);ex=np.array([4096.,4096.]);out=(np.abs(A)>ex[0]+5)|(np.abs(Q)>ex[1]+5);A,Q=A[out],Q[out];h=height(A,Q);sh=land.shore(A,Q,h);out=(sh[:4].max(0)<.15)&(sh[4]<.5)&(th.query(np.c_[A,Q])[0]>38)&~walks.later(np.c_[A,Q]);A,Q,h=A[out],Q[out],h[out];e=25;g=np.hypot(height(A+e,Q)-height(A-e,Q),height(A,Q+e)-height(A,Q-e))/50;p=np.clip((g-.12)*4,0,.92);t=(h>3)&(r.random(len(A))<p)
-    for a,b,c in zip(A[t],h[t],Q[t]):s=.8+.5*r.random();put('Woods','F_%d'%r.integers(4),a,b-.3,c,r.random()*6.28,0,0,s,s,s)
+    for seed,X,Y_ in((8,np.arange(-4600,4600,24.),np.arange(-4600,4600,24.)),(9,np.arange(4612,7000,24.),np.arange(-4600,-900,24.))): # all round, and on to the east behind Cheongnyangsa
+        r=np.random.default_rng(seed);A,Q=np.meshgrid(X,Y_);A=A.ravel()+r.uniform(-9,9,A.size);Q=Q.ravel()+r.uniform(-9,9,Q.size);ex=np.array([4096.,4096.]);out=(np.abs(A)>ex[0]+5)|(np.abs(Q)>ex[1]+5);A,Q=A[out],Q[out];h=height(A,Q);sh=land.shore(A,Q,h);out=(sh[:4].max(0)<.15)&(sh[4]<.5)&(th.query(np.c_[A,Q])[0]>38)&~walks.later(np.c_[A,Q]);A,Q,h=A[out],Q[out],h[out];e=25;g=np.hypot(height(A+e,Q)-height(A-e,Q),height(A,Q+e)-height(A,Q-e))/50;p=np.clip((g-.12)*4,0,.92);t=(h>3)&(r.random(len(A))<p);n+=int(t.sum())
+        for a,b,c in zip(A[t],h[t],Q[t]):s=.8+.5*r.random();put('Woods','F_%d'%r.integers(4),a,b-.3,c,r.random()*6.28,0,0,s,s,s)
     # tufts in the trodden grass of the training ground, thinner where the most people walk
     j,i=np.where(np.load(CY+'gard.npy')==4);r=np.random.default_rng(12);tuft=0
     for q in range(3):
         a=-3655+4*i+r.uniform(-2,2,len(i));c=-4651+4*j+r.uniform(-2,2,len(i));h=height(a,c);u=land.noise(a,c,17,3)+r.uniform(-.8,.8,len(i))>.1
         for a_,h_,c_ in zip(a[u],h[u],c[u]):s=.22+.3*r.random();put('Plants','T_sward' if r.random()<.75 else 'T_grass',a_,h_-.03,c_,r.random()*6.28,0,0,s,s,s*.8);tuft+=1
     print('tufts on the training ground',tuft)
-    print('page trees reach',ex,'trees and plants',int(use.sum()),'groups in the woods',n+int(t.sum()))
+    print('page trees reach',ex,'trees and plants',int(use.sum()),'groups in the woods',n)
 def quarter(): # the market quarter, the markets by the gates and all other streets as they were planned: goods, people, weeds
     P=json.load(open(HERE+'/plan.json'))
     for n,x,y,z,r,sx,sz in P['things']+FA['things']+json.load(open(HERE+'/yards.json'))['things']:put('Market',n,x,y,z,r,sx,sz)

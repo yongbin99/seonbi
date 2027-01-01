@@ -16,7 +16,7 @@ def height(x,z):
     x=np.asarray(x,float);z=np.asarray(z,float);inn=(x>=X0)&(x<=X0+D*(N-1))&(z>=Z0)&(z<=Z0+D*(N-1));y=bil(F,x,z,FX,FZ,FD)
     for a,b,n,m,H in HB:k=(x>=a)&(x<=a+D*(n-1))&(z>=b)&(z<=b+D*(m-1));y=np.where(k,bil(H,x,z,a,b,D),y) if np.any(k) else y
     return np.where(inn,bil(T,x,z,X0,Z0,D),y)
-# the banks of the river at the harbours: five pieces of finer ground that meet the far ground along its 50 m lines
+# the banks of the river at the harbours and the land round Cheongnyangsa: six pieces of finer ground that meet the far ground along its 50 m lines
 RV=1.9;HB=[]
 for q,(a,b,n,m) in enumerate(_z['at'].tolist()):
     A,Q=np.meshgrid(a+D*np.arange(n),b+D*np.arange(m));w=sst(0,40,np.minimum(np.minimum(A-a,a+D*(n-1)-A),np.minimum(Q-b,b+D*(m-1)-Q)));HB.append((a,b,n,m,(_z[f'B{q}']*w+bil(F,A,Q,FX,FZ,FD)*(1-w)).astype(np.float32)))

@@ -237,6 +237,7 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - A disc in `lathe` with two points must be given from the rim to the middle, or it faces down and looks black in the page (previews do not show it).
 - Name boards of the two: `blend/art26.py` (run once only). The sheet has room only for boards up to 30 points high now.
 - Recorded for Mitasa at Dumopo: the statues of 1707 and 1769, the gildings of 1744 and 1757, its nuns. For Cheongnyangsa: the duty to make bean curd from 1793, the poverty in 1813, the place until 1897. Monks live there in our picture because the map of about 1861 tells the temple and the house of nuns apart; who lived there in 1800 is not recorded.
+- Unreal: those who share a path at the two nunneries take the same time for a round (`yards.py`), so nobody walks through another. The woods of `city.py` reach 7 km to the east now. Three patches of ground about 8 km east of the harbours Seogang and Mapo, cut by the old fault in `pad()`, are whole again there too. `ends()` in `touch.py` closes the open ends of the vegetable and herb beds; the web version still has them open.
 - Unreal: figures `mon0` `moh0` `mop0` `mor0` `abb0` `mow0` `nov0` `nun0` `nup0` `nuw0` `nus0` in `unreal/life.py`, 9,900 points each so that they fit in the last free rows of the movement sheet.
 
 ## Models shared between districts

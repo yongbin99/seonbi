@@ -39,8 +39,11 @@ if __name__=='__main__':
     march=[q for q in J['R'] if q['a']=='wro' and q['v']==.86];lord=next(q for q in march if q['dy']['k']=='wgamsa') # the governor's people go in ranks on one way, and he is carried in an open chair, as the ministers are
     for q in J['R']:
         if q in march:continue
-        w3=PART.get((q['dy'] or {}).get('k')) or KIND[q['k']];n=w3[g.integers(len(w3))] if q['a'] not in('jun','gwa','don','dna') else KIND[q['k']][0];v=round((1.24 if n=='run0' else .84 if n[:3] in('wom','nov') else .9 if n[:3] in('mon','moh') else .74 if n=='nun0' else 1.0)*float(g.uniform(.95,1.05)),2);w,l=way(q['p'],v);z3='yang' if n[:4]=='yang' else n[:3];t=plan.SKN.get(z3);t=[float(x) for x in t[g.integers(3)]] if t is not None else [1,.97,.93]
-        a=(q['dy'] or {}).get('a') if n=='ofw0' else None;who(n,w,q['d'],v,a or pick(plan.DA['off'] if n=='ofw0' else plan.DA.get(z3,[(1,1,1)])),pick(plan.DB.get(z3,[(1,1,1)])),t,round(float(g.normal(1,.025)),3),float(g.random()))
+        w3=PART.get((q['dy'] or {}).get('k')) or KIND[q['k']];n=w3[g.integers(len(w3))] if q['a'] not in('jun','gwa','don','dna') else KIND[q['k']][0];v=round((1.24 if n=='run0' else .84 if n[:3] in('wom','nov') else .9 if n[:3] in('mon','moh') else .74 if n=='nun0' else 1.0)*float(g.uniform(.95,1.05)),2);w,l=way(q['p'],v);side=0.
+        if q['a']=='tem' and l>200 and (q['p'][0][0]>4600 or q['p'][0][2]>2000): # the paths at the two nunneries are shared: all take the same time for a round, so that nobody overtakes
+            T=270 if q['p'][0][2]>2000 else 700 if l<680 else 860;side=.45 if l<500 and T==700 else 0.;v=round(l/T if not side else v,3);W[w]['v']=v
+        z3='yang' if n[:4]=='yang' else n[:3];t=plan.SKN.get(z3);t=[float(x) for x in t[g.integers(3)]] if t is not None else [1,.97,.93]
+        a=(q['dy'] or {}).get('a') if n=='ofw0' else None;who(n,w,q['d'],v,a or pick(plan.DA['off'] if n=='ofw0' else plan.DA.get(z3,[(1,1,1)])),pick(plan.DB.get(z3,[(1,1,1)])),t,round(float(g.normal(1,.025)),3),float(g.random()),side)
     v=.95;w,l=way(lord['p'],v);Y=dict(W[w],p=np.array(W[w]['p']));s0=lord['d']/lord['l']*l
     for n,o in(('A_pyeong',0),('P_cou0',0),('P_bea0',2.18),('P_bea1',1.32),('P_bea0',-1.32),('P_bea1',-2.18),('P_lea0',-3.3)):M.append([n,w,round((s0+o)%l,2),[1,1,1],[1,1,1],[1,1,1],1.,round(v/walks.STRIDE[n[2:]],4),.965,0.])
     for q in march:

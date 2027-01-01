@@ -39,6 +39,13 @@ def outline(p,n,c,t,nu=121,nv=161): # the white Buddha is a grid of points cut o
     g[...,:2]=Q;p=p.copy();p[i]=g.reshape(-1,3);h=np.zeros_like(p);t_=t[np.isin(t[:,0],i)];x=np.cross(p[t_[:,1]]-p[t_[:,0]],p[t_[:,2]]-p[t_[:,0]])
     for j in range(3):np.add.at(h,t_[:,j],x)
     l=np.linalg.norm(h[i],axis=1);s_=np.sign((h[i]*n[i]).sum())or 1.;n=n.copy();n[i]=np.where(l[:,None]>1e-9,h[i]*s_/np.maximum(l,1e-9)[:,None],n[i]);return p,n
+def ends(p,n,u,c,t): # vegetable beds: the earth slopes down at both ends, where one could look into the hollow bed
+    i=np.where((layers(c)==10)&(np.abs(np.abs(p[:,2])-3)<1e-3))[0].reshape(-1,5);P,N,U,C,T=[p],[n],[u],[c],[t];o=len(p)
+    for r in i:
+        s=np.sign(p[r[0],2]);a=p[r].astype(float);b=a*[1,0,1]+np.array([0,-.10,.26*s]);q=np.concatenate([a,b]);m=np.tile([0,.86,.51*s],(10,1));g=np.arange(4);f=np.r_[np.c_[g,g+5,g+1],np.c_[g+1,g+5,g+6]]
+        if np.cross(q[f[0,1]]-q[f[0,0]],q[f[0,2]]-q[f[0,0]])[1]<0:f=f[:,::-1]
+        P.append(q);N.append(m);U.append(np.concatenate([u[r],u[r]+[0,.17*s]]));C.append(np.concatenate([c[r],c[r]]));T.append(f+o);o+=10
+    return [np.concatenate(v) for v in(P,N,U,C,T)]
 def load(k):
     m=pickle.load(open(B+k+'.pkl','rb'))
     if not isinstance(m,tuple) and any(i[0]=='bale' for i in m.inst):m.rg=np.random.default_rng(sum(map(ord,k)));m=restack(m)
@@ -48,6 +55,7 @@ def load(k):
     w=(layers(c)==GLZ)&(np.abs(c[:,:3]-POND).max(1)<.006)&(n[:,1]>.9)&(p[:,1]<-.25) if len(c) else []
     if np.any(w): # ponds get the water of the streams
         f=t[w[t].all(1)];f=f[np.linalg.norm(np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]),axis=1)>.2];c[f.ravel()]=[.10,.11,.075,353.]
+    if k in('B_vgt','K_vgt','K_hbd'):p,n,u,c,t=ends(*[np.asarray(a) for a in(p,n,u,c,t)])
     if k=='Jh_okb':p,n=outline(np.asarray(p,float),np.asarray(n,float),c,t)
     if k[:2] in('M_','U_','P_','A_','T_','W_','F_','C_'):return p,n,u,c,t
     l=layers(c);w=l==7;c[w,:3]*=[.76,1.,1.42] # clay walls: greyer, as Seoul's weathered granite soil
