@@ -84,13 +84,13 @@ class Rig:
         h=s.J[up];k=s.J[lo];f=np.array(foot,float);zy=lambda p:np.array([p[2],p[1]]);a=np.linalg.norm(zy(k)-zy(h));b=np.linalg.norm(zy(f)-zy(k));z,y=step(ph,S,duty,lift);H=s.put(body,h);H[:,2]+=.24*z;hz=H[:,[2,1]];ft=np.stack([f[2]+z,f[1]+y],-1);kn=two(hz,ft,a,b,bend);an=lambda d:np.arctan2(d[...,0],-d[...,1]) # angle from straight down, forward positive
         A=an(kn-hz)-an(zy(k)-zy(h));C=an(ft-kn)-an(zy(f)-zy(k));K=np.stack([H[:,0]+k[0]-h[0],kn[:,1],kn[:,0]],-1);s.R[:,up]=rx(-A);s.T[:,up]=H-np.einsum('fij,j->fi',s.R[:,up],h);s.R[:,lo]=rx(-C);s.T[:,lo]=K-np.einsum('fij,j->fi',s.R[:,lo],k);return np.abs(np.linalg.norm(ft-hz,axis=1)).max()/(a+b)
     def moments(s,v=None,w=None):v=s.v if v is None else v;w=s.w if w is None else w;return np.einsum('vb,fbvi->fvi',w,np.einsum('fbij,vj->fbvi',s.R,v,optimize=True)+s.T[:,:,None],optimize=True)
-NEW=('bea','run','lea','spe','cle','gro','ple','bow','war','scr')
+NEW=('bea','run','lea','spe','cle','gro','ple','bow','war','scr');TEM=('mon','moh','mop','mor','abb','mow','nov','nun','nup','nuw','nus') # the last ones fill what was left of the sheet
 # ---- people: the loop each figure was simulated in
 def people(only=None):
     import life
     for name in life.FOLK:
         if only and name not in only:continue
-        d=pickle.load(open(f'{W}/h/{life.FOLK[name][0]}_fin.pkl','rb'));Q=rnd(d['mu']+np.tensordot(d['W'],d['B'],1));p,u_,c,t,lift=life.dress(name,d,Q);keep('P_'+name,Q,u_,c,t,12000 if name[:3] in NEW else 20000 if name[-1]=='0' else 14000,lift=lift)
+        d=pickle.load(open(f'{W}/h/{life.FOLK[name][0]}_fin.pkl','rb'));Q=rnd(d['mu']+np.tensordot(d['W'],d['B'],1));p,u_,c,t,lift=life.dress(name,d,Q);keep('P_'+name,Q,u_,c,t,9900 if name[:3] in TEM else 12000 if name[:3] in NEW else 20000 if name[-1]=='0' else 14000,lift=lift)
 # ---- ox and pony with their loads: a walk in which each foot stays where it is set down
 def beasts():
     import life

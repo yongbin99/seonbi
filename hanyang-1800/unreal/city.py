@@ -177,13 +177,21 @@ def quarter(): # the market quarter, the markets by the gates and all other stre
     for n,x,y,z,r,sx,sz in P['things']+FA['things']+json.load(open(HERE+'/yards.json'))['things']:put('Market',n,x,y,z,r,sx,sz)
     for n,x,y,z,r,s in P['green']:
         if n[:2]!='F_' and inside(x,z,2):put('Trees' if n[2:] in PK[:9] else 'Plants',n,x,y,z,r,0,0,s,s,s)
-    for n,x,y,z,r,a,b,t,s,rate,start in P['people']+FA['people']:put('People',n,x,y,z,r,0,0,s,s,s,[*a,*b,*t,rate,start])
+    from scipy.spatial import cKDTree;yw=cKDTree(np.concatenate([np.array(w['p'])[:,[0,2]] for w in json.load(open(HERE+'/yards.json'))['ways']])) # those who walk in and about the rebuilt areas came after the people of the streets: whoever would be walked through is left out
+    for n,x,y,z,r,a,b,t,s,rate,start in P['people']+FA['people']:
+        if n[:2]=='P_' and yw.query((x,z))[0]<.5:continue
+        put('People',n,x,y,z,r,0,0,s,s,s,[*a,*b,*t,rate,start])
     for k in('C_far','C_river'):put('Ground',k,0,0,0)
     for f in sorted(os.listdir(B)):
         k=f[:-4]
         if k[:3] in('C_g','C_p') and k[3:4] in tuple('0123456789_b') or k[:5] in('C_bed','C_wat','C_ban'):put('Ground',k,0,0,0)
         if k[:2]=='U_' and (k[2:6]=='jong' and k[6:].isdigit() or k in('U_nam','U_pud','U_ditch') or k[2:5]=='lit' and k[5:].isdigit() or k[2:6]=='fair' and k[6:].isdigit()):put('Ground',k,0,0,0)
-WHO=dict(yangban=['yang0','yang1','yang2'],yangban_=['yang0'],official=['off0'],off=['off0'],guard=['gua0'],soldier=['gua0'],lady=['lad0','lad1'],servant=['ser0','ser1','ser2'],elder=['eld0'],merchant=['sit0','sit1'],vendor=['ven0','ven1','ven2'],buyer=['buy0','buy1','buy2'],woman=['wom0','wom1','wom2'],student=['stu0'],reader=['sit0','sit1'],boy=['boy0','boy1'],porter=['por0'],eunuch=['off0'],washer=['squ2'],girl=['boy1'],clerk=['buy0'],warder=['war0'],accused=['ple0'],held=['squ1','ple0','squ1'],councillor=['cou0'],uinyeo=['wom0'],mother=['mom1'],squatter=['squ1'],squatwife=['squ2'],granny=['ven2'],hand=['ser0','ser1','ser2'],farmer=['ser1','por0'],porter2=['por0','ser2'],courtlady=['lad0','lad1'],watergirl=['wom0'],commoner=['por0','ser1','buy1','ser2'],peddler=['por0','ven1'],officialw=['off0'],runner=['gua0'])
+WHO=dict(yangban=['yang0','yang1','yang2'],yangban_=['yang0'],official=['off0'],off=['off0'],guard=['gua0'],soldier=['gua0'],lady=['lad0','lad1'],servant=['ser0','ser1','ser2'],elder=['eld0'],merchant=['sit0','sit1'],vendor=['ven0','ven1','ven2'],buyer=['buy0','buy1','buy2'],woman=['wom0','wom1','wom2'],student=['stu0'],reader=['sit0','sit1'],boy=['boy0','boy1'],porter=['por0'],eunuch=['off0'],washer=['squ2'],girl=['boy1'],clerk=['buy0'],warder=['war0'],accused=['ple0'],held=['squ1','ple0','squ1'],councillor=['cou0'],uinyeo=['wom0'],mother=['mom1'],squatter=['squ1'],squatwife=['squ2'],granny=['ven2'],hand=['ser0','ser1','ser2'],farmer=['ser1','por0'],porter2=['por0','ser2'],courtlady=['lad0','lad1'],watergirl=['wom0'],commoner=['por0','ser1','buy1','ser2'],peddler=['por0','ven1'],officialw=['off0'],runner=['gua0'],monk=['mon0'],monkh=['moh0'],monkp=['mop0'],monkr=['mor0'],abbot=['abb0'],woodmonk=['mow0'],novice=['nov0'],nun=['nun0'],nunp=['nup0'],nunw=['nuw0'],nuns=['nus0'])
+_q={}
+def quiet(f): # somebody made for walking who stands here: the moment of the step when one foot passes the other, both close to the ground
+    if f not in _q:
+        import pickle;B=os.environ.get('HANYANG_WORK','work')+'/b/';m=np.load(B+f+'.mov.npz');p=np.zeros((m['D'].shape[1],3));p[m['i']]=pickle.load(open(B+f+'.pkl','rb'))[0];Q=p+m['D'];q=Q.mean(0);w=q[:,1]<q[:,1].min()+.13;l,r=w&(q[:,0]>0),w&(q[:,0]<0);z=Q[:,l,2].mean(1)-Q[:,r,2].mean(1);h=np.maximum(Q[:,l,1].min(1),Q[:,r,1].min(1))-Q[...,1].min();_q[f]=(int(np.argmin(np.abs(z)+3*h))+.001)/32
+    return _q[f]
 SEAT=.74 # the councillor was made for a sedan chair: on a floor the figure comes down by this
 _z=None
 def market(x,z,p=0): # is this in one of the streets that fairs.py filled?
@@ -198,7 +206,7 @@ def folk(): # the people who stand in the rebuilt areas
         if not w:miss[k]+=1;continue
         if ar=='jong' and inside(x,z) or k not in('guard','soldier','official','off','eunuch') and market(x,z):continue
         g=np.random.default_rng(abs(hash((round(x,1),round(z,1))))%2**32);f=w[g.integers(len(w))];q='yang' if f[:4]=='yang' else f[:3];c=plan.DA.get(q,[(1,1,1)]);b=plan.DB.get(q,[(1,1,1)]);sk=plan.SKN.get(q);t=sk[g.integers(3)] if sk is not None else np.array([1,.97,.93])*g.uniform(.88,1.05)
-        s=float(np.clip(g.normal(1,.03),.93,1.07));own=dye.get('a') if f=='off0' and isinstance(dye,dict) else None;cl=own if own and max(own)<.7 else (.075,.29,.19) if k=='eunuch' else c[g.integers(len(c))];put('People','P_'+f,x,(float(height(x,z)) if y is None else y)-.01,z,r,0,0,s,s,s,[*cl,*b[g.integers(len(b))],*[float(v) for v in t],round(1/(plan.PER.get(q,7)*g.uniform(.85,1.2)),4),float(g.random())]);n+=1
+        s=float(np.clip(g.normal(1,.03),.93,1.07));own=dye.get('a') if f=='off0' and isinstance(dye,dict) else None;cl=own if own and max(own)<.7 else (.075,.29,.19) if k=='eunuch' else c[g.integers(len(c))];put('People','P_'+f,x,(float(height(x,z)) if y is None else y)-.01,z,r,0,0,s,s,s,[*cl,*b[g.integers(len(b))],*[float(v) for v in t],*((0.,quiet('P_'+f)) if f in walks.STRIDE else (round(1/(plan.PER.get(q,7)*g.uniform(.85,1.2)),4),float(g.random())))]);n+=1
     print('people in the areas',n,'not known',dict(miss))
 def settle(): # nobody stands inside a floor, a wall or a trunk: feet go on the lowest surface with room for a person above it
     import touch,pickle,multiprocessing as mp;from scipy.spatial import cKDTree

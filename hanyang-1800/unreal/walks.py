@@ -4,7 +4,7 @@ Two run up and down Jongno, one joins its western half with Namdaemunno, one the
 import math,numpy as np
 try:from scipy import ndimage
 except ImportError:ndimage=None # only place_at is needed then (look.py)
-STRIDE=dict(por1=1.270,por2=1.274,por3=1.274,por4=1.274,por5=1.274,yang1=1.149,yang2=1.174,wom1=.926,wom2=.923,wom3=.926,wom4=.923,boy1=.864,yang0=1.1446,por0=1.2679,wom0=.9344,boy0=.9772,ofw0=1.1464,stw0=1.1446,bea0=1.286,bea1=1.286,choh=1.286,gama=1.286,pyeong=1.286,min0=1.286,cou0=1.286,run0=1.281,lea0=1.281,spe0=1.281,cle0=1.119,cle1=1.119,gro0=1.252,tack=1.08,rid0=1.08,rid1=1.08,ox=1.12,pony=1.08,dog=.78,rat=.16) # metres per loop of the movement
+STRIDE=dict(por1=1.270,por2=1.274,por3=1.274,por4=1.274,por5=1.274,yang1=1.149,yang2=1.174,wom1=.926,wom2=.923,wom3=.926,wom4=.923,boy1=.864,yang0=1.1446,por0=1.2679,wom0=.9344,boy0=.9772,ofw0=1.1464,stw0=1.1446,bea0=1.286,bea1=1.286,choh=1.286,gama=1.286,pyeong=1.286,min0=1.286,cou0=1.286,run0=1.281,lea0=1.281,spe0=1.281,cle0=1.119,cle1=1.119,gro0=1.252,mon0=1.135,moh0=1.135,mow0=1.274,nov0=.977,nun0=.927,nuw0=.927,tack=1.08,rid0=1.08,rid1=1.08,ox=1.12,pony=1.08,dog=.78,rat=.16) # metres per loop of the movement
 JT=(2.75,1.6,.45,-.7,-1.85,-3.2);NT=(1.85,.65,-.65,-1.85);OPEN=dict(J=(4.0,3.15),N=(2.3,2.3)) # distances from the middle of the road; the way with JT[4:] is wide enough for loaded animals
 class Ways:
     def __init__(s,Gd,occ0,occ,x0,z0,d,rg,deck=None):

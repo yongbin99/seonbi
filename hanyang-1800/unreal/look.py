@@ -1,4 +1,4 @@
-"""Preview renders of kit models with the pictures meant for Unreal: bl/bin/python unreal/look.py out.png width height spp "name,x,y,z,r;name,..." "ex,ey,ez,tx,ty,tz,fov" [...]; instead of the list of models "city:60" shows everything planned within 60 m, people and animals as they are at TIME (seconds)   (names of $HANYANG_WORK/b/<name>.pkl)"""
+"""Preview renders of kit models with the pictures meant for Unreal: bl/bin/python unreal/look.py out.png width height spp "name,x,y,z,r;name,..." "ex,ey,ez,tx,ty,tz,fov" [...]; instead of the list of models "city:60" shows everything planned within 60 m, people and animals as they are at TIME (seconds); OPEN: by how many stops the eye has opened in a dark room   (names of $HANYANG_WORK/b/<name>.pkl)"""
 import bpy,os,sys,pickle,math,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE);sys.path.insert(0,ROOT+'/blend');W=os.environ.get('HANYANG_WORK',ROOT+'/work');TX=HERE+'/Hanyang/Source/tex/'
 sys.path.insert(0,HERE);import touch,motion,walks
@@ -57,7 +57,7 @@ def mesh(name,p,n,u,c,t,grow=None):
     if name[:3]!='C_g':me.normals_split_custom_set_from_vertices((n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)).tolist())
     return me
 def scene():
-    bpy.ops.wm.read_factory_settings(use_empty=True);s=bpy.context.scene;w=bpy.data.worlds.new('w');s.world=w;w.use_nodes=True;N=w.node_tree;b=N.nodes['Background'];b.inputs[0].default_value=(.45,.62,1,1);b.inputs[1].default_value=.55;l=bpy.data.lights.new('s','SUN');l.energy=4.2;l.angle=.01;l.color=(1,.93,.82);o=bpy.data.objects.new('s',l);o.rotation_euler=(math.radians(48),0,math.radians(35));s.collection.objects.link(o);s.view_settings.view_transform='AgX';s.view_settings.exposure=.35;return s
+    bpy.ops.wm.read_factory_settings(use_empty=True);s=bpy.context.scene;w=bpy.data.worlds.new('w');s.world=w;w.use_nodes=True;N=w.node_tree;b=N.nodes['Background'];b.inputs[0].default_value=(.45,.62,1,1);b.inputs[1].default_value=.55;l=bpy.data.lights.new('s','SUN');l.energy=4.2;l.angle=.01;l.color=(1,.93,.82);o=bpy.data.objects.new('s',l);o.rotation_euler=(math.radians(48),0,math.radians(35));s.collection.objects.link(o);s.view_settings.view_transform='AgX';s.view_settings.exposure=.35+float(os.environ.get('OPEN','0'));return s
 LIVE=[];_R={}
 def moment(T): # moves everyone to where they are after T seconds, the way M_Move in build_jongno.py and crowd.py do
     import mathutils as mu
@@ -109,7 +109,7 @@ def wide(ex,ez,R,tx,tz): # everything in city.npz, farther out only what is larg
         if k not in box:p=touch.load(k)[0];box[k]=[float(v) for v in(p[:,0].min(),p[:,2].min(),p[:,0].max(),p[:,2].max())]
         a,b,c,d=box[k];return math.hypot(max(a-ex,ex-c,0),max(b-ez,ez-d,0))<m
     def coarse(k,d): # the simpler copies made for the web version, in the distance
-        if d<140 or k[:2] not in('C_','B_','Y_','Q_','W_','Z_','J_','S_','R_','U_') and k[:3] not in('Na_','Se_','Nb_','Oe_','Ga_','Wr_','Jh_'):return k
+        if d<140 or k[:2] not in('C_','B_','Y_','Q_','W_','Z_','J_','S_','R_','U_') and k[:3] not in('Na_','Se_','Nb_','Oe_','Ga_','Wr_','Jh_','Tm_'):return k
         q='H_'+k[2:].rstrip('x') if k[2:3]=='h' and 'y' not in k else k;e=('_2','_1') if q[:2]=='H_' else ('1',);
         if q[:4]=='H_h6':return 'H_h6_2'
         return next((q+v for v in(e if d>330 else e[-1:]) if os.path.exists(touch.B+q+v+'.pkl')),k)
