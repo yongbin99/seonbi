@@ -39,7 +39,7 @@ export async function load(step,pre){
   U.uAlb.value=layers(al,true);U.uNrm.value=layers(nr,false);U.uArt.value=tex(ar,true);
 }
 // squares of finer ground on the river bank (tools/geo3.py): name, north-west corner; 256 cells of 4 m, one under the other
-export const BN=256,BANK=[['m',-4040,3010],['y',-3400,4060],['s',-4960,2230],['b',420,4980],['d',2561,2901],['q',4901,-3099],['n',-2760,5120],['o',-2760,6020],['t',-3660,5700]];
+export const BN=256,BANK=[['m',-4040,3010],['y',-3400,4060],['s',-4960,2230],['b',420,4980],['d',2561,2901],['q',4901,-3099],['n',-2760,5120],['o',-2760,6020],['t',-3660,5700],['g',4860,1330],['h',5840,1330],['i',5440,350],['j',4150,1900],['k',3440,2580],['u',6100,3400],['v',7300,2120]];
 function fine(a){const n=128,o=new Float32Array(BN*BN*BANK.length);for(let q=0;q<BANK.length;q++)for(let j=0;j<BN;j++)for(let i=0;i<BN;i++){const u=Math.min(i/2,n-1.001),v=Math.min(j/2,n-1.001),x=u|0,y=v|0,f=u-x,g=v-y,k=(q*n+y)*n+x;o[(q*BN+j)*BN+i]=(a[k]*(1-f)+a[k+1]*f)*(1-g)+(a[k+n]*(1-f)+a[k+n+1]*f)*g}return o}
 function bnorm(a){const o=new Uint8Array(a.length*4);for(let q=0;q<BANK.length;q++)for(let j=0;j<BN;j++)for(let i=0;i<BN;i++){const h=(u,v)=>a[(q*BN+clamp(v,0,BN-1))*BN+clamp(u,0,BN-1)],x=(h(i+1,j)-h(i-1,j))/8,z=(h(i,j+1)-h(i,j-1))/8,l=1/Math.hypot(x,1,z),k=((q*BN+j)*BN+i)*4;o[k]=(-x*l*.5+.5)*255;o[k+1]=(-z*l*.5+.5)*255;o[k+3]=255}const t=new T.DataTexture(o,BN,BN*BANK.length,T.RGBAFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t}
 export function bankAt(x,z){for(let q=0;q<BANK.length;q++){const u=(x-BANK[q][1])/4,v=(z-BANK[q][2])/4,e=Math.min(u,v,BN-1-u,BN-1-v);if(e>2)return{q,u,v,t:clamp((e-2)/8,0,1)}}return null}
