@@ -76,6 +76,7 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - `export.py` now writes light in plain 0-255 (`lv:1` in the header) and leaves the rounding to fields.py; the light of repeated pieces (`i`) still uses the steps in `lq`.
 - The weeds for Unreal are called `M_wd0` to `M_wd6`. They were `W_w0` to `W_w6` once and had replaced two walls of Gyeonghuigung of the same name (`W_w2`, `W_w5`); those walls were made again with `run/mkh.sh w2 w5`.
 - What the shapes still take can hardly shrink further: byte planes, other LZMA settings and zigzag change it by less than 1%.
+- `tools/light_copy.py` packs stored light and movement again in coarser steps (`STEP` 2.4 instead of 1.6), always from the local file: light is then off by about 2 to 4 of 255 more, and the online copy is some 20 MiB smaller. Only changed files are packed again; all of them take a quarter of an hour. Check: `node check/un.cjs work/light NAMES`.
 - `tools/light_copy.py` turns nine pictures (`WEBP`) into WebP, asked for through `pic()` in js/edition.js (keep the two lists alike). The heights of the ground are kept without loss. Do not add `normal*.jpg` or `splat1.jpg`: they hold separate values in the three colours, and WebP halves the sharpness of colour.
 - Lattice bars of these windows stand 1.5 mm clear of the paper (`Hs.BZ`); in the other areas they nearly touch it and can flicker from inside.
 
@@ -224,6 +225,14 @@ Models `blend/jongmyo.py` (prefix `Z_`), boards `blend/art5.py`, light `blend/li
 - Jongmyo, Changgyeonggung, the rear garden, Gyeonghuigung, the city wall, Seonggyungwan and Sajikdan now take their common models from com.png and cob.png too.
 - Check: `check/wjh.js`.
 - Recorded or surviving: the plan of the pavilion (rebuilt in 1977 after a fan painting), the order of the places along the stream on old maps, the two stones, the words on the rock, the figure. Guessed: the plans of camp, paper works and granaries, the shooting pavilion, the bridges, the fall, the new houses and orchards. The place of the white Buddha may be off by some dozen metres. The washing of the Annals' drafts is only told, because none took place between 1781 and 1805.
+
+## The temples outside the walls
+- Models `blend/sachal.py` (prefix `Tm_`): `run/mkff.sh kinds...`, `run/ltff.sh kinds...` (each model is lit only for the directions it stands in), then `python3 blend/export.py tem` and `python3 blend/pack.py tem`. Name boards: `blend/art25.py` (run once only). The seated figures are cut from `blend/bud.npz`, made by `blend/bud.py`.
+- `seal()` closes the joints between beams inside the walls, `halve()` cuts narrow faces in the middle of a wall: light is stored at the corners of a face, so one that runs from outside to inside shows a bright edge in the room. The older buildings of `pav` in huwon.py still have both faults, faintly.
+- A large plaster face needs corners of its own every 30 cm or so; the gable of `bmd` was black with light only at its rim.
+- `jongno/js/sacha.js`: the plan, frames `F`: `b` Bongwonsa, `h` Sinheungsa, `c` Cheongnyongsa with the stele, `d` the rock on Dongmangbong, `o` Bomunsa, `m` Mitasa. The upper courts of `b`, `h`, `o` follow the 4 m grid of the ground; the slope behind each retaining wall lies under paving that belongs to the wall. `keep()` raises the hill without losing its trees.
+- `jongno/js/tem.js`: layout, trees, people. Its figures are in `tfolk.png` (`python3 blend/folk.py tem`, `python3 blend/pack.py tfolk`), loaded only with this area. Shoulder robe, shaved head and hats are in `hfin.py`; figures that borrow the movement of another (`sim` in hspec.py) must be finished from the body of that one, not from a body built anew, or the cloth tears.
+- Check: `check/wtem.js`. Years and sources: the About panel in `text.js`.
 
 ## Models shared between districts
 - Walls, ranges, gates and stores that several districts have in the same form are kept once, in `jongno/data/com.png` and `cob.png`. `blend/common.py` finds them and writes `blend/common.json`; `open()` in js/jong.js joins them again. Bukchon, the market at Sungnyemun, Heunginjimun and the ministries take part too. `common.py` keeps the names it gave before, so that finished districts stay as they are. After a change to such a model run `common.py`, then `export.py` and `pack.py` for com, cob and every district that uses it.

@@ -118,11 +118,15 @@ def build(nm):
                 Q[i,j]=z[h]
         V=np.array(V);U=np.array(U);U=np.c_[U[:,0],1-U[:,1]];ly=60+SK.index(sp['skin'] if part=='head' else ('bf' if sx!='M' else 'bm'))
         if part=='head':U=(U-[HD.CROP[0],HD.CROP[1]])/[HD.CROP[2],HD.CROP[3]]
-        an=np.array([f[0][V] for f in s.P['F']]);s.add(part,an,tris(Q),U,(sp['tone'],)*3,ly,w=V)
+        an=np.array([f[0][V] for f in s.P['F']]);s.add(part,an,tris(Q),U,(sp['tone'],)*3,ly,w=V);s.parts[-1]['src']=V
     # ---- eyes, brows, hair, beard
     H=PM();H.J=J;H.key='m1';H.x=H.xx=x;W=W21[:NB];top=b[:,1].max();H.top=top;H.c=np.array([0,top-(.095 if sx!='C' else .088)*1.0,J[4][2]-.004]);q=qv[isl&(hd[qv].min(1)>.5)];H.tri=tuple(np.concatenate([b[q[:,a]],b[q[:,c]]]) for a,c in((0,0),(1,2),(2,3)));H.grey=sp.get('grey',0)
-    HD.eyes(H,x,sp);HD.cap(H,{'M':'m','F':'f','C':'c'}[sx],lift=.0045)
-    if sx=='M' and sp.get('hat')!='yugeon':HD.topknot(H)
+    HD.eyes(H,x,sp)
+    if sp.get('bald'): # shaven: a shadow of stubble on the skin itself
+        pt=s.parts[-2] if s.parts[-2]['n']=='head' else [q_ for q_ in s.parts if q_['n']=='head'][0];v=b[pt['src']];d=v-H.c;az=np.abs(np.degrees(np.arctan2(d[:,0],d[:,2])));el=np.degrees(np.arctan2(d[:,1],np.hypot(d[:,0],d[:,2])));h0=np.array([HD.hline(q_,'m') for q_ in az]);w_=np.clip((el-h0+3)/9,0,1)[:,None];w_*=1-np.clip((az[:,None]>70)*(az[:,None]<125)*(1-np.clip((el[:,None]-20)/8,0,1)),0,1);pt['c'][:,:3]*=1-w_*np.array([.40,.34,.29])
+    else:HD.cap(H,{'M':'m','F':'f','C':'c'}[sx],lift=.0045)
+    if sp.get('bald'):pass
+    elif sx=='M' and sp.get('hat')!='yugeon':HD.topknot(H)
     elif sx=='F':HD.bun(H)
     elif sp.get('hat')!='yugeon':HD.braid(H)
     if sp.get('beard'):HD.beard(H,sp['beard'])
@@ -186,6 +190,7 @@ def build(nm):
         for yb in np.arange(y1-.20*k,y0+.03,-.095*k):
             a=np.linspace(0,2*PI,72);m=(np.abs(v[:,1]-yb)<.03)&(np.abs(v[:,0])<cx+.02+.16*max(0,(y1-.35*k-yb)));th=np.arctan2(v[m][:,0],v[m][:,2]-g['cz']);r=np.hypot(v[m][:,0],v[m][:,2]-g['cz']);rr=np.array([np.quantile(r[np.abs((th-q+PI)%(2*PI)-PI)<.13],.5) if (np.abs((th-q+PI)%(2*PI)-PI)<.13).any() else .16 for q in a]);rr[-1]=rr[0];s.ribbon('top',np.c_[np.sin(a)*rr,np.full(72,yb),g['cz']+np.cos(a)*rr],pr,w_,n=150,name='grid')
     if sp.get('sash'):sash(s,sp,g,k,col)
+    if sp.get('kasaya'):kasaya(s,sp,g,k,col)
     if sp.get('belt') and not sp.get('sash'):
         yb=s.P.get('belty',J[7][1]-.235*k);v=g['v'];a=np.linspace(0,2*PI,64);m=np.abs(v[:,1]-yb)<.02;m&=np.abs(v[:,0])<.30*k;c0=np.array([0,yb,g['cz']]);th=np.arctan2(v[m][:,0],v[m][:,2]-g['cz']);r=np.hypot(v[m][:,0],v[m][:,2]-g['cz']);rr=np.array([np.median(r[np.abs((th-q+PI)%(2*PI)-PI)<.14]) if (np.abs((th-q+PI)%(2*PI)-PI)<.14).any() else .16 for q in a]);rr=np.minimum(rr,.21*k);p=np.c_[np.sin(a)*rr,np.full(64,yb),g['cz']+np.cos(a)*rr]
         for dy in(0,.009):s.ribbon('top',p+[0,dy,0],[(-.0048,.001),(-.0035,.0065),(0,.0085),(.0035,.0065),(.0048,.001)],sp['belt'],lay=GLZ,n=70,name='cord')
@@ -223,6 +228,7 @@ def build(nm):
             ch=(b[np.argmin(np.where((np.abs(b[:,0])<.004)&(W21[:NB,4]>.5)&(b[:,2]>J[4][2]+.05),b[:,1],9))]-h)/hs
             for sg in(1,-1):m.tube([[sg*x0,y0,.010],[sg*.0835,.06,.016],[sg*.077,.0,.026],[sg*.058,ch[1]+.022,ch[2]-.030],[sg*.030,ch[1]-.006,ch[2]-.020],[sg*.004,ch[1]-.014,ch[2]-.014],[sg*.010,ch[1]-.075,ch[2]-.012]],.0028,c,6,seg=.02)
         if ht=='paeraengi':headpart(lambda m:(band(m,.080,.120,.0862,.1012,(CLOTH,lin('#d6cbb0')),lean=.004),shade(m,[(.190,.112),(.155,.120),(.118,.126),(.0945,.130),(.0940,.150),(.0925,.185),(.086,.222),(.071,.254),(.046,.272),(.018,.279),(.001,.280)],(MATL,lin('#c4a468')),.004),strings(m,.086,.126,(CLOTH,lin('#8a7a5c')))),'paeraengi')
+        if ht=='songnak':headpart(lambda m:(band(m,.080,.120,.0862,.1012,(CLOTH,lin('#c9c4b6')),lean=.004),shade(m,[(.114,.064),(.111,.105),(.103,.155),(.088,.200),(.064,.238),(.036,.262),(.001,.272)],(MATL,lin('#8a6a44')),.003)),'songnak')
         if ht=='satgat':headpart(lambda m:(band(m,.080,.120,.0862,.1012,(CLOTH,lin('#d6cbb0')),lean=.004),shade(m,[(.330,.078),(.270,.124),(.200,.178),(.130,.232),(.070,.278),(.030,.304),(.001,.312)],(MATL,lin('#b3945a')),.006),strings(m,.092,.200,(CLOTH,lin('#8a7a5c')))),'satgat')
     if sp.get('back'): # back-frame of a porter (jige) with its load, borne by straw straps
         from goods import jar
@@ -399,6 +405,34 @@ def spear(m,o,d): # three-pointed spear, butt on the ground
     for sg in(1,-1):m.push(sg*.095,.03,0);m.poly(bl(.21,.012),.009,c,.003);m.pop()
     for i in range(18):t=i/18*2*PI;q=np.array([math.sin(t),0,math.cos(t)]);m.tube([q*.018+[0,-.05,0],q*.036+[0,-.075,0],q*.034+[0,-.20-.02*math.sin(i*4),0]],[.004,.005,.003],(CLOTH,lin('#b8302a')),5,cap=False)
     m.pop()
+def kasaya(s,sp,g,k,col): # shoulder robe: a second layer cut from the cloth of the robe itself, over the left shoulder and under the right arm, with a stitched border and a ring
+    s.parts=[q for q in s.parts if q['n'] not in('tie1','tie2','bow','knot','bind')]
+    v,t=g['v'],g['t'];J=s.J;ny=J[3][1];lo=v[:,1].min();V,t2,uv,ch=charts(s);p=v[V];x,y=p[:,0],p[:,1];yb=lo+(.17 if sp['mo']!='sit' else .05)*k
+    top=np.where(x<.03*k,(ny-.045*k)+(x-.055*k)*1.32,9.) # rises from under the right arm to the left side of the neck
+    f=np.minimum(top-y,y-yb-.05*k*np.sin(x*3)) if sp['mo']!='sit' else top-y
+    R_=v[v[:,0]<-.1*k];Y_=np.arange(lo+.3*k,ny,.012);M_=[] # the right sleeve stays bare: the middle of the gap between sleeve and body, level by level
+    for h_ in Y_:q=np.sort(-R_[np.abs(R_[:,1]-h_)<.011][:,0]);d_=np.diff(q) if len(q)>1 else np.zeros(1);i=int(np.argmax(d_));M_.append((q[i]+q[i+1])/2 if d_[i]>.026*k else np.nan)
+    M_=np.array(M_);o_=~np.isnan(M_)
+    if sp['mo']!='sit' and o_.any():
+        h1=Y_[o_].max();h0=Y_[o_].min();m_=np.interp(y,Y_[o_],M_[o_]);f=np.where((x<0)&(y>h0-.02),np.minimum(f,m_+x),f);f=np.where((x<-.13*k)&(y>h1),np.minimum(f,h1-y+.02),f)
+    else:f=np.where(ch==2,-.02,f)
+    L=np.where(ch==1,(.34*k-np.abs(x-J[BONES.index('armL')][0]))*1.,9.);f=np.minimum(f,L);D=np.stack([s.g['top']['an'][i][V] for i in range(s.N)],1).reshape(len(V),-1);N_=np.stack([nrm(s.g['top']['an'][i],t)[V] for i in range(s.N)],1).reshape(len(V),-1)
+    A=np.c_[D,N_,uv,f,p];K=s.N*3
+    def clipn(A,t,f):
+        q=f>0;n=q[t].sum(1);T=[t[n==3]];E={};W=list(A)
+        def cut(a,b):
+            e=(min(a,b),max(a,b))
+            if e not in E:r=f[a]/(f[a]-f[b]);E[e]=len(W);W.append(A[a]+(A[b]-A[a])*r)
+            return E[e]
+        for tr in t[(n==1)|(n==2)]:
+            r=q[tr]
+            if r.sum()==1:i=int(np.argmax(r));a,b,c=tr[i],tr[(i+1)%3],tr[(i+2)%3];T.append([[a,cut(a,b),cut(a,c)]])
+            else:i=int(np.argmin(r));a,b,c=tr[i],tr[(i+1)%3],tr[(i+2)%3];X,Y=cut(a,b),cut(a,c);T.append([[X,b,c],[X,c,Y]])
+        T=np.concatenate(T).astype(int);u,i=np.unique(T,return_inverse=True);return np.array(W)[u],i.reshape(-1,3)
+    A,t3=clipn(A,t2,f);ff=A[:,2*K+2];pos=A[:,:K].reshape(-1,s.N,3);nn=A[:,K:2*K].reshape(-1,s.N,3);nn/=np.linalg.norm(nn,axis=2,keepdims=True)+1e-9;lift=(.015 if sp['mo']=='sit' else .006)+.005*np.minimum(1,ff/.02);an=(pos+nn*lift[:,None,None]).transpose(1,0,2)
+    _,wd=np.unique(np.round(A[:,-3:],5),axis=0,return_inverse=True);c0=col(sp['kasaya']);bd=np.clip(1-np.abs(ff-.020)/.004,0,1);pan=np.abs((A[:,2*K]*.45/.17+.5)%1-.5)<.02;s.add('kasaya',an,t3,A[:,2*K:2*K+2],c0,CLOTH,w=wd.ravel());q=s.parts[-1]['c'];q[:,:3]*=(1-.35*bd)[:,None]
+    e=np.linspace(0,1,40);X=.045*k-(.235*k)*e;s.ribbon('top',s.front('top',X,(ny-.045*k)+(X-.055*k)*1.32),[(-.016,.008),(-.015,.0165),(0,.0185),(.015,.0165),(.016,.008)],c0*.80,name='kaborder')
+    a=np.linspace(0,2*PI,26);c=np.array([.035*k,ny-.115*k]);s.ribbon('top',s.front('top',c[0]+np.sin(a)*.021*k,c[1]+np.cos(a)*.021*k),[(-.0045,.019),(-.003,.024),(0,.0255),(.003,.024),(.0045,.019)],'#d8c89a',lay=GLZ,n=26,name='ring')
 def sash(s,sp,g,k,col): # broad cloth belt with two hanging ends
     yb=s.P.get('belty',s.J[7][1]-.235*k);v=g['v'];a=np.linspace(0,2*PI,64);m=(np.abs(v[:,1]-yb)<.03)&(np.abs(v[:,0])<.30*k);th=np.arctan2(v[m][:,0],v[m][:,2]-g['cz']);r=np.hypot(v[m][:,0],v[m][:,2]-g['cz']);rr=np.array([np.median(r[np.abs((th-q+PI)%(2*PI)-PI)<.16]) if (np.abs((th-q+PI)%(2*PI)-PI)<.16).any() else .16 for q in a]);rr=np.minimum(rr,.21*k);p=np.c_[np.sin(a)*rr,np.full(64,yb),g['cz']+np.cos(a)*rr]
     s.ribbon('top',p,[(-.036,.0),(-.034,.010),(-.012,.013),(.012,.013),(.034,.010),(.036,.0)],sp['belt'],n=80,name='sash');s.ribbon('top',p+[0,.012,0],[(-.004,.013),(0,.017),(.004,.013)],col(sp['belt'])*.7,n=80,name='sash2')

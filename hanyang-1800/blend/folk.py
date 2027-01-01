@@ -1,5 +1,5 @@
 import os as _o;ROOT=_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__)));WORK=_o.environ.get('HANYANG_WORK',ROOT+'/work');_o.makedirs(WORK+'/b',exist_ok=True)
-# packs the finished people -> jongno/data/folk.txt; with pal: the court (pfolk.txt); with mkt and names: people of the streets (sfolk.txt); with jun and names: people of Jungchon (jfolk.txt)
+# packs the finished people -> jongno/data/folk.txt; with pal: the court (pfolk.txt); with mkt and names: people of the streets (sfolk.txt); with jun and names: people of Jungchon (jfolk.txt); with tem: monks and nuns (tfolk.txt)
 import pickle,sys,numpy as np,json,gzip,base64,os;sys.path[:0]=[ROOT+'/blend',ROOT+'/tools']
 import export as X
 from hspec import SPEC
@@ -21,10 +21,12 @@ def far(mu,t,w,c,uv,target): # a light version that reuses the same points
         cc=cand[f[:,j]];cost=dd[f[:,j]]+(grp[cc]!=G[:,None])*9+np.linalg.norm(uv[cc]-uv[t[i,0]][:,None],axis=2).clip(0,3)*.004;r[:,j]=cc[np.arange(len(cc)),cost.argmin(1)]
     ok=(r[:,0]!=r[:,1])&(r[:,1]!=r[:,2])&(r[:,0]!=r[:,2])&(grp[r[:,0]]==grp[r[:,1]])&(grp[r[:,1]]==grp[r[:,2]]);return r[ok]
 def main():
-    H={};pal='pal' in sys.argv[1:];jun='jun' in sys.argv[1:];mkt='mkt' in sys.argv[1:];AR='jfolk' if jun else 'pfolk' if pal else 'sfolk' if mkt else 'folk'
+    H={};pal='pal' in sys.argv[1:];jun='jun' in sys.argv[1:];mkt='mkt' in sys.argv[1:];tem='tem' in sys.argv[1:];AR='tfolk' if tem else 'jfolk' if jun else 'pfolk' if pal else 'sfolk' if mkt else 'folk'
     for nm in SPEC:
         if jun:
             if nm not in sys.argv[1:]:continue
+        elif (SPEC[nm].get('set')=='tem')!=tem:continue
+        elif tem:pass
         elif (SPEC[nm].get('set')=='mkt')!=mkt or mkt and nm not in sys.argv[1:] or (SPEC[nm].get('set')=='pal')!=pal:continue
         f=H_+nm+'_fin.pkl'
         if not os.path.exists(f):print('missing',nm);continue

@@ -92,9 +92,14 @@ def fist(v,a,l,curl,s,to): # turn of the hand and forearm so that the palm looks
     d=np.array(a['han'+s][:3],float);d/=np.linalg.norm(d);n=np.array(to,float);n-=d*(n@d);n/=np.linalg.norm(n);o=a['for'+s][:3];jv=np.array([joint(v,b['name']) for b in BN])
     def need(tf):a['for'+s]=(*o,tf);a['han'+s]=tuple(d);_,g,_p=pose(v,a,l,curl);w=g[BI['wrist.'+s]]@PALM(jv,s);w-=d*(w@d);w/=np.linalg.norm(w);return math.atan2(np.cross(w,n)@d,w@n)
     tf=.6*need(0.);tw=need(tf);a['for'+s]=(*o,tf);a['han'+s]=(*d,tw)
+def pray(v,a,l,curl,s,k): # palm to palm before the breast, fingers up
+    m=1 if s=='L' else -1;I={q:i for i,q in enumerate(BONES)};_,G,P=pose(v,a,l,curl);J=red(G,P);U,E,K=J[I['arm'+s]],J[I['for'+s]],J[I['han'+s]];l1,l2=np.linalg.norm(E-U),np.linalg.norm(K-E);N=J[3]
+    W_=np.array([N[0]+m*.031*k,N[1]-.235*k,N[2]+.235*k]);q=W_-U;D=min(np.linalg.norm(q),(l1+l2)*.995);q/=np.linalg.norm(q);x=(l1*l1-l2*l2+D*D)/(2*D);pole=np.array([m*1.,-.75,-.1]);pole-=q*(pole@q);pole/=np.linalg.norm(pole);el=U+q*x+pole*math.sqrt(max(l1*l1-x*x,0));u=(el-U)/l1;o=W_-el;o/=np.linalg.norm(o)
+    a['arm'+s]=tuple(u);a['for'+s]=(*o,0.);d=np.array([-m*.075,.95,.30]);a['han'+s]=(*(d/np.linalg.norm(d)),0.);fist(v,a,l,curl,s,(-m,0,.05))
 def hands(sp,v,a,l): # changes of the pose that depend on what is carried
     for s in 'LR':
         k=sp.get('mopt',{}).get('arm'+s) or (sp['mo'] if sp['mo'] in('wash','squat') else '');q=PALMS.get(k+s,PALMS.get(k))
+        if k=='pray':pray(v,a,l,sp.get('curl',(26,34,24)),s,sp['ht']/(1.64 if sp['sex']!='F' else 1.56))
         if q:fist(v,a,l,sp.get('curl',(26,34,24)),s,(q[0] if s=='R' else -q[0],q[1],q[2]))
     return grip(v,a,l,sp['curl'],sp['hs'],sp['load']) if sp.get('mopt',{}).get('armR')=='up' and sp.get('load') else a
 def lbs(pts,Wp,G0,P0,G,P):
