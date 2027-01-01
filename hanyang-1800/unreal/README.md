@@ -8,7 +8,7 @@ A trial of the same city in Unreal Engine 5.9, to compare its light and detail w
 
 Needed: Windows 11, an RTX card (the trial holds about 60 pictures a second on a card with 8 GB; 12 GB or more is best), 32 GB of memory, Unreal Engine 5.9 from the Epic Games Launcher, about 20 GB of free space for the project.
 
-1. Unpack `Hanyang.zip` to a short path, for example `C:\Hanyang`.
+1. Extract every zip of the complete set (`Hanyang-complete-1-of-7.zip` and so on, made by `unreal/pack.py`) into one short path, for example `C:\Hanyang`, in any order.
 2. Open `Hanyang.uproject`. The first start prepares shaders and can take a while. A message that the map Jongno is missing is expected.
 3. Tools > Execute Python Script..., choose `Content/Python/build_jongno.py`.
 4. When the log says "Hanyang: Jongno is ready", look around in the view (hold the right mouse button and use W A S D), or press Play and walk: W A S D and the mouse, Shift for faster, hold F to rise above the roofs, G to come down again. The cameras in the folder Views show the main places. People and animals walk along the streets only while Play runs; before that they step on the spot (Ctrl+R turns their movement in the view on and off).
@@ -78,6 +78,7 @@ Goods, booths, litter and walking crowds are laid out in detail round the Jongno
 - `unreal/look.py` shows any model, or the planned street with `city:60`, in Blender with the same pictures.
 - `layout.js` runs in the open page (`check/k.sh`) and gives `layout.json`: places, turns, heights of the ground.
 - `python3 unreal/export.py 0/3`, `1/3`, `2/3`, then without a part, writes `Hanyang/Source/` from the models in `$HANYANG_WORK/b`, which `blend/make.py` makes. Not kept in git (about 1 GB).
+- `python3 unreal/pack.py` packs the complete set for the PC in zips of at most 400 MB; `python3 unreal/pack.py NAME` packs only what changed since the last package.
 - No light is exported: Unreal calculates it. Colour of each part = picture x tint; the tint is sqrt(c/8) in the second and third UV set.
 - Axes: page x, y, z (east, up, south, metres) = Unreal X, Z, Y (centimetres). `marker.glb` tells the script how the importer turned the axes.
 
