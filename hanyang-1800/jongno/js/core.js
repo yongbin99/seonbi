@@ -39,7 +39,7 @@ export async function load(step,pre){
   U.uAlb.value=layers(al,true);U.uNrm.value=layers(nr,false);U.uArt.value=tex(ar,true);
 }
 // squares of finer ground on the river bank (tools/geo3.py): name, north-west corner; 256 cells of 4 m, one under the other
-export const BN=256,BANK=[['m',-4040,3010],['y',-3400,4060],['s',-4960,2230],['b',420,4980],['d',2561,2901],['q',4901,-3099]];
+export const BN=256,BANK=[['m',-4040,3010],['y',-3400,4060],['s',-4960,2230],['b',420,4980],['d',2561,2901],['q',4901,-3099],['n',-2760,5120],['o',-2760,6020],['t',-3660,5700]];
 function fine(a){const n=128,o=new Float32Array(BN*BN*BANK.length);for(let q=0;q<BANK.length;q++)for(let j=0;j<BN;j++)for(let i=0;i<BN;i++){const u=Math.min(i/2,n-1.001),v=Math.min(j/2,n-1.001),x=u|0,y=v|0,f=u-x,g=v-y,k=(q*n+y)*n+x;o[(q*BN+j)*BN+i]=(a[k]*(1-f)+a[k+1]*f)*(1-g)+(a[k+n]*(1-f)+a[k+n+1]*f)*g}return o}
 function bnorm(a){const o=new Uint8Array(a.length*4);for(let q=0;q<BANK.length;q++)for(let j=0;j<BN;j++)for(let i=0;i<BN;i++){const h=(u,v)=>a[(q*BN+clamp(v,0,BN-1))*BN+clamp(u,0,BN-1)],x=(h(i+1,j)-h(i-1,j))/8,z=(h(i,j+1)-h(i,j-1))/8,l=1/Math.hypot(x,1,z),k=((q*BN+j)*BN+i)*4;o[k]=(-x*l*.5+.5)*255;o[k+1]=(-z*l*.5+.5)*255;o[k+3]=255}const t=new T.DataTexture(o,BN,BN*BANK.length,T.RGBAFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t}
 export function bankAt(x,z){for(let q=0;q<BANK.length;q++){const u=(x-BANK[q][1])/4,v=(z-BANK[q][2])/4,e=Math.min(u,v,BN-1-u,BN-1-v);if(e>2)return{q,u,v,t:clamp((e-2)/8,0,1)}}return null}
@@ -52,7 +52,7 @@ export function pad(x,z,w,d,r,y,m=10){const W=D.W,c=Math.cos(r),s=Math.sin(r),R=
   const n=D.sN;for(let j=Math.floor((z-R-W.z0)/2);j<(z+R-W.z0)/2;j++)for(let i=Math.floor((x-R-W.x0)/2);i<(x+R-W.x0)/2;i++){const dx=W.x0+i*2-x,dz=W.z0+j*2-z;if(Math.abs(dx*c-dz*s)<w/2+1&&Math.abs(dx*s+dz*c)<d/2+1){const k=j*n+i;if(i>=0&&i<n&&k>=0&&k<n*n){D.forest[k]=0;D.built[k]=200}}}}
 const bil=(a,n,u,v)=>{u=clamp(u,0,n-1.001);v=clamp(v,0,n-1.001);const i=u|0,j=v|0,f=u-i,g=v-j,k=j*n+i;return(a[k]*(1-f)+a[k+1]*f)*(1-g)+(a[k+n]*(1-f)+a[k+n+1]*f)*g};
 const bankH=b=>{const u=Math.min(b.u,BN-1.001),v=Math.min(b.v,BN-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=(b.q*BN+j)*BN+i,a=D.B;return(a[k]*(1-f)+a[k+1]*f)*(1-g)+(a[k+BN]*(1-f)+a[k+BN+1]*f)*g};
-export function terrainH(x,z){const b=D.B&&bankAt(x,z);if(!b)return baseH(x,z);const h=bankH(b);return b.t>=1?h:lerp(baseH(x,z),h,b.t)}
+export function terrainH(x,z){if(!D.B)return baseH(x,z);let h=null;for(let q=0;q<BANK.length;q++){const u=(x-BANK[q][1])/4,v=(z-BANK[q][2])/4,e=Math.min(u,v,BN-1-u,BN-1-v);if(e>2){const t=Math.min((e-2)/8,1),b=bankH({q,u,v});h=t>=1?b:lerp(h??baseH(x,z),b,t)}}return h??baseH(x,z)} // squares may overlap: same order as on the graphics card
 function baseH(x,z){ // bilinear, matches the GPU mesh closely
   const W=D.W,u=(x-W.x0)/4,v=(z-W.z0)/4,e=clamp(Math.min(u,v,2047-u,2047-v)/45,0,1);
   const hi=e>0?bil(D.H,2048,u,v):0;if(e>=1)return hi;return lerp(bil(D.O,1024,(x-W.ox)/32,(z-W.oz)/32),hi,e)}

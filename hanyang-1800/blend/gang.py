@@ -16,7 +16,7 @@ class Hull: # flat bottom L long; half widths at stern, middle, bow; depth there
     def hw(s,z,y): # half width inside at z, y
         t=np.clip(z/s.L+.5,0,1);h=np.clip((y+s.dr)/s.q(s.dp,t),0,1);return float(s.at(t,h)[0])-.07
     def top(s,t):return float(-s.dr+s.q(s.dp,np.asarray(float(t))))
-def hull(m,H,deck,col=HU,beams=(.22,.5,.78),k=25,low=False): # low: one steps aboard over the bow
+def hull(m,H,deck,col=HU,beams=(.22,.5,.78),k=25,low=False,edge=False): # low: one steps aboard over the bow; edge: corner boards over the ends of the strakes
     if m.lod:k=9
     t=np.linspace(0,1,k);T=t[:,None];w=(WOOD,col);wd=(WOOD,HD);n=H.n if not m.lod else 2
     for sg in(1,-1):
@@ -31,6 +31,9 @@ def hull(m,H,deck,col=HU,beams=(.22,.5,.78),k=25,low=False): # low: one steps ab
             hh=np.array([i/nn,(i+.97)/nn]);R_=H.at(np.full(2,e),hh,1,.03);L_=H.at(np.full(2,e),hh,-1,.03);off=np.array([0,0,d*(.03+.012*(i%2))])
             P=np.stack([L_*(1-u)+R_*u+off for u in np.linspace(0,1,5)]);gr(m,P,np.stack([P[...,0],P[...,1]+i*.3],-1)/1.2,(WOOD,m.rg.choice([col,'#9e9280','#b9ae98'])),(0,.1,d))
         R_=H.at(np.full(2,e),np.array([0,1.]),1,-.03);L_=H.at(np.full(2,e),np.array([0,1.]),-1,-.03);P=np.stack([L_-[0,0,d*.05],R_-[0,0,d*.05]]);gr(m,P,np.stack([P[...,0],P[...,1]],-1)/1.2,wd,(0,0,-d))
+        for s_ in(1,-1) if edge else():
+            hh=np.linspace(0,1,7 if not m.lod else 2);f_=np.full(len(hh),e);g_=np.full(len(hh),e-(1 if e else -1)*.17/H.L);c=(WOOD,'#a2967f');C=H.at(f_,hh,s_,.06)+[0,0,d*.062];Z=[H.at(g_,hh,s_,0.),H.at(g_,hh,s_,.06),C,C-[s_*.17,0,0],C-[s_*.17,0,d*.06]]
+            for A_,B_,nv in zip(Z,Z[1:],((0,0,-d),(s_,0,0),(0,0,d),(-s_,0,0))):P=np.stack([A_,B_],1);gr(m,P,np.stack([P[...,1],np.broadcast_to(np.array([0,.17]),P.shape[:2])+.3*e],-1)/1.2,c,nv)
         p=H.at(e,1.);m.box(-p[0]-.10,p[1]-.02,p[2]-.09,p[0]+.10,p[1]+.13,p[2]+.09,w,.012,.6,ax=0)
     if deck is not None: # planks to stand on, above the water
         tt=np.linspace(0,1,k);hd=(deck+H.dr)/H.q(H.dp,tt);W=H.at(tt,hd,1,-.03);z=W[:,2];W=W[:,0];nb=max(1,int(2*W.max()/.26)) if not m.lod else 1;y=deck

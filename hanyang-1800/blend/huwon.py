@@ -92,7 +92,7 @@ def pads(m,P,t,b,r): # posts standing on squared stones below a raised floor
 def frame_(m,S,b,h=.24):
     for a,E,off in S:m.push(0,0,0,a);m.box(E[0]-.10,b-h-.02,off-.09,E[-1]+.10,b-.03,off+.09,(PAINT,REDD),.012,.8,ax=0);m.pop()
 # ---- one-storey garden pavilions
-def pav(lod,seed,X,Z,t=.35,b=.75,hc=2.55,r=.13,st=lambda s,i:None,roof_='hip',out=.75,ov=1.15,hr=None,slope=.66,lift=.42,figs=3,big=.7,sign=None,sh=.42,steps=(('F',0,1.4),),rooms=(),boards=None,inner=(),cl=(),furn=None,skz=.45,tr=.40,ceil=True,ground=True,signoff=.44,m=None,wet=None):
+def pav(lod,seed,X,Z,t=.35,b=.75,hc=2.55,r=.13,st=lambda s,i:None,roof_='hip',out=.75,ov=1.15,hr=None,slope=.66,lift=.42,figs=3,big=.7,sign=None,sh=.42,steps=(('F',0,1.4),),rooms=(),boards=None,inner=(),cl=(),furn=None,skz=.45,tr=.40,ceil=True,ground=True,signoff=.44,m=None,wet=None,lg=False): # lg: rooms stay open where the leaves are lifted
     m=m or Mesh(seed,lod);rg=m.rg;X=np.array(X,float);Z=np.array(Z,float);w,d=X[-1]-X[0],Z[-1]-Z[0];px,pz=w/2+out,d/2+out;yc=b+hc;hb=.36;yt=yc-hb
     if ground:
         tier(m,-px,px,-pz,pz,t,0,rg,cap=min(.18,t*.6));slabs(m,-px+.36,-pz+.36,px-.36,pz-.36,t,rg,.7,holes=((-w/2+.15,-d/2+.15,w/2-.15,d/2-.15),) if b-t<.1 and boards!=[] else ())
@@ -139,6 +139,7 @@ def pav(lod,seed,X,Z,t=.35,b=.75,hc=2.55,r=.13,st=lambda s,i:None,roof_='hip',ou
             lo,hi=(x0,x1) if sd in'FB' else (z0,z1)
             for i in range(len(E)-1):
                 k=i if sd in'FL' else len(E)-2-i;q=st(sd,k)
+                if lg and q=='lift' and E[i]>lo-.01 and E[i+1]<hi+.01:g[nm].append((E[i]+.12,E[i+1]-.12,b,yt))
                 if E[i]<lo-.01 or E[i+1]>hi+.01 or not isinstance(q,dict):continue
                 if q['style'] in('door','win'):g[nm].append((E[i]+.30,E[i+1]-.30,b+(.95 if q['style']=='win' else 0),yt))
         for k,q,a,c,o in inner:
