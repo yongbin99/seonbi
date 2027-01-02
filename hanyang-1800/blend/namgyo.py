@@ -11,8 +11,8 @@ S3=lambda P:np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1)
 GST='#c4bcae';WET_=(EARTH2,'#8a7f72');DRYC=(CLAY,'#c9bba6');FIRED=(CLAY,'#8b8d90')
 # ---- the tombs
 def mound(m,r,h,z0): # grass mound, a little flattened at the top
-    n=40 if not m.lod else 18;k=14 if not m.lod else 6;t=np.linspace(0,1,k+1);a=np.linspace(0,2*PI,n+1);q0=1.22;R=r*np.sin(t*q0)/math.sin(q0);Y=h*(np.cos(t*q0)-math.cos(q0))/(1-math.cos(q0));rg=m.rg;G=np.array([[[R[j]*math.sin(q),Y[j]-.02,z0+R[j]*math.cos(q)] for q in a] for j in range(k+1)]);m.grid(G,G[...,[0,2]]*.7,(EARTH,'#7f9450'),flip=True)
-    m.grid(np.array([[[(r+e)*math.sin(q),.0-e*.5+.02,z0+(r+e)*math.cos(q)] for q in a] for e in(0,.55)]),np.array([[[q*2,e] for q in a] for e in(0,.55)]),(EARTH,'#7f9450'),flip=True)
+    n=40 if not m.lod else 18;k=14 if not m.lod else 6;t=np.linspace(0,1,k+1);a=np.linspace(0,2*PI,n+1);q0=1.22;R=r*np.sin(t*q0)/math.sin(q0);Y=h*(np.cos(t*q0)-math.cos(q0))/(1-math.cos(q0));rg=m.rg;G=np.array([[[R[j]*math.sin(q),Y[j]-.02,z0+R[j]*math.cos(q)] for q in a] for j in range(k+1)]);m.grid(G,G[...,[0,2]]*.7,(EARTH,'#7f9450'))
+    m.grid(np.array([[[(r+e)*math.sin(q),.0-e*.5+.02,z0+(r+e)*math.cos(q)] for q in a] for e in(0,.55)]),np.array([[[q*2,e] for q in a] for e in(0,.55)]),(EARTH,'#7f9450'))
     if not m.lod:
         O=[]
         for _ in range(900):u=math.sqrt(rg.uniform(0,1));q=rg.uniform(0,2*PI);j=u*q0;e=r*math.sin(j)/math.sin(q0);O.append((e*math.sin(q),h*(math.cos(j)-math.cos(q0))/(1-math.cos(q0))-.03,z0+e*math.cos(q)))
