@@ -51,6 +51,17 @@ def shut(p,n,u,c,t): # the cliffs are open shells; from every open edge a face g
     d=np.linalg.norm(p[t[:,1]]-p[t[:,0]],axis=1);f=float(np.median(np.linalg.norm(u[t[:,1]]-u[t[:,0]],axis=1)/np.maximum(d,1e-6)));a,b=p[e[:,0]],p[e[:,1]];k=len(e);g=lambda v:np.c_[v[:,0],np.full(k,y0),v[:,2]];P=np.concatenate([a,b,g(a),g(b)]);N=np.cross(a-b,[0,1.,0]);N/=np.maximum(np.linalg.norm(N,axis=1),1e-6)[:,None];C=c[np.r_[e[:,0],e[:,1],e[:,0],e[:,1]]].copy();C[2*k:,:3]*=.7;j=np.arange(k)+len(p)
     o=p.mean(0);N*=np.where(((a+b)/2-o)@[1,0,0]*N[:,0]+((a+b)/2-o)@[0,0,1]*N[:,2]<0,-1,1)[:,None];T=np.concatenate([np.c_[j+k,j,j+2*k],np.c_[j+k,j+2*k,j+3*k]]);x=np.cross(P[T[:,1]-len(p)]-P[T[:,0]-len(p)],P[T[:,2]-len(p)]-P[T[:,0]-len(p)]);r=(x*np.tile(N,(2,1))).sum(1)<0;T[r]=T[r][:,::-1]
     return np.concatenate([p,P]),np.concatenate([n,np.tile(N,(4,1))]),np.concatenate([u,np.c_[P[:,0]+P[:,2],P[:,1]]*f]),np.concatenate([c,C]),np.concatenate([t,T])
+def buried(p,t,l): # without the ends of platform stones that lie a few millimetres behind the next stone at a corner: they showed as black patches
+    q=p[t];x=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]);r=np.linalg.norm(x,axis=1);x/=r[:,None]+1e-12;out=np.zeros(len(t),bool)
+    for a in(0,2):
+        for s in(1,-1):
+            w=np.where((l[t[:,0]]==5)&(x[:,a]*s>.999)&(r>.02))[0];P=q[w][:,:,[1,2-a]];o=q[w][:,:,a].mean(1)*s
+            for i,f in enumerate(w):
+                j=np.where((o>o[i]+1e-5)&(o<o[i]+.007))[0]
+                if not len(j):continue
+                pt=P[i]*.94+P[i].mean(0)*.06;A,B,C=P[j,0],P[j,1],P[j,2];side=lambda U,V,z:(V[:,0]-U[:,0])*(z[1]-U[:,1])-(V[:,1]-U[:,1])*(z[0]-U[:,0])
+                out[f]=all(any(((side(A,B,z)>=0)==(side(B,C,z)>=0))&((side(B,C,z)>=0)==(side(C,A,z)>=0))) for z in pt)
+    return t[~out]
 def load(k):
     m=pickle.load(open(B+k+'.pkl','rb'))
     if not isinstance(m,tuple) and any(i[0]=='bale' for i in m.inst):m.rg=np.random.default_rng(sum(map(ord,k)));m=restack(m)
@@ -60,6 +71,7 @@ def load(k):
     w=(layers(c)==GLZ)&(np.abs(c[:,:3]-POND).max(1)<.006)&(n[:,1]>.9)&(p[:,1]<-.25) if len(c) else []
     if np.any(w): # ponds get the water of the streams
         f=t[w[t].all(1)];f=f[np.linalg.norm(np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]),axis=1)>.2];c[f.ravel()]=[.10,.11,.075,353.]
+    if k in('Sr_jjg','Ne_jjw'):t=buried(np.asarray(p,float),np.asarray(t),layers(c))
     if k in('B_vgt','K_vgt','K_hbd'):p,n,u,c,t=ends(*[np.asarray(a) for a in(p,n,u,c,t)])
     if k in('Hk_cla','Hk_clb'):p,n,u,c,t=shut(p,n,u,c,t)
     if k=='Jh_okb':p,n=outline(np.asarray(p,float),np.asarray(n,float),c,t)

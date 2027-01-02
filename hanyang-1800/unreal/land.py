@@ -163,13 +163,20 @@ def tiles():
             o+=len(m[0])
         save('C_p_'+a,tuple(map(np.concatenate,O)))
     np.savez_compressed(CY+'masks.npz',v=np.round(v*50).astype(np.int8),ln=(ln*255).astype(np.uint8),e=np.clip(e*8,-120,120).astype(np.int8),cov=cov)
+def unploughed(X,Z): # 0 within 6 m of the plots round Uireung, so that no field runs over the lawns of the tomb; 1 from 10 m on
+    from scipy.ndimage import distance_transform_edt as edt;x0,z0=X[0,0],Z[0,0];o=np.ones(X.shape)
+    for P in json.load(open(CY+'now.json'))['plots']:
+        P=np.array(P,float)
+        if P.ndim!=2 or len(P)<3 or (P.min(0)<[x0,z0]).any() or (P.max(0)>[X[0,-1],Z[-1,0]]).any():continue
+        im=Image.new('L',X.shape[::-1],0);ImageDraw.Draw(im).polygon([tuple(q) for q in ((P-[x0,z0])/D).tolist()],fill=1);o*=sst(6,10,edt(np.array(im)==0)*D)
+    return o
 def shores(): # the ground of the harbours where it lies outside the finer ground of the city
     OS=np.asarray(Image.open(ROOT+'/jongno/data/outer_s.png').convert('RGB')).astype(np.float32)/255;n=0
     for q,(a,b,nx,nz,H) in enumerate(HB):
         X,Z=np.meshgrid(a+D*np.arange(nx),b+D*np.arange(nz));H=H.astype(float);road,built,tree,sand,_=shore(X,Z,H);so=[bil(OS[...,i],X,Z,WD['ox']+16,WD['oz']+16,32.) for i in range(3)];bk=np.clip(sand*1.6,0,1)
         forest=np.maximum(so[0]*.9,tree)*(1-np.maximum(bk,built));n0=noise(X,Z,8,5);n1=noise(X,Z,14,2);n2=noise(X,Z,27,3)+.5*noise(X,Z,6.3,7);n3=noise(X,Z,4.6,11);e=stream(X,Z)[0]
         mud=np.clip(.25+.55*road*(.7+.5*n0)+.2*n1,0,1);loose=np.clip(.75-.6*road,0,1);wet=np.clip(.55*road*np.maximum(0,noise(X,Z,11,9)),0,1);bare=np.maximum(sst(.05,.5,road),.85*sst(.25,.8,built))
-        v=np.maximum(sst(.12,.45,forest),np.clip(.62+.3*sst(-1,1,n3)+.12*n2,0,.95))*(1-bare);fi=sst(.0,.5,noise(X,Z,120,8)+.3)*(1-np.clip(1.5*(road+built+bk+forest),0,1))*(H<34);v=v*(1-fi)-fi;dx=np.gradient(H,D,axis=1);dz=np.gradient(H,D,axis=0);rk=sst(.34,.6,np.hypot(dx,dz)+.06*n2)*(1-bk)*(1-bare);v=np.maximum(v,0)+rk*(2-np.maximum(v,0))+np.minimum(v,0)*(1-rk)
+        v=np.maximum(sst(.12,.45,forest),np.clip(.62+.3*sst(-1,1,n3)+.12*n2,0,.95))*(1-bare);fi=sst(.0,.5,noise(X,Z,120,8)+.3)*(1-np.clip(1.5*(road+built+bk+forest),0,1))*(H<34);fi=fi*unploughed(X,Z) if q==28 else fi;v=v*(1-fi)-fi;dx=np.gradient(H,D,axis=1);dz=np.gradient(H,D,axis=0);rk=sst(.34,.6,np.hypot(dx,dz)+.06*n2)*(1-bk)*(1-bare);v=np.maximum(v,0)+rk*(2-np.maximum(v,0))+np.minimum(v,0)*(1-rk)
         v=v*(1-sand);mud*=1-sand;loose=loose*(1-sand)+2*sand;wet=np.maximum(wet*(1-sand),sand*damp(H,X,Z));Y=H-np.where(e<.9,stream(X,Z)[3]+1.3,0);N_=np.stack([-dx,np.ones_like(H),-dz],-1);N_/=np.linalg.norm(N_,axis=-1,keepdims=True)
         inn=(X>=X0)&(X<=X0+D*(N-1))&(Z>=Z0)&(Z<=Z0+D*(N-1));dry=H>RV-1.2;J_,I_=np.meshgrid(np.arange(nz-1),np.arange(nx-1),indexing='ij');c4=lambda M:np.stack([M[:-1,:-1],M[1:,:-1],M[:-1,1:],M[1:,1:]]);keep=~c4(inn).all(0)&c4(dry).any(0)
         for a_,b_,n_,m_,_ in HB[:q]:cx,cz=a+D*(I_+.5),b+D*(J_+.5);keep&=~((cx>a_)&(cx<a_+D*(n_-1))&(cz>b_)&(cz<b_+D*(m_-1))) # the first piece draws it

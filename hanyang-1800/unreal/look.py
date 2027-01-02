@@ -109,7 +109,7 @@ def wide(ex,ez,R,tx,tz): # everything in city.npz, farther out only what is larg
         if k not in box:p=touch.load(k)[0];box[k]=[float(v) for v in(p[:,0].min(),p[:,2].min(),p[:,0].max(),p[:,2].max())]
         a,b,c,d=box[k];return math.hypot(max(a-ex,ex-c,0),max(b-ez,ez-d,0))<m
     def coarse(k,d): # the simpler copies made for the web version, in the distance
-        if d<140 or k[:2] not in('C_','B_','Y_','Q_','W_','Z_','J_','S_','R_','U_') and k[:3] not in('Na_','Se_','Nb_','Oe_','Ga_','Wr_','Jh_','Tm_','Cu_','Ut_','Ny_','Sg_','Cg_','Sr_','Hk_','Lw_'):return k
+        if d<140 or k[:2] not in('C_','B_','Y_','Q_','W_','Z_','J_','S_','R_','U_') and k[:3] not in('Na_','Se_','Nb_','Oe_','Ga_','Wr_','Jh_','Tm_','Cu_','Ut_','Ny_','Sg_','Cg_','Sr_','Hk_','Lw_','Ne_'):return k
         q='H_'+k[2:].rstrip('x') if k[2:3]=='h' and 'y' not in k else k;e=('_2','_1') if q[:2]=='H_' else ('1',);
         if q[:4]=='H_h6':return 'H_h6_2'
         return next((q+v for v in(e if d>330 else e[-1:]) if os.path.exists(touch.B+q+v+'.pkl')),k)

@@ -122,5 +122,11 @@ def together(*names): # what several plans hold, as one: the ways are numbered o
             gone=0;m0=len(q.get('movers',()))
             for i,w in enumerate(q.get('ways',())):v,at[i]=short(w,B,Y.get('brooks',()),Y.get('over',()));gone+=v is None;q['ways'][i]=v or w
             if m0:q['movers']=[[e[0],e[1],v]+e[3:] for e in q['movers'] for v in(at[e[1]](e[2]),) if v is not None];print(f,'ways left out',gone,'walkers left out',m0-len(q['movers']))
+            if m0 and q.get('things'): # nor small things across a way that is walked
+                import plan;t=np.concatenate([np.array(q['ways'][i]['p'])[:,[0,2]] for i in {m[1] for m in q['movers']}]);near={(a+i,b+j) for a,b in {tuple(v) for v in np.floor(t).astype(int).tolist()} for i in(-1,0,1) for j in(-1,0,1)}
+                def free(e):
+                    if e[0][:3]!='M_x' or e[0] in('M_x_plank','M_x_slab','M_x_brg') or (math.floor(e[1]),math.floor(e[3])) not in near:return True
+                    d=t[(np.abs(t-[e[1],e[3]])<4).all(1)]-[e[1],e[3]];c,s=math.cos(e[4]),math.sin(e[4]);u,v=d[:,0]*c-d[:,1]*s,d[:,0]*s+d[:,1]*c;x0,x1,z0,z1=plan.foot(e[0][2:]);return not len(d) or np.hypot(np.maximum(np.maximum(x0-u,u-x1),0),np.maximum(np.maximum(z0-v,v-z1),0)).min()>.2
+                k=len(q['things']);q['things']=[e for e in q['things'] if free(e)];print(f,'things off the ways',k-len(q['things']))
         for k in('things','people','ways','movers','gone','zones'):o.setdefault(k,[]).extend([[e[0],e[1]+n]+e[2:] for e in q['movers']] if k=='movers' else q.get(k,()))
     return o
