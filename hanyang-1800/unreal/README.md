@@ -21,11 +21,11 @@ Right after opening, buildings look rough for up to half a minute, until their f
 
 ## The whole city
 
-`Content/Python/build_city.py` makes the level `Hanyang`: 29,400 houses with their yards in 244 forms, the palaces, Jongmyo, Sajik, Seonggyungwan, the ministries and lesser offices, 18 km of city wall with its gates, the stream with its side streams and bridges, 140,000 single trees and the woods on the hills, fields outside the wall, about 29,000 people and animals standing, sitting and at work in streets, lanes and courts, and the 8,500 who walk. The heights come from today's survey data with the later city taken off as far as possible.
+`Content/Python/build_city.py` makes the level `Hanyang`: 30,000 houses with their yards in 245 forms, the palaces, Jongmyo, Sajik, Seonggyungwan, the ministries and lesser offices, 18 km of city wall with its gates, the stream with its side streams and bridges, 140,000 single trees and the woods on the hills, fields outside the wall, about 29,000 people and animals standing, sitting and at work in streets, lanes and courts, and the 8,500 who walk. The heights come from today's survey data with the later city taken off as far as possible.
 
 1. Unpack every part of the package over the project folder (`C:\Hanyang`), with the editor closed, and let files be replaced. The order does not matter. With a part missing the city still builds, with gaps.
 2. Open `Hanyang.uproject`, Tools > Execute Python Script..., choose `Content/Python/build_city.py`.
-3. The first run brings in about 2,300 models, far more than Jongno alone. How long that takes was not measured; let it run overnight if need be. If it stops or the editor is closed, run the script again: finished models are not done twice.
+3. The first run brings in about 2,800 models, far more than Jongno alone. How long that takes was not measured; let it run overnight if need be. If it stops or the editor is closed, run the script again: finished models are not done twice.
 4. The log says "Hanyang: the city is ready". The folder Views holds cameras from the Jongno crossing to the city gates and the mountains.
 
 Walkers farther off than 450 m are hidden, and those beyond 45 m are moved less often, so that 8,500 of them cost little.
@@ -54,6 +54,11 @@ Eight more areas followed, and with them the Unreal version holds every area the
 | 145 to 154 | Noryang | the bridge of 36 boats with gates, flags and crews, the sands, the temporary palace Yongyangbongjeojeong, the graves of the six ministers, the academy Minjeolseowon |
 | 155 to 164 | the road to the east | Yeongdogyo, the vegetable plots of Wangsimni, the stone bridge of Salgoji, a tavern, the royal horse pasture, Hwayangjeong, the timber landing of Ttukseom |
 | 165 to 176 | offices inside Changdeokgung | Geumhomun, the royal library office, the pharmacy, Seonwonjeon, Gyeongbokjeon, the Royal Secretariat, kitchen and clothing offices, the plant house, the burnt site of Simindang |
+| 177 to 188 | the road to the south | the post station of Cheongpa, Baedari, the tomb Hyochangmyo, the lodge of Itaewon, the livestock office, the altar Namdan, the royal tile works |
+| 189 to 200 | the river above the harbours | the ferry Hangangdo and its garrison, Cheoniljeong, Sapyeong, Apgujeong on its cliff, the island of mulberries |
+| 201 to 214 | the river below the harbours | the ferry of Yanghwa, the garrison of Yanghwajin, the western ice store, Jamdubong, Mangwonjeong, the hill Seonyubong |
+
+Some 2,000 lengths of wall between compounds and the 290 small bridges over the side streams were missing from the packages between the west road and the palace offices: a rule in the page hid them, and only what is shown there is handed over. They are back.
 
 What is recorded and what is guessed about each is in `NOTES.md`. The river now stands at 1.9 m as in the web version. The road to the west and the road to Mapo take their new course, and the goods and people of the streets went with them. Round-ended rice bales, which came later than 1800, are tied straw sacks everywhere.
 
@@ -62,7 +67,7 @@ Goods, booths, litter and walking crowds are laid out in detail round the Jongno
 ### Making it
 
 - `check/keep.cjs` opens the page with all areas; `bash unreal/city.sh` hands every place over from it, `python3 unreal/gather.py` turns that into tables.
-- `python3 unreal/land.py tiles shores channels bank far` (one after the other) makes the ground in tiles of 512 m, sixteen pieces of finer ground along the Han, along the lower streams and round Cheongnyangsa (`C_gb*`, their edges on the 50 m lines of the far ground; where pieces overlap, the first draws the ground, and only the rim of all together runs out into the far ground), stream beds, water, paving and the country round about. A fourth number in the ground says what grows: undergrowth, bare granite, field rows; loose earth counted from 1 to 2 is shingle and sand.
+- `python3 unreal/land.py tiles shores channels bank far` (one after the other) makes the ground in tiles of 512 m, twenty-eight pieces of finer ground along the Han, along the lower streams, down the valley of Manchocheon and round Cheongnyangsa (`C_gb*`, their edges on the 50 m lines of the far ground; where pieces overlap, the first draws the ground, and only the rim of all together runs out into the far ground), stream beds, water, paving and the country round about. A fourth number in the ground says what grows: undergrowth, bare granite, field rows; loose earth counted from 1 to 2 is shingle and sand.
 - `python3 unreal/fairs.py` fills the markets outside the licensed streets (`fairs.json`): goods from `blend/fairware.py` and the Jongno displays, sellers, peddlers, walkers, heaps, litter. `python3 unreal/check_walks.py fairs` measures the gaps. Run it before `city.py`, which leaves out the simple stalls that stood there. `python3 unreal/fairs.py avenue` lays out only the street of the ministries anew.
 - `python3 blend/homeware.py` makes the things that stand before the houses. `python3 unreal/streets.py` then fills the other main streets and all lanes (`streets.json`); it needs `fairs.json` and takes about four minutes. `python3 unreal/streets.py lanes` lays out only the smaller streets anew. `python3 unreal/check_walks.py streets` measures the gaps.
 - `python3 unreal/yards.py` takes over who walks inside the offices, and the horses, and notes the plots (`yards.json`), so that no goods or walkers of the streets stand in a yard. Their rounds bend about whoever stands or sits beside them; people of the streets who would be walked through there are left out by `city.py`.

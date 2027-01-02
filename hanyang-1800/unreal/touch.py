@@ -46,6 +46,11 @@ def ends(p,n,u,c,t): # vegetable beds: the earth slopes down at both ends, where
         if np.cross(q[f[0,1]]-q[f[0,0]],q[f[0,2]]-q[f[0,0]])[1]<0:f=f[:,::-1]
         P.append(q);N.append(m);U.append(np.concatenate([u[r],u[r]+[0,.17*s]]));C.append(np.concatenate([c[r],c[r]]));T.append(f+o);o+=10
     return [np.concatenate(v) for v in(P,N,U,C,T)]
+def shut(p,n,u,c,t): # the cliffs are open shells; from every open edge a face goes straight down, or one looks into the hollow rock from behind
+    p,n,u,c=[np.asarray(a,float) for a in(p,n,u,c)];_,w=np.unique(p.round(3),axis=0,return_inverse=True);e=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]);q=np.sort(w.ravel()[e],1);_,i,m=np.unique(q[:,0]*10**7+q[:,1],return_index=True,return_counts=True);e=e[i[m==1]];y0=p[:,1].min();e=e[(p[e][:,:,1]>y0+.1).any(1)]
+    d=np.linalg.norm(p[t[:,1]]-p[t[:,0]],axis=1);f=float(np.median(np.linalg.norm(u[t[:,1]]-u[t[:,0]],axis=1)/np.maximum(d,1e-6)));a,b=p[e[:,0]],p[e[:,1]];k=len(e);g=lambda v:np.c_[v[:,0],np.full(k,y0),v[:,2]];P=np.concatenate([a,b,g(a),g(b)]);N=np.cross(a-b,[0,1.,0]);N/=np.maximum(np.linalg.norm(N,axis=1),1e-6)[:,None];C=c[np.r_[e[:,0],e[:,1],e[:,0],e[:,1]]].copy();C[2*k:,:3]*=.7;j=np.arange(k)+len(p)
+    o=p.mean(0);N*=np.where(((a+b)/2-o)@[1,0,0]*N[:,0]+((a+b)/2-o)@[0,0,1]*N[:,2]<0,-1,1)[:,None];T=np.concatenate([np.c_[j+k,j,j+2*k],np.c_[j+k,j+2*k,j+3*k]]);x=np.cross(P[T[:,1]-len(p)]-P[T[:,0]-len(p)],P[T[:,2]-len(p)]-P[T[:,0]-len(p)]);r=(x*np.tile(N,(2,1))).sum(1)<0;T[r]=T[r][:,::-1]
+    return np.concatenate([p,P]),np.concatenate([n,np.tile(N,(4,1))]),np.concatenate([u,np.c_[P[:,0]+P[:,2],P[:,1]]*f]),np.concatenate([c,C]),np.concatenate([t,T])
 def load(k):
     m=pickle.load(open(B+k+'.pkl','rb'))
     if not isinstance(m,tuple) and any(i[0]=='bale' for i in m.inst):m.rg=np.random.default_rng(sum(map(ord,k)));m=restack(m)
@@ -56,6 +61,7 @@ def load(k):
     if np.any(w): # ponds get the water of the streams
         f=t[w[t].all(1)];f=f[np.linalg.norm(np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]),axis=1)>.2];c[f.ravel()]=[.10,.11,.075,353.]
     if k in('B_vgt','K_vgt','K_hbd'):p,n,u,c,t=ends(*[np.asarray(a) for a in(p,n,u,c,t)])
+    if k in('Hk_cla','Hk_clb'):p,n,u,c,t=shut(p,n,u,c,t)
     if k=='Jh_okb':p,n=outline(np.asarray(p,float),np.asarray(n,float),c,t)
     if k[:2] in('M_','U_','P_','A_','T_','W_','F_','C_'):return p,n,u,c,t
     l=layers(c);w=l==7;c[w,:3]*=[.76,1.,1.42] # clay walls: greyer, as Seoul's weathered granite soil

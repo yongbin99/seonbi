@@ -119,7 +119,7 @@ def tours(ok,rg,want): # walks through the smaller streets, there and back, that
 def lanes(S,Z): # S: what the main streets hold already
     import cv2;t0=time.time();inn=town();rg=P.RG=np.random.default_rng(1806);[l.clear() for l in(P.OUT,P.PPL,P.TK,P.MOVE,P.TIGHT)];P.RTV.clear();P.Gd=Fa.Ground(np.array([[0,0],[1,0.]]));P.gy=lambda x,z:float(land.height(x,z));P.X0,P.Z0,P.X1,P.Z1=-2300.,-2850.,3300.,2300.;P.NX,P.NZ=int((P.X1-P.X0)/D),int((P.Z1-P.Z0)/D);P.OCC=np.zeros((P.NZ,P.NX),np.uint8);box=lambda x,z,m=0:P.X0+20<x<P.X1-20 and P.Z0+20<z<P.Z1-20;gone={tuple(g) for q in(json.load(open(HERE+'/fairs.json')),S) for g in q['gone']}
     for l in Fa.SITES.values():
-        for ks,x,y,z,r,t,pv,sl in l:
+        for ks,x,y,z,r,t,pv,sl,v in l:
             if not pv and (round(x,2),round(z,2)) not in gone:[P.poly(x,z,r,*P.foot(k),1) for k in ks]
     for h in Fa.HOUSES:f=P.foot('H_'+h[0]+('_1' if h[0]=='h6' else ''));P.poly(h[1],h[3],h[4],*((-f[1],-f[0],f[2],f[3]) if h[5]<0 else f),1)
     for o in Fa.REST:P.poly(o[1],o[3],o[4],-o[5]/2-1,o[5]/2+1,-o[6]/2-1,o[6]/2+1,1)

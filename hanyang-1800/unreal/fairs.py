@@ -42,7 +42,7 @@ def turn(a,b): # round the end of a way in a loop, not on the heel: from the end
 def setup(F,no): # the ground, what already stands there, and the numbers of its own for one street
     L=land.Gd.fine(np.array(F['p'],float),.5);G=P.Gd=Ground(L,F.get('pond'));P.OUT[:]=[];P.PPL[:]=[];P.TK[:]=[];P.MOVE[:]=[];P.TIGHT[:]=[];P.RTV.clear();P.RG=np.random.default_rng(1806+no);P.X0,P.Z0=[float(v) for v in np.floor(L.min(0)-32)];P.X1,P.Z1=[float(v) for v in np.ceil(L.max(0)+32)];P.NX,P.NZ=int((P.X1-P.X0)/D),int((P.Z1-P.Z0)/D);P.OCC=np.zeros((P.NZ,P.NX),np.uint8);T=cKDTree(L);n=len(L);near=lambda x,z:T.query((x,z));box=lambda x,z,m=20:P.X0-m<x<P.X1+m and P.Z0-m<z<P.Z1+m
     for l in SITES.values():
-        for ks,x,y,z,r,t,pv,sl in l:
+        for ks,x,y,z,r,t,pv,sl,v in l:
             if pv or not box(x,z):continue
             d,i=near(x,z)
             if any(OLD.match(k) for k in ks) and d<F['half']+3:out['gone'].append([round(x,2),round(z,2)]);continue

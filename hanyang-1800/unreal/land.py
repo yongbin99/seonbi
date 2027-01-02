@@ -35,14 +35,14 @@ def outer(x,z,d=8.,_c={}): # metres to the rim of all painted pieces together
         for _,u,v in q:k|=(X>u)&(X<u+1024)&(Z>v)&(Z<v+1024)
         _c.update(d=distance_transform_edt(k)*d,a=a,b=b)
     return bil(_c['d'],x,z,_c['a'],_c['b'],d)
-def shore(x,z,y): # on the finer ground, where a later piece lies over an earlier one: roads, trodden earth, trees as painted on the page, how much of the bank is sand, and where this applies at all
+def shore(x,z,y): # on the finer ground, where a later piece lies over an earlier one: roads, trodden earth, trees as painted on the page, how much of the bank is sand, and where this applies at all. Magenta (road and trees at once) marks the channel of a stream: nothing is painted there
     global _sh
     if _sh is None:q=json.load(open(CY+'shore.json'));_sh=q['bank'],np.asarray(Image.open(io.BytesIO(base64.b64decode(q['png']))).convert('RGB')).astype(np.float32)/255
     x,z=np.broadcast_arrays(np.asarray(x,float),np.asarray(z,float));O=np.zeros((5,)+x.shape)
     for i,(_,a,b) in enumerate(_sh[0]):
         m=np.minimum(np.minimum(x-a,a+1024-x),np.minimum(z-b,b+1024-z))/1024;k=m>.003
         if not k.any():continue
-        w=np.where(O[4][k]>0,sst(.01,.05,m[k]),1.);P=_sh[1][i*512:i*512+512];c=[bil(P[...,j],x[k],z[k],a+1,b+1,2.) for j in range(3)];n=.35*noise(x[k],z[k],40.,3);O[:,k]=O[:,k]*(1-w)+np.stack([c[0],c[1],c[2],(1-sst(3.3,4.7,y[k]+n*1.4))*(1-.6*c[1]),np.ones_like(w)])*w
+        w=np.where(O[4][k]>0,sst(.01,.05,m[k]),1.);P=_sh[1][i*512:i*512+512];c=[bil(P[...,j],x[k],z[k],a+1,b+1,2.) for j in range(3)];no=np.clip(4*(np.minimum(c[0],c[2])-c[1])-2.4,0,1);c[0],c[2]=c[0]*(1-no),c[2]*(1-no);n=.35*noise(x[k],z[k],40.,3);O[:,k]=O[:,k]*(1-w)+np.stack([c[0],c[1],c[2],(1-sst(3.3,4.7,y[k]+n*1.4))*(1-.6*c[1]),np.ones_like(w)])*w
     k=O[4]>0
     if k.any():O[:,k]*=sst(10,51,outer(x[k],z[k]))
     return O
