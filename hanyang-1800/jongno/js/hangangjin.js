@@ -25,7 +25,7 @@ const BOX=[[1640,2840,2560,4900],[2380,4960,3440,6000],[3430,4240,4470,4670]],NE
 export const box=(x,z)=>NEAR(x,z)&&(!!inPlot(x,z,12)||onLane(x,z,3));
 export const taken=(x,z)=>NEAR(x,z)&&(!!inPlot(x,z,.4)||onLane(x,z,.4));
 export const lift=(x,z)=>NEAR(x,z)?(inPlot(x,z,9)||onLane(x,z,2)?terrainH(x,z):null):null;
-export const LV={g:11.4,j:17.2,t:20,u:14.2,p:27,q:9};
+export const LV={g:11.4,j:17.2,t:20,u:17.9,p:27,q:9};
 // ---- the banks: the water's edge in the south (with the land filled in since taken away) and at the ferry in the north
 const SB=[[2080,5760],[2260,5588],[2440,5388],[2540,5278],[2640,5172],[2760,5042],[2880,4914],[3000,4790],[3120,4682],[3260,4592],[3400,4510],[3540,4452],[3680,4412],[3800,4386],[3900,4366],[3985,4350],[4070,4354],[4160,4344],[4300,4306],[4440,4250],[4600,4206],[4760,4196],[4920,4206]],NB=[[2040,4722],[2100,4682],[2180,4636],[2240,4598],[2312,4552],[2360,4518],[2420,4479],[2500,4436]];
 const side=(P,x,z)=>{let d=1e9,s=1;for(let i=1;i<P.length;i++){const[a,b]=P[i-1],u=P[i][0]-a,v=P[i][1]-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v),0,1),m=Math.hypot(x-a-u*t,z-b-v*t);if(m<d-1e-6){d=m;s=u*(z-b)-v*(x-a)>0?1:-1}}return d*s}; // distance from the line, positive to the right of its course: both lines run so that land (south) and water (north bank) lie there
@@ -42,7 +42,7 @@ export function hangangjin(){const W=D.W,R=W.roads;
   const DEFG=BANK.map((b,q)=>[b,q]).filter(([b])=>'DEFG'.includes(b[0]));for(const[[nm,X,Z],q]of DEFG)for(let j=0;j<256;j++)for(let i=0;i<256;i++){const x=X+i*4,z=Z+j*4,e=(q*256+j)*256+i;let h=D.B[e];h=nm==='D'?north(x,z,h):nm==='G'?h:south(x,z,h);if(nm==='E')h=Math.max(h,hill(x,z),z<3900?isle(x,z):-3);D.B[e]=h}
   LANE.forEach(([L,w],i)=>R.push({n:['한강길','나루길','','','사평길','압구정길'][i]||'',w,c:3,p:L.flat()}));
   const p=(f,a,b,w,d,y,m)=>pad(...at(f,a,b),w,d,F[f].r,y,m);
-  p('h',-4,-27,150,26,(a,b)=>5.2-.03*(b+13),9);p('g',0,-1,52,34,LV.g,9);p('j',0,0,18,14,LV.j,9);p('t',0,-13,56,24,LV.t,6);p('t',1,12,46,15,LV.u,5);p('s',0,-30,118,22,(a,b)=>3.9-.03*b,10);p('p',0,-1,27,25,LV.p,5);p('q',0,1.6,34,31,LV.q,8);
+  p('h',-4,-27,150,26,(a,b)=>5.2-.03*(b+13),9);p('g',0,-1,52,34,LV.g,9);p('j',0,0,18,14,LV.j,9);p('t',1,11,52,19,LV.u,11);p('t',0,-13,56,26,LV.t,6);p('s',0,-30,118,22,(a,b)=>3.9-.03*b,10);p('p',0,-1,27,25,LV.p,5);p('q',0,1.6,34,31,LV.q,8);
   for(let k=0;k<LANE[7][0].length-1;k++){const[a,b]=LANE[7][0][k],[c,d]=LANE[7][0][k+1],l=Math.hypot(c-a,d-b),y0=terrainH(a,b),y1=terrainH(c,d);if(k<2||k>4)continue;pad((a+c)/2,(b+d)/2,1.6,l,Math.atan2(c-a,d-b),(u,v)=>lerp(y0,y1,clamp(v/l+.5,0,1)),3)} // the path up the hill
   // ---- houses
   const ok=(x,z,r)=>!inPlot(x,z,r*.5+.6)&&!onLane(x,z,r*.64);let m=0,sd=1741;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},has=[],put=(x,z,yaw,ty)=>{has.push([x,z,HR[ty]]);D.houses.push([Math.round(x*10),Math.round(z*10),Math.round(yaw*1000),ty,Math.round(terrainH(x,z)*100)]);m++};
