@@ -18,8 +18,8 @@ import {taken as tkc,lift as li9} from './sacha.js';
 import {taken as tkd,lift as lia,move as mv2} from './changui.js';
 import {taken as tke,lift as lib} from './utdae.js';
 import {taken as tkf,lift as lic} from './noryang.js';
-import {taken as tkg,lift as lid} from './salgoji.js';import {taken as tkh,lift as lie} from './naegak.js';
-const taken=(x,z)=>tk1(x,z)||tk2(x,z)||tk3(x,z)||tk4(x,z)||tk5(x,z)||tk6(x,z)||tk7(x,z)||tk8(x,z)||tk9(x,z)||tka(x,z)||tkb(x,z)||tkc(x,z)||tkd(x,z)||tke(x,z)||tkf(x,z)||tkg(x,z)||tkh(x,z),lift=(x,z)=>li1(x,z)??li2(x,z)??li3(x,z)??li4(x,z)??li5(x,z)??li6(x,z)??li7(x,z)??li8(x,z)??li9(x,z)??lia(x,z)??lib(x,z)??lic(x,z)??lid(x,z)??lie(x,z),move=(x,z)=>mv1(x,z)??mv2(x,z);
+import {taken as tkg,lift as lid} from './salgoji.js';import {taken as tkh,lift as lie} from './naegak.js';import {taken as tki,lift as lif} from './namgyo.js';
+const taken=(x,z)=>tk1(x,z)||tk2(x,z)||tk3(x,z)||tk4(x,z)||tk5(x,z)||tk6(x,z)||tk7(x,z)||tk8(x,z)||tk9(x,z)||tka(x,z)||tkb(x,z)||tkc(x,z)||tkd(x,z)||tke(x,z)||tkf(x,z)||tkg(x,z)||tkh(x,z)||tki(x,z),lift=(x,z)=>li1(x,z)??li2(x,z)??li3(x,z)??li4(x,z)??li5(x,z)??li6(x,z)??li7(x,z)??li8(x,z)??li9(x,z)??lia(x,z)??lib(x,z)??lic(x,z)??lid(x,z)??lie(x,z)??lif(x,z),move=(x,z)=>mv1(x,z)??mv2(x,z);
 const PI=Math.PI,C=Math.cos,S=Math.sin,CE=32,key=(i,j)=>(i+4096)*8192+j+4096;
 // who plays whom among the closely modelled people, and among the earlier figures further off
 const PLAY={ser0:['servant','servant'],ser1:['hand','commoner2'],ser2:['hand','commoner'],squ1:['squatter','merchants'],squ2:['squatwife','womans'],eld0:['elder','elder'],buy0:['buyer','yangban2'],buy1:['buyer','commoner'],buy2:['farmer','farmer'],ven0:['vendor','womanJ'],ven1:['vendor','womanJ'],ven2:['granny','womanP'],sit0:['merchant','merchants'],sit1:['merchant','merchants'],mom1:['mother','womanB'],stu0:['student','student'],lad0:['lady','lady'],lad1:['lady','ladyN'],eat1:['squatter','merchants'],eat2:['squatter','commoners'],gua0:['guard','soldier'],off0:['official','officialR'],
