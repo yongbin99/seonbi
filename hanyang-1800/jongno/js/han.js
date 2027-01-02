@@ -20,7 +20,7 @@ export class Han extends Palace{
     for(const f of'kg')t(f,[[-33,16,2,1.15],[30,24.4,2,1.2],[-8,20,5,1.0],[12,37,2,1.2],[-12,37.4,0,1.0]]);t('i',[[-42,27,0,1.05],[68,3,1,1.1],[52,24,2,1.2],[66,-14,0,1.0]]);
     this.trees=T.map(([x,z,k,s],i)=>[x,terrainH(x,z)-.05,z,k,s,(i*.618034)%1]);
     const HR=[6,9,10.5,10.5,12.5,15,25,6.5,6.5,8,9.5,9];this.hs=this.city.hd.filter(h=>box(h[0],h[1])&&(inPlot(h[0],h[1],HR[h[3]]*.5-.4)||onLane(h[0],h[1],HR[h[3]]*.4)));
-    this.clear(/^$/,[-3000,4000],50)}
+    this.clear(/(?!)/,[-3000,4000],50)}
   gone(o){if(o.dam||o.wall||o.br)return false;return !!inPlot(o.x,o.z,1.6)}
   zone(x,z,e){return!!inPlot(x,z,e)}
   inside(x,z){return this.on&&this.zone(x,z,0)}
