@@ -40,7 +40,7 @@ python3 tools/sharp.py
 
 The whole walled city: terrain, streams, roads, walls and gates, monuments and people, and about 30,000 houses. The houses are of fourteen kinds, from a day labourer's hut to a mansion, with taverns and shops among them. Every one stands to the slope of its plot, and you can walk through the gate into the yard, the kitchen and the furnished rooms.
 
-Twenty-one places are rebuilt in close detail:
+These places are rebuilt in close detail:
 
 - Changdeokgung, main courts
 - Changdeokgung, royal living quarters
