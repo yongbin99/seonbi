@@ -40,7 +40,7 @@ python3 tools/sharp.py
 
 The whole walled city: terrain, streams, roads, walls and gates, monuments and people, and about 30,000 houses. The houses are of fourteen kinds, from a day labourer's hut to a mansion, with taverns and shops among them. Every one stands to the slope of its plot, and you can walk through the gate into the yard, the kitchen and the furnished rooms.
 
-Twenty places are rebuilt in close detail:
+Twenty-one places are rebuilt in close detail:
 
 - Changdeokgung, main courts
 - Changdeokgung, royal living quarters
@@ -74,6 +74,7 @@ Twenty places are rebuilt in close detail:
 - The east road: Yeongdogyo, the vegetable plots of Wangsimni, the stone bridge at Salgoji of 1483, the altars of the horse spirits, the royal horse pasture with its wall and herds, the pavilion Hwayangjeong, and the timber landing of Ttukseom with rafts, log yards and tax office
 - The south road outside Sungnyemun: the post station of Cheongpa, the wooden bridge Baedari over the Manchocheon, the tomb Hyochangmyo of King Jeongjo's son and that of the boy's mother, the travellers' lodge of Itaewon, the office Jeonsaengseo with its cattle, sheep and pigs, the altar Namdan, and the royal tile works Waseo with clay pits, moulding sheds and kilns
 - The upper Han River: the chief ferry Hangangdo with its state boats, guards and garrison Hangangjin, the villa Cheoniljeong on tall stone posts, the bare terrace of the royal pavilion Jecheonjeong, the landing Sapyeong on the south bank, the pavilion Apgujeong on its cliff as Jeong Seon painted it, and the island Jeojado
+- The lower Han River: the ferry Yanghwajin on the road to Ganghwa with its garrison, patrol boats and ice stores, the cliff Jamdubong (today Jeoldusan) with a villa among willows, Prince Hyoryeong’s pavilion Mangwonjeong, and Seonyubong, the rocky peak that Jeong Seon painted and that was quarried away in the 20th century, with its letters, fishing village and the pavilion Samyujeong
 - The offices inside Changdeokgung: the royal library's office with its room on posts over the stream, Okdang, the Royal Pharmacy, the Royal Secretariat, the ministers' hall, kitchens, clothing office and palace chairs; the portrait hall Seonwonjeon; the dowagers' houses Gyeongbokjeon and Sujeongjeon, the consorts' houses and the jar terrace; the king's plant house and orchard; and the ruin of Simindang in the old Crown Prince's court
 - Sajikdan, the altars of Soil and Grain: two square altars with earth of five colours inside two walls with red-arrow gates, the house of the tablets, the hall of incense, the kitchen of the offerings, the mortar house, the musicians' hall and the old pine
 - The city wall, 16 km round, in the three kinds of masonry of 1396, 1422 and 1704, with the gates Donuimun, Souimun, Changuimun, Sukjeongmun, Hyehwamun and Gwanghuimun, Hongjimun with its five arches over the stream, and the five beacons on Namsan

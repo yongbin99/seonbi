@@ -28,7 +28,7 @@ import {sacha} from './sacha.js';
 import {changui} from './changui.js';
 import {utdae} from './utdae.js';
 import {noryang} from './noryang.js';
-import {salgoji} from './salgoji.js';import {naegak} from './naegak.js';import {namgyo} from './namgyo.js';import {hangangjin} from './hangangjin.js';
+import {salgoji} from './salgoji.js';import {naegak} from './naegak.js';import {namgyo} from './namgyo.js';import {hangangjin} from './hangangjin.js';import {yanghwa,rockTop} from './yanghwa.js';
 import {altar,oldSj} from './altar.js';
 import {dongmun,openRows,bastion,OG,IG} from './dongmun.js';
 import {seong,WG} from './seong.js';
@@ -48,7 +48,7 @@ export function grade(){const W=D.W,B=n=>W.buildings.find(b=>b.s===n||b.n===n),P
     // level courts of the living quarters: outer court, crown prince's side, and the queen's residence with its wings
     for(const[x,z,w,d,r,y,m]of LQ){pad(...loc(b,x,z),w,d,b.r+r,y,m)}for(const[n,y]of[['熙政堂',46.2],['大造殿',46.5],['澄光樓',46.5],['誠正閣',45.6],['觀物軒',45.6],['重熙堂',44.5]])B(n).y=y;for(const o of W.buildings)if(o.n==='대조전 행각')o.y=46.5}b=B('崇政殿');pad(...loc(b,0,31),38,36,b.r,b.y-.2,4);
   ruins();
-  for(const[id,w,d]of[['wongak',30,24],['seonnong',30,30],['seonjam',26,26],['daebodan',30,30],['bongsu',46,14]]){const p=P(id);pad(p.x,p.z,w,d,0,terrainH(p.x,p.z),12)}pad(1818,289,70,70,0,terrainH(1818,289),10);ground();courts();level();nammun();dongmun();gaecheon();academy();westpal();bukchon();jungchon();gwana();dongbu();dongnam();namchon();seobu();bukbu();oegwak();hangang();seogyo();jaha();sacha();changui();utdae();noryang();salgoji();naegak();namgyo();hangangjin();altar();seong()}
+  for(const[id,w,d]of[['wongak',30,24],['seonnong',30,30],['seonjam',26,26],['daebodan',30,30],['bongsu',46,14]]){const p=P(id);pad(p.x,p.z,w,d,0,terrainH(p.x,p.z),12)}pad(1818,289,70,70,0,terrainH(1818,289),10);ground();courts();level();nammun();dongmun();gaecheon();academy();westpal();bukchon();jungchon();gwana();dongbu();dongnam();namchon();seobu();bukbu();oegwak();hangang();seogyo();jaha();sacha();changui();utdae();noryang();salgoji();naegak();namgyo();hangangjin();yanghwa();altar();seong()}
 export class City{
   constructor(scene,land){this.s=scene;this.land=land;this.mI=worldMat({inst:true});this.dI=depthMat({inst:true});this.m=worldMat({});this.d=depthMat({});this.last=[1e9,0,0,0,0];this.objs=[];this.og=new Map();this.queue=[];this.extraTrees=[];this.hedges=[]}
   *build(){ // generator so the loading bar can advance
@@ -133,7 +133,7 @@ export class City{
   // ----- queries
   colliders(x,z,r,cb){for(const h of this.nearH||[]){const dx=x-h[0],dz=z-h[1];if(Math.abs(dx)+Math.abs(dz)>HR[h[3]]*1.6+3)continue;cb(h.g||this.hg[h[3]],h[0],h[4],h[1],Math.cos(h[2]),Math.sin(h[2]))}
     const L_=this.og.get(key(Math.floor(x/64),Math.floor(z/64)));if(L_)for(const o of L_)if((o.ng||o.g)&&!o.str){const q=o.nS||o;cb(o.ng||o.g,q.x,q.y,q.z,q.c,q.sn,o)}this.str?.solid(x,z,cb);for(const o of this.props||[])if(Math.abs(x-o.x)+Math.abs(z-o.z)<(o.cr||6)&&!this.str?.off(o))cb(o.g,o.x,o.y,o.z,o.c,o.sn)}
-  ground(x,z,feet=1e9){const B=this.land.ground(x,z);let h=B;const w=this.wallGround(x,z);if(w&&(w.h<feet+.7||w.h<h+.8||feet>1e8))h=Math.max(h,w.h);this.colliders(x,z,0,(g,ox,oy,oz,c,s)=>{const dx=x-ox,dz=z-oz,lx=dx*c-dz*s,lz=dx*s+dz*c;for(const f of g.fl)if(lx>=f[0]&&lx<=f[2]&&lz>=f[1]&&lz<=f[3]){const y=oy+f[4];if(y>h&&y<feet+.66)h=y}});return h}
+  ground(x,z,feet=1e9){const B=Math.max(this.land.ground(x,z),rockTop(x,z));let h=B;const w=this.wallGround(x,z);if(w&&(w.h<feet+.7||w.h<h+.8||feet>1e8))h=Math.max(h,w.h);this.colliders(x,z,0,(g,ox,oy,oz,c,s)=>{const dx=x-ox,dz=z-oz,lx=dx*c-dz*s,lz=dx*s+dz*c;for(const f of g.fl)if(lx>=f[0]&&lx<=f[2]&&lz>=f[1]&&lz<=f[3]){const y=oy+f[4];if(y>h&&y<feet+.66)h=y}});return h}
   collide(p,r,feet){ // p:{x,z}; pushes out of walls, returns true when touched
     let hit=false;for(let it=0;it<2;it++){this.colliders(p.x,p.z,r,(g,ox,oy,oz,c,s)=>{const dx=p.x-ox,dz=p.z-oz;let lx=dx*c-dz*s,lz=dx*s+dz*c,m=false;const f0=feet-oy+.48,f1=feet-oy+1.62;for(const b of g.col){if(f1<b[4]||f0>b[5])continue;const qx=clamp(lx,b[0],b[2]),qz=clamp(lz,b[1],b[3]),ex=lx-qx,ez=lz-qz,d=ex*ex+ez*ez;if(d>=r*r)continue;m=true;if(d>1e-9){const e=Math.sqrt(d);lx=qx+ex/e*r;lz=qz+ez/e*r}else{const a=[lx-b[0],b[2]-lx,lz-b[1],b[3]-lz],i=a.indexOf(Math.min(...a));if(i===0)lx=b[0]-r;else if(i===1)lx=b[2]+r;else if(i===2)lz=b[1]-r;else lz=b[3]+r}}
         if(g.plat)for(const f of g.fl){const u=oy+f[4]-feet,e=r*.4;if(u<.66||u>1.55||lx<f[0]-e||lx>f[2]+e||lz<f[1]-e||lz>f[3]+e)continue;const a=[lx-f[0],f[2]-lx,lz-f[1],f[3]-lz],i=a.indexOf(Math.min(...a));m=true;if(i===0)lx=f[0]-e;else if(i===1)lx=f[2]+e;else if(i===2)lz=f[1]-e;else lz=f[3]+e} // terraces are climbed by their steps

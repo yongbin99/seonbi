@@ -37,13 +37,23 @@ def block(m,x,y,z,r,h,d,seed,c=RK2,n=26,k=15): # boulder with flat faces: a sphe
     g=np.random.default_rng(seed);N=g.normal(size=(k,3));N[:,1]*=.75;N/=np.linalg.norm(N,axis=1,keepdims=True);D=g.uniform(.66,1.,k);n=n_(m,n,9);th=np.linspace(0,2*PI,n*2+1);ph=np.linspace(-PI/2,PI/2,n+1)
     V=np.stack([np.cos(ph)[None]*np.sin(th)[:,None],np.sin(ph)[None]+0*th[:,None],np.cos(ph)[None]*np.cos(th)[:,None]],-1);q=V@N.T;R=np.where(q>.05,D/np.maximum(q,.05),9).min(-1).clip(0,1.18);w=g.normal(size=(5,3))*3.1;R=R*(1+sum(.011*np.sin(V@a*2.3+i) for i,a in enumerate(w)));P=V*R[...,None]*np.array([r,h/2,d])+np.array([x,y+h/2,z])
     m.grid(P,np.stack([th[:,None]*r+0*ph,ph[None]*h/2+0*th[:,None]],-1)/1.9,c,flip=False)
-def crag(lod,seed,L,H,top=5.,lean=.30,foot=()): # face of a cliff: blocks between upright and level joints; runs back into the hill at its top and its ends
+def small(U,S_,L,H,seed): # smaller plates on large blocks: height only
+    g=np.random.default_rng(seed+9);K=int(L*H/2.2);C=np.c_[g.uniform(-L/2-1,L/2+1,K),g.uniform(-1,H,K)];V=g.normal(0,1,(K,3));o=np.zeros(U.shape)
+    for a in range(0,U.shape[0],24):
+        x=U[a:a+24,:,None]-C[:,0];y=S_[a:a+24,:,None]-C[:,1];q=(x/.8)**2+(y/1.7)**2;i=q.argmin(-1)[...,None];J=np.take_along_axis;u,v,d=J(x,i,-1)[...,0],J(y,i,-1)[...,0],J(q,i,-1)[...,0];i=i[...,0];o[a:a+24]=V[i,0]*.17+V[i,1]*.12*u+V[i,2]*.05*v-.05*d
+    return o
+def stain(m,n,k,green): # colour of the last n corners: dark joints, lichen
+    c=m.c[-1];assert len(c)==n,(len(c),n);k=np.asarray(k).reshape(-1,1);g=np.clip(np.asarray(green).reshape(-1,1),0,1);c[:,:3]=c[:,:3]*k*(1-g*np.array([.20,.10,.30]))
+def crag(lod,seed,L,H,top=5.,lean=.30,foot=(),flat=None,big_=1.): # face of a cliff: blocks between upright and level joints; runs back into the hill at its top and its ends
     m=Mesh(seed,lod);g=np.random.default_rng(seed);nu=n_(m,int(L/.34),int(L/1.9));nv=n_(m,int((H+top)/.34),int((H+top)/1.9));u=np.linspace(-L/2,L/2,nu+1);s=np.linspace(0,H+top,nv+1);U,S_=np.meshgrid(u,s,indexing='ij');e=np.abs(2*U/L)
-    hp=H*(1-.55*e**3)*(1+.07*np.sin(U*.55+seed)+.05*np.sin(U*1.3+2*seed));up=np.minimum(S_/H,1);y=up*hp-.8;back=np.maximum(0,S_-H)
+    hp=H*(1-.55*e**3)*(1+(.07*np.sin(U*.55+seed)+.05*np.sin(U*1.3+2*seed))/big_);up=np.minimum(S_/H,1);y=up*hp-.8;back=np.maximum(0,S_-H)
     z=-lean*y-7.5*e**3.2-back*1.0;y=y-.10*back**1.25
-    W=U+.22*S_*math.sin(seed);K=int(L*H/5.2);C=np.c_[g.uniform(-L/2-2,L/2+2,K),g.uniform(-1,H+top,K)];T=g.normal(0,1,(K,3));dx=(W[...,None]-C[:,0])/1.25;dy=(S_[...,None]-C[:,1])/2.5;d=dx*dx+dy*dy;i=d.argmin(-1);d1=np.sqrt(np.take_along_axis(d,i[...,None],-1)[...,0]);d[np.arange(d.shape[0])[:,None],np.arange(d.shape[1])[None],i]=1e9;d2=np.sqrt(d.min(-1))
-    f=T[i,0]*.52+T[i,1]*.20*(W-C[i,0])+T[i,2]*.13*(S_-C[i,1]);crack=np.clip(1-(d2-d1)/.13,0,1)**1.5;big=.9*np.sin(W*.42+seed)+.6*np.sin(W*.9-S_*.2);k=np.clip(1-back/2.5,.25,1);z=z+(f*.95-crack*.42+big+.05*np.sin(U*7+S_*5))*k;y=y+T[i,2]*.10*k
-    P=np.stack([U,y,z],-1);m.grid(P,np.stack([U,S_],-1)/2.0,RK2);[block(m,*q) for q in foot]
+    W=U+.22*S_*math.sin(seed);K=int(L*H/5.2/big_**2);C=np.c_[g.uniform(-L/2-2,L/2+2,K),g.uniform(-1,H+top,K)];T=g.normal(0,1,(K,3));dx=(W[...,None]-C[:,0])/1.25/big_;dy=(S_[...,None]-C[:,1])/2.5/big_;d=dx*dx+dy*dy;i=d.argmin(-1);d1=np.sqrt(np.take_along_axis(d,i[...,None],-1)[...,0]);d[np.arange(d.shape[0])[:,None],np.arange(d.shape[1])[None],i]=1e9;d2=np.sqrt(d.min(-1))
+    f=T[i,0]*.52+T[i,1]*.20/big_*(W-C[i,0])+T[i,2]*.13/big_*(S_-C[i,1]);crack=np.clip(1-(d2-d1)/(.13 if big_==1 else .24),0,1)**1.5;big=.9*np.sin(W*.42+seed)+.6*np.sin(W*.9-S_*.2);k=np.clip(1-back/2.5,.25,1);fl=0 if flat is None else np.clip(2.2-2*np.maximum(np.abs(U-flat[0])/flat[2],np.abs(y-flat[1])/flat[3]),0,1)*(back<.01);hi=.05*np.sin(U*7+S_*5) if big_==1 else small(U,S_,L,H+top,seed);z=z+(f*.95-crack*.42+big+hi)*k*(1-fl)+fl*.5;y=y+T[i,2]*.10*k*(1-fl)
+    if big_!=1 and not m.lod: # round off the edges of the blocks a little
+        for _ in range(2):z[1:-1]=(z[:-2]+2*z[1:-1]+z[2:])/4;z[:,1:-1]=(z[:,:-2]+2*z[:,1:-1]+z[:,2:])/4;y[1:-1]=(y[:-2]+2*y[1:-1]+y[2:])/4
+    # big_: size of the blocks; flat: middle and half size of a smooth place for letters
+    P=np.stack([U,y,z],-1);m.grid(P,np.stack([U,S_],-1)/2.0,RK2);big_!=1 and stain(m,P.shape[0]*P.shape[1],(1-.55*crack)*(1+.10*T[i,0]*.5)*(1-.10*np.sin(U*1.7+2*np.sin(S_*.3))**4)*(.80+.20*np.clip(y/3,0,1)),.5+.5*np.sin(U*.8+S_*.35+2*np.sin(U*.27)));[block(m,*q) for q in foot]
     for j in range(6): # steps of the face, for walking and for the hand
         x0,x1=-L/2+L*j/6,-L/2+L*(j+1)/6;q=(U>=x0)&(U<=x1)
         for a in(0,.5):r=q&(y>=H*a-1);m.solid(x0,float(z[q].min())-1,x1,float(np.percentile(z[r],70)) if r.any() else -3,-3,float(y[q&(back<1)].max())*(1 if a else .5))
