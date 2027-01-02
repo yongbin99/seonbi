@@ -3,12 +3,13 @@
 // mesh at start-up (colour + normal, three heights of view), so that they are lit like the real thing.
 import * as T from 'three';
 import {U,D,unpack,Q,clamp,rng,terrainH,splat,fogPatch,Inst} from './core.js';
+import {pic} from './edition.js';
 import {VINE,kindOf,seat} from './hou.js';
 const PI=Math.PI,K=['pine0','pine1','zelk','oak','willow','ginkgo','fruit','jujube','juniper','shrub','azalea','hedge','grass','sward','reed','holly','veg','pepper','gourd','lotus'],KI=Object.fromEntries(K.map((k,i)=>[k,i])),NT=11;
 const TR=[.24,.28,.50,.27,.36,.66,.14,.12,.36];const F={};let hdr;
 export async function loadFlora(){
   const im=async u=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);return createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})};
-  const [b,p,lf,bk,np]=await Promise.all([unpack('trees'),unpack('plants'),im('tex/leaf.webp'),im('tex/bark.jpg'),im('data/noplant.png')]);
+  const [b,p,lf,bk,np]=await Promise.all([unpack('trees'),unpack('plants'),im('tex/leaf.webp'),im('tex/bark.jpg'),im(pic('data/noplant.png'))]);
   const n=new DataView(b).getUint32(0,true);hdr=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));const o=4+n;
   F.geo=K.map(k=>hdr[k].l.map(e=>{const g=new T.BufferGeometry(),A=(n_,a,s,z)=>g.setAttribute(n_,new T.BufferAttribute(a,s,z));A('position',Float32Array.from(new Int16Array(b,o+e.p,e.nv*4),v=>v/1500),4);A('normal',new Int8Array(b,o+e.n,e.nv*4),4,true);A('uv',Float32Array.from(new Int16Array(b,o+e.u,e.nv*2),v=>v/2048),2);A('aCol',new Uint8Array(b,o+e.c,e.nv*4),4,true);g.setIndex(new T.BufferAttribute(new Uint16Array(b,o+e.i,e.ni),1));return g}));
   for(const g of F.geo.flat()){const p4=g.attributes.position.array,p3=new Float32Array(p4.length/4*3),n4=g.attributes.normal.array,n3=new Int8Array(p3.length);for(let i=0,j=0;i<p4.length;i+=4,j+=3)for(let q=0;q<3;q++){p3[j+q]=p4[i+q];n3[j+q]=n4[i+q]}g.setAttribute('position',new T.BufferAttribute(p3,3));g.setAttribute('normal',new T.BufferAttribute(n3,3,true))}

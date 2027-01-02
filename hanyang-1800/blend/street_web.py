@@ -194,17 +194,19 @@ def beast(k): # hen, pig, dogs, ox and pony with their loads: eight moments of t
     a,b=dict(A_ox=(3600,700),A_pony=(3600,700),A_load=(2600,420),A_sacks=(1800,300)).get(k,(1800,420));p,n,u,c,t,l=surf(p,n,u,c,t,l);T0=cut(p,n,u,c,l,t,a);v,i=np.unique(T0,return_inverse=True);T0=i.reshape(-1,3);p,n,u,c,l=p[v],n[v],u[v],c[v],l[v];T1=cut(p,n,u,c,l,T0,b,1);f=[(p+z['D'][q][z['i']][v],z['V'][q][z['i']][v].astype(float)) for q in range(0,32,32//POSES)];s=np.c_[np.clip(.5+.5*n[:,1],.08,1)*np.clip(p[:,1]/.12,.4,1),np.clip(.5-.5*n[:,1],.05,1)*.7]
     return dict(p=p,n=n,u=u,c=np.c_[c[:,:3],l],s=s,t=[T0,T1,T1[:0]],col=np.zeros((0,6)),f=f)
 CELL=32
+def part(X,o): # one model with its levels of detail; they share their points, in the order in which the triangles first use them
+    col=o['col']
+    T0,T1,T2=o['t'];f=np.concatenate([T0.ravel(),T1.ravel(),T2.ravel()]);_,i=np.unique(f,return_index=True);od=f[np.sort(i)];mp=np.full(len(o['p']),-1,np.int64);mp[od]=np.arange(len(od));p,n,u,c,s=[o[q][od] for q in('p','n','u','c','s')];lo=p.min(0);sz=X.span(np.maximum(p.max(0)-lo,1e-6));us=np.maximum(u.max(0),1e-3)
+    def ix(t):
+        i=mp[t].ravel();d=np.diff(i,prepend=0);z=((d<<1)^(d>>63)).astype(np.uint32);return X.put(np.concatenate([(z>>(8*q)&255).astype(np.uint8) for q in range(3)]),'i')
+    r=float(np.hypot(p[:,0],p[:,2]).max())
+    if 'f' in o:F=[(a[od],b[od]) for a,b in o['f']];q=np.concatenate([a for a,_ in F]+[p]);lo=q.min(0);sz=X.span(np.maximum(q.max(0)-lo,1e-6))
+    return dict(**(dict(f=[[X.comp(X.q16(a,lo,sz),'p'),X.comp(np.round(b*127).clip(-127,127).astype(np.int8),'n')] for a,b in F]) if 'f' in o else {}),nv=len(p),lo=lo.round(5).tolist(),sz=sz.round(6).tolist(),us=us.round(5).tolist(),p=X.comp(X.q16(p,lo,sz),'p'),n=X.comp(np.round(n*127).astype(np.int8),'n'),u=X.comp(np.round(u/us*65535).clip(0,65535).astype(np.uint16),'u'),c=X.comp(np.c_[np.round(X.col(c)*255),c[:,3]].astype(np.uint8),'c'),s=X.comp(np.round(np.sqrt(s.clip(0,1))*255).astype(np.uint8),'s'),i=[[ix(t),t.size] for t in(T0,T1,T2) if t.size],r=round(r,2),h=round(float(p[:,1].max()),2),col=[[round(float(v),2) for v in b] for b in col])
 def pack():
     import export as X
     P,skip=used();R=models();ks=sorted(R);X.BUF.clear();H=dict(cell=CELL,parts={});Z={'A_'+k:beast('A_'+k) for k in('hen','pig','dog','dogs','ox','load','pony','sacks')};R.update(Z)
     for k in ks+list(Z):
-        o=R[k];col=o['col']
-        T0,T1,T2=o['t'];f=T0.ravel();_,i=np.unique(f,return_index=True);od=f[np.sort(i)];mp=np.empty(len(o['p']),np.int64);mp[od]=np.arange(len(od));p,n,u,c,s=[o[q][od] for q in('p','n','u','c','s')];lo=p.min(0);sz=X.span(np.maximum(p.max(0)-lo,1e-6));us=np.maximum(u.max(0),1e-3)
-        def ix(t):
-            i=mp[t].ravel();d=np.diff(i,prepend=0);z=((d<<1)^(d>>63)).astype(np.uint32);return X.put(np.concatenate([(z>>(8*q)&255).astype(np.uint8) for q in range(3)]),'i')
-        r=float(np.hypot(p[:,0],p[:,2]).max())
-        if 'f' in o:F=[(a[od],b[od]) for a,b in o['f']];q=np.concatenate([a for a,_ in F]+[p]);lo=q.min(0);sz=X.span(np.maximum(q.max(0)-lo,1e-6))
-        H['parts'][k if 'f' in o else k[2:]]=dict(**(dict(f=[[X.comp(X.q16(a,lo,sz),'p'),X.comp(np.round(b*127).clip(-127,127).astype(np.int8),'n')] for a,b in F]) if 'f' in o else {}),nv=len(p),lo=lo.round(5).tolist(),sz=sz.round(6).tolist(),us=us.round(5).tolist(),p=X.comp(X.q16(p,lo,sz),'p'),n=X.comp(np.round(n*127).astype(np.int8),'n'),u=X.comp(np.round(u/us*65535).clip(0,65535).astype(np.uint16),'u'),c=X.comp(np.c_[np.round(X.col(c)*255),c[:,3]].astype(np.uint8),'c'),s=X.comp(np.round(np.sqrt(s.clip(0,1))*255).astype(np.uint8),'s'),i=[[ix(t),t.size] for t in(T0,T1,T2) if t.size],r=round(r,2),h=round(float(p[:,1].max()),2),col=[[round(float(v),2) for v in b] for b in col])
+        H['parts'][k if 'f' in o else k[2:]]=part(X,R[k])
     # ---- places, square by square. Heights in steps of 4 mm, directions in 256ths of a turn
     cell=lambda x,z:(math.floor(x/CELL),math.floor(z/CELL));yaw=lambda r:int(round(r/(2*math.pi)*256))&255;C=collections.defaultdict(lambda:[[],[]]);kd={k:i for i,k in enumerate(ks)};pk=sorted({o[0][2:] for o in P['people']});pd={k:i for i,k in enumerate(pk)}
     for o in P['things']:C[cell(o[1],o[3])][0].append((kd[o[0]],o))

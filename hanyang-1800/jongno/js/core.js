@@ -1,7 +1,7 @@
 // Shared state, data loading, materials. Units are metres; x = east, y = up, z = south; origin = the Jongnu bell.
 import * as T from 'three';
 import {unlzma} from './lzma.js';
-import {pic} from './edition.js';
+import {pic,LOCAL} from './edition.js';
 import {fill} from './fields.js';
 export const U={ // uniforms shared by every material
   uTime:{value:0},uSunDir:{value:new T.Vector3(.4,.7,.5).normalize()},uFogA:{value:new T.Color(.66,.74,.84)},uFogB:{value:new T.Color(1,.86,.66)},uFogD:{value:1/9000},
@@ -28,8 +28,8 @@ function tex(bm,srgb,mip=true,dig){const c=new OffscreenCanvas(bm.width,bm.heigh
 function ftex(a,n,m=n){const t=new T.DataTexture(a,n,m,T.RedFormat,T.FloatType);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t}
 export async function load(step,pre){
   const hi_=Q.level?'_1k':'';let n=0;const N=12,s=p=>p.then(v=>{step(++n/N);return v});
-  const J=u=>fetch(u).then(r=>r.json());
-  const [w,h,a,hi,oh,os,s1,s2,al,nr,ar,bk]=await Promise.all([s(J('data/world.json')),s(J('data/houses.json')),s(J('data/art.json')),s(img('data/height.png')),s(img('data/outer_h.png')),s(img('data/outer_s.png')),s(img('data/splat1.jpg')),s(img('data/splat2.jpg')),s(img(`tex/albedo${hi_}.jpg`)),s(img(`tex/normal${hi_}.jpg`)),s(img('tex/art.jpg')),s(img('data/bank.png'))]);
+  const J=async n=>LOCAL?(await fetch(`data/${n}.json`)).json():JSON.parse(new TextDecoder().decode(await unpack(n))); // packed like the buildings in the lighter copy
+  const [w,h,a,hi,oh,os,s1,s2,al,nr,ar,bk]=await Promise.all([s(J('world')),s(J('houses')),s(J('art')),s(img('data/height.png')),s(img('data/outer_h.png')),s(img('data/outer_s.png')),s(img('data/splat1.jpg')),s(img('data/splat2.jpg')),s(img(`tex/albedo${hi_}.jpg`)),s(img(`tex/normal${hi_}.jpg`)),s(img('tex/art.jpg')),s(img('data/bank.png'))]);
   Object.assign(D,{W:w,houses:h,art:a,H:heights(hi),O:heights(oh),B:fine(heights(bk))});
   const p1=pixels(s1),n1=s1.width;D.sN=n1;D.forest=new Uint8Array(n1*n1);D.road=new Uint8Array(n1*n1);D.built=new Uint8Array(n1*n1);D.chan=new Uint8Array(n1*n1);D.field=new Uint8Array(n1*n1);const p2=pixels(s2);for(let i=0;i<n1*n1;i++){D.forest[i]=p1[i*4+2];D.road[i]=p1[i*4];D.built[i]=p1[i*4+1];D.field[i]=p2[i*4];D.chan[i]=p2[i*4+1]}
   pre?.();if(D.dig){const m=new OffscreenCanvas(n1/4,n1/4),x=m.getContext('2d',{willReadFrequently:true}),[a,b]=[-900,-1560].map((v,i)=>Math.floor((v-(i?w.z0:w.x0))/2));x.translate(-a,-b);D.dig(x);const q=x.getImageData(0,0,512,512).data;for(let j=0;j<512;j++)for(let i=0;i<512;i++)if(q[(j*512+i)*4+1])D.chan[(j+b)*n1+i+a]=Math.max(D.chan[(j+b)*n1+i+a],q[(j*512+i)*4+1]);
